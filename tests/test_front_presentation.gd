@@ -85,12 +85,13 @@ func run() -> void:
 		game.front.start_demo(scenario)
 		var demo: AionCampaignWorld=game.front.demo_world
 		if scenario==2:
-			var gate: Dictionary=demo.gates.front()
-			demo.player=Vector2(float(gate.x)-90.,demo.floor_at(float(gate.x)-90.))
+			var terrace_entry: Rect2=CampaignGround.ROUTE_WALKWAYS.terrace[0]
+			demo.player=Vector2(terrace_entry.position.x-90.,demo.floor_at(terrace_entry.position.x-90.))
+			check(demo.gates.is_empty() and terrace_entry in demo.platforms,"The terrace attract scene uses the open approach and its real upper deck")
 		else:demo.player.x=float(demo.boss.x)-520.
 		game.front.step(1./60.)
 		await settle()
-		check(game.front.demo_world==demo and game.front.demo_view.host==game.front,"The real attract view renders the combat gate or dormant boss: "+demo.section)
+		check(game.front.demo_world==demo and game.front.demo_view.host==game.front,"The real attract view renders the terrace route or dormant boss: "+demo.section)
 		game.front.stop_demo()
 		await settle()
 	# Reproduce Help -> freshly rebuilt, immediately hidden Main -> Escape.

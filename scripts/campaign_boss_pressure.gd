@@ -1,28 +1,36 @@
 class_name CampaignBossPressure
 extends RefCounted
 
-const ACTIVE_DRONE_LIMIT := 2
 const MAX_HP := 270
 const LEGACY_MAX_HP := 90
 const PHASE_TWO_HP := 180
 const PHASE_THREE_HP := 90
-const DASH_SPEED := 500.
+const BODY_SCALE := 1.5
+const HULL_AXES := Vector2(106.,77.)*BODY_SCALE
+const CORE_RADIUS := 30.*BODY_SCALE
+const PORT_RADIUS := 24.*BODY_SCALE
+const DASH_SPEED := 510.
 const DASH_TIME := .95
-const DASH_WINDUP := .95
-const DASH_RADIUS := 95.
-const DASH_MIN_X := 1860.
-const CORE_RECOVERY := 1.1
-const HULL_RADIUS := 105.
-const ECHO_DELAY := .64
+const DASH_WINDUP := 1.04
+const DASH_RADIUS := 118.
+const DASH_CLEARANCE := 80.
+const DASH_MIN_X := 1890.
+const CORE_RECOVERY := 1.25
+const PORT_WINDUP := .80
+const ECHO_DELAY := .77
 const WAVE_SPEED := 320.
-const WAVE_OFFSET := 60.
-const WAVE_LIFE := 3.
+const WAVE_OFFSET := 101.
+const WAVE_LIFE := 2.65
 const ERUPTION_WARNING := 1.05
+const ERUPTION_FOLLOWUP_NOTICE := .92
 const ERUPTION_TIME := .26
 const ERUPTION_RADIUS := 90.
 const ERUPTION_HEIGHT := 106.
-const VICTORY_SECONDS := 1.2
-const LANTERN_BEATS := [.18, .46, .74]
+const ERUPTION_GAP := .30
+const ROOT_RECOVERY := 2.35
+const VICTORY_SECONDS := 3.
+const COLLAPSE_BEATS := [.24, .64, 1.28]
+const LANTERN_BEATS := [1.76, 2.10, 2.48]
 # The service alcove is outside the main charge lane, reachable on foot by
 # every hero. The station refills only the low sidearm, never premium ammo.
 const SUPPLY_X := 1740.
@@ -34,7 +42,7 @@ static func initial_state(x: float) -> Dictionary:
 	return {
 		"active":false, "engaged":false, "hp":MAX_HP, "max_hp":MAX_HP,
 		"x":x, "y":0., "clock":0., "attack":0, "windup":0., "wait":1.4, "phase":1,
-		"supply_cooldown":0.
+		"supply_cooldown":0., "strips_left":0, "root_open":0.
 	}
 
 static func phase_for(hp: int) -> int:
@@ -45,18 +53,28 @@ static func migrate_saved_state(boss: Dictionary) -> void:
 		boss.hp=roundi(clampf(float(boss.hp)/LEGACY_MAX_HP,0.,1.)*MAX_HP)
 		boss.max_hp=MAX_HP
 		boss.phase=phase_for(int(boss.hp))
+	if int(boss.get("phase",1))==2 and not boss.has("strips_left"):
+		# Let an old in-flight warning finish at its saved position. It was the
+		# only strip in that cadence and now leads to the same punish window.
+		var had_strip:=float(boss.get("beam_warning",0.))>0. or float(boss.get("eruption",0.))>0.
+		boss.strips_left=1 if had_strip else 0
+		boss.root_open=0. if had_strip else maxf(0.,float(boss.get("wait",0.))-.8)
+		boss.windup=0.
+	if float(boss.get("dash",0.))>0. and float(boss.x)<DASH_MIN_X:
+		boss.dash=0.
+		boss.recover=CORE_RECOVERY
 
 static func vulnerable(w) -> bool:
 	var boss: Dictionary=w.boss
 	if float(boss.get("shift_pause",0.))>0. or float(boss.get("dash",0.))>0.:
 		return false
-	return int(boss.phase)!=2 or float(boss.windup)>.15 or float(boss.wait)>.8
+	return int(boss.phase)!=2 or float(boss.get("root_open",0.))>0.
 
 static func core_exposed(w) -> bool:
 	if not vulnerable(w):return false
 	match int(w.boss.phase):
 		1:
-			return float(w.boss.wait)>.8 or float(w.boss.get("port_open",0.))>0.
+			return float(w.boss.wait)>.8 or float(w.boss.get("port_open",0.))>0. or not w.boss.get("ports",[3,3]).any(func(hp):return int(hp)>0)
 		2:
 			return true
 	return float(w.boss.get("recover",0.))>0.
@@ -67,10 +85,9 @@ static func hud_cue(w) -> String:
 		return "boss_beam_move"
 	if float(boss.get("echo_wait",0.))>0.:return "boss_echo"
 	if float(boss.windup)>0.:
-		match int(boss.attack)%3:
-			1:return "boss_wave_jump"
-			2:
-				if int(boss.phase)==3:return "boss_dash"
+		if int(boss.phase)==1 and int(boss.get("ports",[3,3])[active_port(w)])>0:return "boss_port_cover"
+		if wave_warning(w):return "boss_wave_jump"
+		if dash_warning(w):return "boss_dash"
 		return "boss_warning"
 	if core_exposed(w):return "boss_core"
 	return ""
@@ -85,40 +102,86 @@ static func step(w,dt: float) -> void:
 	boss.phase=phase
 	boss.port_open=maxf(0.,float(boss.get("port_open",0.))-dt)
 	if motion(w,dt):return
-	if phase<3:boss.x=w.length()-420.+sin(float(boss.clock)*.65)*75.
+	if phase==1:boss.x=w.length()-420.+sin(float(boss.clock)*.65)*48.
 	boss.y=w.floor_at(float(boss.x))
-	step_echo(w,dt)
-	step_eruption(w,dt)
+	if phase==2:
+		step_roots(w,dt)
+		return
+	if phase==3:step_echo(w,dt)
 	if float(boss.windup)>0.:
 		boss.windup=maxf(0.,float(boss.windup)-dt)
 		if float(boss.windup)>0.:return
-		var pattern:=int(boss.attack)%3
-		if attack(w):w.pending_events.append("boss_attack")
-		elif pattern==0:fire_fan(w)
-		elif pattern==1:fire_wave(w)
-		elif phase==2:arm_eruption(w)
-		else:call_drones(w)
-		if phase==2 and pattern==1:w.platform_timers[2020.]=2.1
+		if phase==1:
+			fire_port(w)
+			boss.wait=2.2
+		elif attack(w):
+			w.pending_events.append("boss_attack")
+			boss.wait=1.15
+		elif int(boss.attack)%3==1:
+			fire_wave(w)
+			boss.wait=ECHO_DELAY+WAVE_LIFE+.24
+		else:boss.wait=.65
 		boss.attack=int(boss.attack)+1
 		boss.wait=2.15-float(phase-1)*.25
 	else:
 		boss.wait=float(boss.wait)-dt
-		if float(boss.wait)<=0.:arm_warning(w)
+		if float(boss.wait)<=0.:
+			if phase==3 and w.bullets.any(func(b):return b.get("boss_shot",false) and b.kind=="wave" and float(b.age)<float(b.life)):
+				boss.wait=.12
+				return
+			arm_warning(w)
 
-static func fire_fan(w) -> void:
+static func active_port(w) -> int:
+	return posmod(int(w.boss.attack),2) if int(w.boss.phase)==1 else -1
+
+static func fire_port(w) -> void:
+	var side:=active_port(w)
+	if int(w.boss.get("ports",[3,3])[side])<=0:return
 	w.pending_events.append("boss_port")
-	var ports: Array=w.boss.get("ports",[3,3])
-	var phase:=int(w.boss.phase)
-	for angle in [-.32,-.16,0.,.16,.32]:
-		var side:=int(angle>0.)
-		if phase==1 and int(ports[side])<=0:continue
-		var origin:=port_point(w,side) if phase==1 else core_point(w)
-		var heading: Vector2=(w.player+Vector2(0.,-42.)-origin).normalized().rotated(angle)
-		w.bullets.append({"p":origin,"v":heading*(265. if phase==3 else 230.),"owner":"enemy","age":0.,"kind":"seed","damage":1,"pierce":0,"hit":[],"boss_shot":true})
+	var origin:=port_point(w,side)
+	var heading: Vector2=(Vector2(w.boss.get("port_aim",w.player_hit_center()))-origin).normalized()
+	for angle in [-.24,-.12,0.,.12,.24]:
+		w.bullets.append({"p":origin,"v":heading.rotated(angle)*265.,"owner":"enemy","age":0.,"kind":"seed","damage":1,"pierce":0,"hit":[],"boss_shot":true,"life":2.0})
 
-static func arm_eruption(w) -> void:
+static func port_cover(w,shot: Dictionary,from: Vector2,to: Vector2) -> bool:
+	if w.section!="arena" or shot.owner!="enemy" or shot.kind!="seed" or not shot.get("boss_shot",false):return false
+	for deck: Rect2 in CampaignGround.ARENA_WALKWAYS:
+		if deck not in w.platforms or w.disabled_platforms.has(deck.position.x):continue
+		if maxf(from.x,to.x)<deck.position.x or minf(from.x,to.x)>deck.end.x:continue
+		if CampaignRescue.crosses_rect(from,to,Rect2(deck.position,Vector2(deck.size.x,24.))):return true
+		# Match CampaignTimberArt's two actual posts on these short decks.
+		for dx in [14.,deck.size.x-26.]:
+			var left: float=deck.position.x+dx
+			var floor: float=w.floor_at(left+6.)
+			if not CampaignGround.has_floor(floor) or floor-deck.position.y<=24.:continue
+			var post:=Rect2(left,deck.position.y+16.,12.,floor-deck.position.y-22.)
+			if CampaignRescue.crosses_rect(from,to,post):return true
+	return false
+
+static func step_roots(w,dt: float) -> void:
+	var boss: Dictionary=w.boss
+	if float(boss.get("beam_warning",0.))>0. or float(boss.get("eruption",0.))>0.:
+		step_eruption(w,dt)
+		return
+	var gap:=float(boss.get("strip_gap",0.))
+	if gap>0.:
+		boss.strip_gap=maxf(0.,gap-dt)
+		if float(boss.strip_gap)<=0.:arm_eruption(w,ERUPTION_FOLLOWUP_NOTICE)
+		return
+	var opening:=float(boss.get("root_open",0.))
+	if opening>0.:
+		boss.root_open=maxf(0.,opening-dt)
+		return
+	boss.wait=float(boss.wait)-dt
+	if float(boss.wait)<=0.:
+		boss.strips_left=2
+		boss.attack=int(boss.attack)+1
+		arm_eruption(w)
+
+static func arm_eruption(w,warning: float=ERUPTION_WARNING) -> void:
 	w.boss.beam_x=clampf(w.player.x,ERUPTION_RADIUS,w.length()-ERUPTION_RADIUS)
-	w.boss.beam_warning=ERUPTION_WARNING
+	w.boss.beam_warning=warning
+	w.boss.beam_duration=warning
 	w.boss.eruption_hit=false
 	w.pending_events.append("boss_beam")
 
@@ -129,11 +192,19 @@ static func step_eruption(w,dt: float) -> void:
 	if warning>0.:
 		w.boss.beam_warning=maxf(0.,warning-dt)
 		if float(w.boss.beam_warning)>0.:return
-		active=ERUPTION_TIME-(dt-warning)
+		active=maxf(0.,ERUPTION_TIME-(dt-warning))
 		w.pending_events.append("boss_eruption")
 	else:active=maxf(0.,active-dt)
 	w.boss.eruption=active
-	if active<=0. or bool(w.boss.get("eruption_hit",false)):return
+	if active<=0.:
+		w.boss.strips_left=maxi(0,int(w.boss.get("strips_left",1))-1)
+		if int(w.boss.strips_left)>0.:w.boss.strip_gap=ERUPTION_GAP
+		else:
+			w.boss.root_open=ROOT_RECOVERY
+			w.boss.wait=.45
+			w.pending_events.append("boss_core_open")
+		return
+	if bool(w.boss.get("eruption_hit",false)):return
 	if absf(w.player.x-float(w.boss.beam_x))>=ERUPTION_RADIUS:return
 	if w.player.y<=w.floor_at(w.player.x)-ERUPTION_HEIGHT:return
 	w.boss.eruption_hit=true
@@ -192,30 +263,38 @@ static func draw_supply(view) -> void:
 		view.draw_rect(Rect2(label_pos-Vector2(4.,13.),Vector2(width+8.,17.)),Color("181b28e8"))
 		view.caption(label,label_pos,14)
 
-static func call_drones(w) -> void:
-	var available:=ACTIVE_DRONE_LIMIT
-	for enemy in w.enemies:
-		if str(enemy.kind)=="drone" and not bool(enemy.defeated):available-=1
-	if available<=0:return
-	w.pending_events.append("boss_attack")
-	for i in available:
-		w.spawn_enemy("drone",float(w.boss.x)-120.-i*110.,float(w.boss.y)-135.-i*25.,200+int(w.boss.attack)*2+i)
+static func floor_pivot(w) -> Vector2:
+	return Vector2(float(w.boss.x),float(w.boss.y))
 
 static func port_point(w,index: int) -> Vector2:
-	return Vector2(float(w.boss.x)+(-65. if index==0 else 65.),float(w.boss.y)-95.)
+	var native_x:=(-65. if index==0 else 65.)*float(sprite_facing(w))
+	return floor_pivot(w)+Vector2(native_x,-95.)*BODY_SCALE
 
 static func core_point(w) -> Vector2:
-	# Keep the damage point and armor aligned with the painted chest lens.
-	return Vector2(float(w.boss.x),float(w.boss.y)-54.)
+	# The lifted Phase 2 chest exposes the painted lamp higher and to the
+	# right. Drawing, shot aim and contact all use this open-pose socket.
+	var offset:=Vector2(17.,-75.) if int(w.boss.phase)==2 and core_exposed(w) else Vector2(0.,-54.)
+	return floor_pivot(w)+offset*BODY_SCALE
+
+static func body_point(w) -> Vector2:
+	return floor_pivot(w)+Vector2(0.,-82.*BODY_SCALE)
+
+static func hull_contact(w,from: Vector2,to: Vector2) -> bool:
+	var body:=body_point(w)
+	if body.x<minf(from.x,to.x)-HULL_AXES.x or body.x>maxf(from.x,to.x)+HULL_AXES.x:return false
+	var a:=(from-body)/HULL_AXES
+	var b:=(to-body)/HULL_AXES
+	return Geometry2D.get_closest_point_to_segment(Vector2.ZERO,a,b).length_squared()<1.
+
+static func melee_reachable(w,radius: float) -> bool:
+	return absf(float(w.boss.x)-w.player.x)<radius*BODY_SCALE and absf(float(w.boss.y)-w.player.y)<86.
 
 static func impact_path_end(w, from: Vector2, to: Vector2) -> Vector2:
 	# The player's projectile ends at the broad hull. Test the aim line
 	# through that hull for an exposed socket so short physics slices can
 	# still reward an accurate shot before the visible impact removes it.
-	var core:=core_point(w)
-	if Geometry2D.get_closest_point_to_segment(core,from,to).distance_squared_to(core)>=HULL_RADIUS*HULL_RADIUS:
-		return to
-	return to+(to-from).normalized()*HULL_RADIUS*2.
+	if not hull_contact(w,from,to):return to
+	return to+(to-from).normalized()*HULL_AXES.x*2.
 
 static func damage_allowed(w,amount: int) -> int:
 	var boss: Dictionary=w.boss
@@ -231,6 +310,9 @@ static func on_phase_change(w,old_phase: int,new_phase: int) -> void:
 	if new_phase<=old_phase:return
 	w.boss.beam_warning=0.
 	w.boss.eruption=0.
+	w.boss.strips_left=0
+	w.boss.strip_gap=0.
+	w.boss.root_open=0.
 	w.boss.echo_wait=0.
 	w.boss.lane_direction=0.
 	w.boss.windup=0.
@@ -238,6 +320,7 @@ static func on_phase_change(w,old_phase: int,new_phase: int) -> void:
 	w.boss.recover=0.
 	w.boss.port_open=0.
 	w.boss.ports=[0,0]
+	w.boss.attack=1 if new_phase==3 else 0
 	w.boss.shift_pause=0.75
 	# The exposed window starts only after the warning has resolved.
 	w.boss.wait=maxf(float(w.boss.wait),0.95)
@@ -249,7 +332,7 @@ static func hit(w,bullet: Dictionary,from: Vector2,to: Vector2) -> bool:
 	var boss: Dictionary=w.boss
 	if float(boss.get("shift_pause",0.))>0.:return false
 	if int(boss.phase)==1:
-		if float(boss.x)<minf(from.x,to.x)-HULL_RADIUS or float(boss.x)>maxf(from.x,to.x)+HULL_RADIUS:
+		if float(boss.x)<minf(from.x,to.x)-HULL_AXES.x or float(boss.x)>maxf(from.x,to.x)+HULL_AXES.x:
 			return false
 		if not boss.has("ports"):boss.ports=[3,3]
 		var path_end:=impact_path_end(w,from,to)
@@ -257,11 +340,13 @@ static func hit(w,bullet: Dictionary,from: Vector2,to: Vector2) -> bool:
 			var i:=1-side if from.x>float(boss.x) else side
 			if int(boss.ports[i])<=0:continue
 			var target:=port_point(w,i)
-			if Geometry2D.get_closest_point_to_segment(target,from,path_end).distance_squared_to(target)>625.:continue
+			if Geometry2D.get_closest_point_to_segment(target,from,path_end).distance_squared_to(target)>PORT_RADIUS*PORT_RADIUS:continue
 			boss.ports[i]=maxi(0,int(boss.ports[i])-int(bullet.damage));w.damage_boss(int(bullet.damage)*2)
 			w.pending_events.append("armour_hit")
 			if int(boss.ports[i])==0:
 				boss.port_open=1.35
+				boss["port_fall_"+str(i)]=float(boss.clock)
+				boss["port_drop_"+str(i)]=target
 				w.award("boss:port:"+str(i),150)
 				w.pending_events.append("enemy")
 			return true
@@ -282,7 +367,7 @@ static func motion(w,dt: float) -> bool:
 	w.boss.x=dash_destination(w,direction,active_dt)
 	w.boss.y=w.floor_at(float(w.boss.x))
 	var nearest:=clampf(w.player.x,minf(from,float(w.boss.x)),maxf(from,float(w.boss.x)))
-	if absf(w.player.x-nearest)<DASH_RADIUS and w.player.y>w.floor_at(nearest)-80.:w.damage_player("impact")
+	if absf(w.player.x-nearest)<DASH_RADIUS and w.player.y>w.floor_at(nearest)-DASH_CLEARANCE:w.damage_player("impact")
 	if absf(float(w.boss.x)-from)<active_dt*DASH_SPEED-.01:w.boss.dash=0.
 	if float(w.boss.dash)<=0.:
 		w.boss.recover=maxf(0.,CORE_RECOVERY-(dt-active_dt))
@@ -299,6 +384,11 @@ static func lane_direction(w) -> float:
 	return -1. if w.player.x<=float(w.boss.x) else 1.
 
 static func arm_warning(w) -> void:
+	if int(w.boss.phase)==1:
+		w.boss.windup=PORT_WINDUP
+		w.boss.port_aim=w.player_hit_center()
+		return
+	if int(w.boss.attack)%3==0:w.boss.attack=int(w.boss.attack)+1
 	w.boss.windup=DASH_WINDUP
 	w.boss.lane_direction=0.
 	var pattern: int=int(w.boss.attack)%3
@@ -312,6 +402,9 @@ static func arm_warning(w) -> void:
 
 static func dash_warning(w) -> bool:
 	return int(w.boss.phase)==3 and int(w.boss.attack)%3==2 and float(w.boss.windup)>0.
+
+static func wave_warning(w) -> bool:
+	return int(w.boss.phase)==3 and int(w.boss.attack)%3==1 and float(w.boss.windup)>0.
 
 static func sprite_facing(w) -> int:
 	# The authored atlas looks left. Keep the committed direction through
@@ -343,7 +436,7 @@ static func core_damage(w,bullet: Dictionary,from: Vector2,to: Vector2) -> int:
 		return 0
 	if core_exposed(w):
 		var core:=core_point(w)
-		if Geometry2D.get_closest_point_to_segment(core,from,impact_path_end(w,from,to)).distance_squared_to(core)<900.:
+		if Geometry2D.get_closest_point_to_segment(core,from,impact_path_end(w,from,to)).distance_squared_to(core)<CORE_RADIUS*CORE_RADIUS:
 			return damage*(3 if int(w.boss.phase)==3 else 2)
 	return damage
 
@@ -360,6 +453,7 @@ static func attack(w) -> bool:
 	return true
 
 static func begin_victory(w) -> void:
+	w.boss.defeat_core_exposed=core_exposed(w)
 	w.boss.beam_warning=0.
 	w.boss.eruption=0.
 	w.boss.echo_wait=0.
@@ -367,10 +461,17 @@ static func begin_victory(w) -> void:
 	w.boss.dash=0.
 	w.boss.recover=0.
 	w.boss.shift_pause=0.
+	w.boss.strips_left=0
+	w.boss.strip_gap=0.
+	w.boss.root_open=0.
 
 static func step_victory(w,dt: float) -> void:
 	var before: float=w.victory_time
 	w.victory_time=minf(VICTORY_SECONDS,before+dt)
+	if is_equal_approx(w.victory_time,VICTORY_SECONDS):w.victory_time=VICTORY_SECONDS
+	for i in COLLAPSE_BEATS.size():
+		if before<float(COLLAPSE_BEATS[i]) and w.victory_time>=float(COLLAPSE_BEATS[i]):
+			w.pending_events.append(["armour_hit","boss_core_open","blast"][i])
 	for moment in LANTERN_BEATS:
 		if before<float(moment) and w.victory_time>=float(moment):
 			w.pending_events.append("boss_lantern")

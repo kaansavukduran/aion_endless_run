@@ -69,20 +69,20 @@ const LEAF_PLANS := {
 ## to keep the required ravine crossing clear.
 const MAIN_PLANS := {
 	"shore": [
-		{"x":1850.,"role":"shore_priority","enemies":[["gnome",0.,0.],["lantern_scout",220.,0.],["gnome",360.,0.]],"platforms":[[110.,-70.,175.]],"crate":420.,"fruit":[130.,-112.,3],"gate":true},
-		{"x":3150.,"role":"shore_vertical","enemies":[["crow",60.,-120.],["gnome",210.,0.],["cap_lobber",390.,0.],["crow",500.,-130.]],"platforms":[[40.,-72.,165.],[240.,-135.,170.]],"prop":["bridge",180.],"fruit":[65.,-112.,3],"gate":false},
-		{"x":4450.,"role":"shore_pre_bridge","enemies":[["beetle",0.,0.],["seed",215.,0.],["crow",350.,-125.],["beetle",495.,0.]],"platforms":[[120.,-75.,170.],[340.,-128.,160.]],"prop":["turret",320.],"crate":560.,"fruit":[140.,-115.,3],"gate":false},
-		{"x":6680.,"role":"shore_finish","enemies":[["beetle",0.,0.],["seed",190.,0.],["crow",330.,-120.],["seed",470.,0.]],"platforms":[[90.,-75.,175.]],"crate":530.,"fruit":[115.,-115.,3],"gate":true}
+		{"x":1850.,"role":"shore_priority","enemies":[["gnome",0.,0.],["lantern_scout",220.,0.],["gnome",360.,0.]],"platforms":[[110.,-70.,175.]],"crate":420.,"fruit":[130.,-112.,3]},
+		{"x":3150.,"role":"shore_vertical","enemies":[["crow",60.,-120.],["gnome",210.,0.],["cap_lobber",390.,0.],["crow",500.,-130.]],"platforms":[[40.,-72.,165.],[240.,-135.,170.]],"prop":["bridge",180.],"fruit":[65.,-112.,3]},
+		{"x":4450.,"role":"shore_pre_bridge","enemies":[["beetle",0.,0.],["seed",215.,0.],["crow",350.,-125.],["beetle",495.,0.]],"platforms":[[120.,-75.,170.],[340.,-128.,160.]],"prop":["turret",320.],"crate":560.,"fruit":[140.,-115.,3]},
+		{"x":6680.,"role":"shore_finish","enemies":[["beetle",0.,0.],["seed",190.,0.],["crow",330.,-120.],["seed",470.,0.]],"platforms":[[90.,-75.,175.]],"crate":530.,"fruit":[115.,-115.,3]}
 	],
 	"quay": [
-		{"x":2150.,"role":"quay_skimmer_intro","enemies":[["gnome",0.,0.],["drone",190.,-120.],["gnome",350.,0.]],"platforms":[[120.,-82.,170.]],"crate":430.,"fruit":[145.,-122.,3],"gate":false},
-		{"x":4100.,"role":"quay_armour_air","enemies":[["beetle",0.,0.],["drone",180.,-125.],["beetle",350.,0.],["drone",510.,-120.]],"platforms":[[95.,-84.,175.],[310.,-136.,165.]],"crate":580.,"fruit":[115.,-124.,3],"gate":false},
-		{"x":6250.,"role":"quay_crossfire","enemies":[["seed",0.,0.],["beetle",205.,0.],["drone",355.,-125.],["seed",505.,0.]],"platforms":[[140.,-82.,175.],[360.,-138.,165.]],"prop":["turret",315.],"crate":565.,"fruit":[380.,-178.,3],"gate":false},
-		{"x":7950.,"role":"quay_approach","enemies":[["drone",40.,-125.],["beetle",200.,0.],["gnome",340.,0.],["beetle",490.,0.],["drone",610.,-120.]],"platforms":[[120.,-84.,175.],[355.,-132.,170.]],"crate":-130.,"fruit":[145.,-124.,3],"gate":false}
+		{"x":2150.,"role":"quay_skimmer_intro","enemies":[["gnome",0.,0.],["drone",190.,-120.],["gnome",350.,0.]],"platforms":[[120.,-82.,170.]],"crate":430.,"fruit":[145.,-122.,3]},
+		{"x":4100.,"role":"quay_armour_air","enemies":[["beetle",0.,0.],["drone",180.,-125.],["beetle",350.,0.],["drone",510.,-120.]],"platforms":[[95.,-84.,175.],[310.,-136.,165.]],"crate":580.,"fruit":[115.,-124.,3]},
+		{"x":6250.,"role":"quay_crossfire","enemies":[["seed",0.,0.],["beetle",205.,0.],["drone",355.,-125.],["seed",505.,0.]],"platforms":[[140.,-82.,175.],[360.,-138.,165.]],"prop":["turret",315.],"crate":565.,"fruit":[380.,-178.,3]},
+		{"x":7950.,"role":"quay_approach","enemies":[["drone",40.,-125.],["beetle",200.,0.],["gnome",340.,0.],["beetle",490.,0.],["drone",610.,-120.]],"platforms":[[120.,-84.,175.],[355.,-132.,170.]],"crate":-130.,"fruit":[145.,-124.,3]}
 	],
 	"canopy": [
-		{"x":1250.,"role":"canopy_high_entry","enemies":[["crow",0.,-120.],["seed",210.,0.],["crow",380.,-130.]],"platforms":[[70.,-74.,165.],[265.,-136.,165.]],"crate":440.,"fruit":[90.,-114.,3],"gate":true},
-		{"x":2350.,"role":"canopy_gauntlet","enemies":[["moth",0.,-125.],["drone",195.,-125.],["seed",365.,0.],["crow",515.,-120.]],"platforms":[[80.,-76.,165.],[285.,-138.,175.]],"prop":["updraft",160.],"crate":575.,"fruit":[300.,-178.,3],"gate":true}
+		{"x":1250.,"role":"canopy_high_entry","enemies":[["crow",0.,-120.],["seed",210.,0.],["crow",380.,-130.]],"platforms":[[70.,-74.,165.],[265.,-136.,165.]],"crate":440.,"fruit":[90.,-114.,3]},
+		{"x":2350.,"role":"canopy_gauntlet","enemies":[["moth",0.,-125.],["drone",195.,-125.],["seed",365.,0.],["crow",515.,-120.]],"platforms":[[80.,-76.,165.],[285.,-138.,175.]],"prop":["updraft",160.],"crate":575.,"fruit":[300.,-178.,3]}
 	],
 	"causeway": [
 		{"x":900.,"role":"causeway_low_approach","enemies":[["beetle",120.,0.],["gnome",340.,0.]],"platforms":[[40.,-45.,130.],[205.,-92.,140.]],"prop":["cage",90.],"vacant_cage":true,"crate":410.,"fruit":[55.,-84.,3]},
@@ -90,10 +90,10 @@ const MAIN_PLANS := {
 		{"x":2330.,"role":"causeway_relay_approach","enemies":[["gnome",95.,0.],["seed",280.,0.],["beetle",510.,0.]],"platforms":[[35.,-128.,150.],[232.,-89.,164.],[426.,-48.,153.]],"crate":640.,"fruit":[255.,-128.,3]}
 	],
 	"relay": [
-		{"x":2050.,"role":"relay_rejoin","enemies":[["drone",0.,-120.],["beetle",195.,0.],["seed",375.,0.],["drone",520.,-125.]],"platforms":[[110.,-76.,170.],[320.,-132.,165.]],"crate":585.,"fruit":[130.,-116.,3],"gate":true},
+		{"x":2050.,"role":"relay_rejoin","enemies":[["drone",0.,-120.],["beetle",195.,0.],["seed",375.,0.],["drone",520.,-125.]],"platforms":[[110.,-76.,170.],[320.,-132.,165.]],"crate":585.,"fruit":[130.,-116.,3]},
 		{"x":4150.,"role":"relay_lanes","enemies":[["seed",0.,0.],["gnome",180.,0.],["drone",330.,-125.],["lantern_scout",720.,-88.],["gnome",610.,0.]],"prop":["planks",220.],"fruit":[405.,-180.,3]},
-		{"x":6250.,"role":"relay_patrol_support","enemies":[["beetle",0.,0.],["drone",210.,-125.],["beetle",390.,0.],["drone",540.,-120.]],"platforms":[[95.,-78.,170.],[310.,-132.,170.]],"crate":590.,"fruit":[115.,-118.,3],"gate":false},
-		{"x":8200.,"role":"relay_breach","enemies":[["drone",0.,-125.],["beetle",175.,0.],["seed",335.,0.],["beetle",490.,0.],["drone",615.,-125.]],"platforms":[[105.,-78.,175.],[330.,-134.,175.]],"prop":["turret",310.],"crate":-130.,"fruit":[125.,-118.,3],"gate":true}
+		{"x":6250.,"role":"relay_patrol_support","enemies":[["beetle",0.,0.],["drone",210.,-125.],["beetle",390.,0.],["drone",540.,-120.]],"platforms":[[95.,-78.,170.],[310.,-132.,170.]],"crate":590.,"fruit":[115.,-118.,3]},
+		{"x":8200.,"role":"relay_breach","enemies":[["drone",0.,-125.],["beetle",175.,0.],["seed",335.,0.],["beetle",490.,0.],["drone",615.,-125.]],"platforms":[[105.,-78.,175.],[330.,-134.,175.]],"prop":["turret",310.],"crate":-130.,"fruit":[125.,-118.,3]}
 	]
 }
 
@@ -123,8 +123,8 @@ static func release_relay_ammo(w) -> void:
 	w.pickups.append({"id":RELAY_GRATE_AMMO,"kind":"pistol_ammo","x":x,"y":w.floor_at(x)-35.})
 
 static func cover_contact(w,from: Vector2,to: Vector2) -> Vector2:
-	if w.section!="relay":return Vector2.INF
-	var best:=Vector2.INF
+	var best:=CampaignRoutes.cover_contact(w,from,to)
+	if w.section!="relay":return best
 	for cover: Rect2 in RELAY_COVERS:
 		if maxf(from.x,to.x)<cover.position.x or minf(from.x,to.x)>cover.end.x:continue
 		if cover.has_point(from):return from
@@ -179,8 +179,6 @@ static func populate(w) -> void:
 				for j in int(fspec[2]):
 					var fid: String=w.section+":arc-fruit:"+str(i)+":"+str(j)
 					if not w.taken.has(fid):w.pickups.append({"id":fid,"x":x+float(fspec[0])+j*46.,"y":float(fspec[1]),"kind":"fruit_"+str((i+j)%8)})
-			# Lock gates on escalating beats and exams, leaving early teaching beats fluid.
-			if i in [2,3,5,6,7]:w.gates.append({"x":x+670.,"ids":ids})
 			w.encounters.append({"id":w.section+":encounter:"+str(i),"x":x,"variant":variant,"role":str(plan.role),"scene":SCENES[w.section][clampi(int(i*3/plans.size()),0,2)],"enemies":ids})
 	elif MAIN_PLANS.has(w.section):
 		var plans: Array=MAIN_PLANS[w.section]
@@ -224,7 +222,6 @@ static func populate(w) -> void:
 				for j in int(fspec[2]):
 					var fid: String=w.section+":arc-fruit:"+str(i)+":"+str(j)
 					if not w.taken.has(fid):w.pickups.append({"id":fid,"x":x+float(fspec[0])+j*46.,"y":float(fspec[1]),"kind":"fruit_"+str((i+j)%8)})
-			if bool(plan.get("gate",false)):w.gates.append({"x":x+690.,"ids":ids})
 			w.encounters.append({"id":w.section+":encounter:"+str(i),"x":x,"variant":variant,"role":str(plan.role),"scene":w.section,"enemies":ids})
 	if is_leaf:
 		for i in 2:

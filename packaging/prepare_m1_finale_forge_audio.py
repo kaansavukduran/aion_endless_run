@@ -1,4 +1,4 @@
-"""Render the Root Engine's original mono encounter cues."""
+"""Render the original Mission 1 boss and impact cues."""
 
 import math
 from pathlib import Path
@@ -16,7 +16,7 @@ def chirp(t, pitch, slide=0.0):
     return math.sin(TAU * t * (pitch + slide * t / 2))
 
 
-def write_cue(name, duration, sound):
+def write_cue(name, duration, sound, prefix="m1-finale-forge"):
     rng = random.Random(1587)
     count = round(RATE * duration)
     samples = bytearray(count * 2)
@@ -24,7 +24,7 @@ def write_cue(name, duration, sound):
         t = i / RATE
         taper = min(1, t / 0.005, (duration - t) / 0.028)
         struct.pack_into("<h", samples, i * 2, round(32767 * taper * sound(t, rng)))
-    with wave.open(str(OUTPUT / f"m1-finale-forge-{name}.wav"), "wb") as target:
+    with wave.open(str(OUTPUT / f"{prefix}-{name}.wav"), "wb") as target:
         target.setparams((1, 2, RATE, count, "NONE", "not compressed"))
         target.writeframes(samples)
 
@@ -63,6 +63,20 @@ def lantern(t, _rng):
     return lower + higher + 0.065 * chirp(second, 1528) * math.exp(-22 * second)
 
 
+def hive_impact(t, rng):
+    thud = 0.43 * chirp(t, 94, -117) * math.exp(-12 * t)
+    rim = 0.13 * chirp(t, 1580, -2400) * math.exp(-42 * t)
+    rattle = 0.11 * rng.uniform(-1, 1) * math.exp(-23 * t)
+    syrup = max(0, t - 0.066)
+    return thud + rim + rattle + 0.19 * chirp(syrup, 347, -895) * math.exp(-12 * syrup)
+
+
+def landing(t, rng):
+    foot = 0.24 * chirp(t, 127, -85) * math.exp(-23 * t)
+    grit = 0.08 * rng.uniform(-1, 1) * math.exp(-29 * t)
+    return foot + grit
+
+
 if __name__ == "__main__":
     for cue in [
         ("wave", 0.42, ground_wave),
@@ -72,3 +86,5 @@ if __name__ == "__main__":
         ("lantern", 0.34, lantern),
     ]:
         write_cue(*cue)
+    write_cue("hive-impact", 0.42, hive_impact, "m1")
+    write_cue("defeat-landing", 0.16, landing, "m1")

@@ -38,8 +38,9 @@ func run():
   var frame:=AionCampaignView.enemy_frame(crow,false)
   flight_frames[frame]=true
   check(AionCampaignView.enemy_frame(crow,true)==2,'Crow attack remains tied to the existing action clock')
-  crow.windup=.60
-  check(AionCampaignView.enemy_frame(crow,false)==0,'Crow telegraph has no decorative flight offset')
+  for cel in [0,1,2]:
+   crow.windup=CampaignEnemies.CROW_WARNING_SECONDS*[1.,.5,.1][cel]
+   check(AionCampaignView.enemy_frame(crow,false)==cel and AionCampaignView.enemy_frame(crow,true)==cel,'Crow telegraph uses its shared warning clock without decorative flight offset')
  check(flight_frames.size()==3,'Crows with identical ages render distinct flight cels')
  # The approved rescue NPC walking frames are authored LEFT-facing. Check
  # their actual model movement, not the previous mistaken facing==raw-flip

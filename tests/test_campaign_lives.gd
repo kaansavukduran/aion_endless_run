@@ -163,16 +163,15 @@ func test_crow_reentry() -> void:
 	clock(w,.65)
 	check(w.hp==1 and w.entry_guard and w.grounded(),"A live crow encounter leaves a grounded, guarded hero")
 
-func test_arena_drones() -> void:
+func test_arena_port_rhythm() -> void:
 	var w:=AionCampaignWorld.new();w.begin("aion");w.load_section("arena")
 	w.boss.engaged=true
-	for attack in [2,5,8]:
-		w.boss.attack=attack;w.boss.windup=.01;w.step_boss(.02)
-		check(w.enemies.filter(func(e):return e.kind=="drone" and not e.defeated).size()==2,"The active reinforcement wave cannot stack")
-	var drone: Dictionary=w.enemies.filter(func(e):return e.kind=="drone").front()
-	w.damage_enemy(drone,100)
-	w.boss.attack=11;w.boss.windup=.01;w.step_boss(.02)
-	check(w.enemies.filter(func(e):return e.kind=="drone" and not e.defeated).size()==2,"The next wave replaces only the defeated drone")
+	for side in [0,1,0]:
+		w.boss.wait=0.;w.step_boss(.01)
+		check(CampaignBossPressure.active_port(w)==side,"The selected socket alternates before each release")
+		w.boss.windup=.01;w.step_boss(.02)
+		check(w.bullets.size()==5 and w.bullets[0].p==CampaignBossPressure.port_point(w,side) and w.enemies.is_empty(),"The warned socket fires without spawning an overlapping attack")
+		w.bullets.clear()
 
 func test_turret() -> void:
 	var w:=AionCampaignWorld.new();w.begin("aion");w.load_section("shore")
@@ -242,7 +241,7 @@ func run() -> void:
 	test_protection()
 	test_arena_reentry()
 	test_crow_reentry()
-	test_arena_drones()
+	test_arena_port_rhythm()
 	test_turret()
 	test_vehicles()
 	test_clearance_and_support()

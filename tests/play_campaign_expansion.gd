@@ -30,8 +30,7 @@ func run_case(hero: String,leaf: String) -> Dictionary:
   var targets: Array=w.enemies.filter(func(e):return not bool(e.defeated) and absf(float(e.x)-x)<680.)
   targets.sort_custom(func(a,b):return absf(float(a.x)-x)<absf(float(b.x)-x))
   var target: Dictionary=targets[0] if not targets.is_empty() else {}
-  var closed: bool=w.gates.any(func(g):return w.gate_closed(g) and float(g.x)-x>=0. and float(g.x)-x<180.)
-  if not target.is_empty() and (closed or absf(float(target.x)-x)<320.):
+  if not target.is_empty() and absf(float(target.x)-x)<320.:
    direction=signf(float(target.x)-x)
    if flyer_target(target) and absf(float(target.x)-x)<280.:direction=0. if w.facing==int(signf(float(target.x)-x)) else signf(float(target.x)-x)
   if w.section=="arena" and bool(w.boss.engaged):

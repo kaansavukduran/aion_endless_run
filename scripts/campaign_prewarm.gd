@@ -11,9 +11,13 @@ static var catalogue: CampaignCatalog
 
 static func section(w) -> void:
 	if effects==null:effects=CampaignEffectsArt.new();catalogue=CampaignCatalog.new()
+	if w.section == "arena":M1FinaleForgeArt.prewarm()
 	var kinds:={}
 	for e in w.enemies:
 		if not bool(e.mini) and str(e.kind) in CampaignEffectsArt.LEGACY:kinds[str(e.kind)]=true
+		if e.kind == CampaignHive.KIND:kinds[CampaignHive.KIND] = true
+	if kinds.erase(CampaignHive.KIND):
+		for frame in 12:CampaignHive.death_pose(frame)
 	for kind in kinds:
 		for frame in 6:effects.death(kind,frame)
 	var variants:={}

@@ -10,16 +10,8 @@ func world(section: String) -> AionCampaignWorld:
 	return w
 func _initialize() -> void:call_deferred("run")
 func run() -> void:
-	# Gates: the shared live-enemy set answers exactly like the per-gate scan.
-	var w:=world("water")
-	var rng:=RandomNumberGenerator.new();rng.seed=11
-	for round in 6:
-		for e in w.enemies:
-			if rng.randf()<.35:e.defeated=true
-		var alive:=w.alive_enemy_ids()
-		for gate in w.gates:check(w.gate_closed(gate)==(w.gate_closed(gate,alive) if not alive.is_empty() else false),"Gate state is identical with the shared live set")
 	# Ropes: a far shot never frees; a crossing shot frees; cage and secrecy still protect.
-	w=world("water");w.objects.clear()
+	var w:=world("water");w.objects.clear()
 	var npc: Dictionary=w.npcs[0];npc.freed=false;npc.secret="";npc.erase("cage")
 	var rope_mid:=Vector2(float(npc.x),float(npc.y)-70.)
 	check(not CampaignRescue.hit_rope(w,rope_mid+Vector2(400,0),rope_mid+Vector2(413,0)),"A distant shot does not cut a rope")

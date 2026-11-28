@@ -39,7 +39,8 @@ static func enemy_draw_direction(kind: String, facing: int) -> int:
 static func enemy_frame(enemy: Dictionary, attacking: bool) -> int:
 	if bool(enemy.defeated):return clampi(int(float(enemy.get("dead_age",0.))/.65*6.),0,5)
 	if float(enemy.windup)>0.:
-		return clampi(int((1.-float(enemy.windup)/(.85 if bool(enemy.mini) else .65))*3.),0,2)
+		var duration := CampaignEnemies.CROW_WARNING_SECONDS if enemy.kind == "crow" else (.85 if bool(enemy.mini) else .65)
+		return clampi(int((1.-float(enemy.windup)/duration)*3.),0,2)
 	if float(enemy.get("flash",0.))>0.:return clampi(3+int((.24-float(enemy.flash))/.24*3.),3,5)
 	var frame:=int(float(enemy.age)*9.)
 	# A flock that enters together shares an age, but each bird has its own wingbeat.
@@ -184,28 +185,6 @@ func draw_world() -> void:
 		if x<camera_x-80. or x>camera_x+scene_w+80.:continue
 		draw_flag(Vector2(x,world.floor_at(x)),.55)
 	CampaignRoutes.draw_landmarks(self)
-	for gate in world.gates:
-		if float(gate.x)<camera_x-100. or float(gate.x)>camera_x+scene_w+100.:continue
-		var p := at(Vector2(float(gate.x),world.floor_at(float(gate.x))))
-		var blockers: Array=world.enemies.filter(func(e):return not bool(e.defeated) and str(e.id) in gate.ids)
-		if blockers.is_empty():
-			var frame:=CampaignLockArt.opening_frame(float(gate.get("open_age",.4)),host.motion_enabled and not host.options.reduced_motion)
-			CampaignLockArt.gate(self,p,world.section,frame)
-			continue
-		CampaignLockArt.gate(self,p,world.section,0)
-		var title: String=host.t("gate_remaining")%blockers.size()
-		var point: int=host.font_size(21 if host.portrait else 16)
-		var width:=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,point).x
-		var label_p:=Vector2(clampf(p.x-width*.5,12.,scene_w-width-12.),p.y-202.).round()
-		draw_rect(Rect2(label_p+Vector2(-7.,-point),Vector2(width+14.,point+7.)),Color("241d2bdc"))
-		caption(title,label_p,point)
-		if absf(world.player.x-float(gate.x))<180.:
-			blockers.sort_custom(func(a,b):return absf(float(a.x)-world.player.x)<absf(float(b.x)-world.player.x))
-			for enemy in blockers.slice(0,3):
-				var target: Vector2=at(Vector2(float(enemy.x),float(enemy.y)-75.))
-				var arrow: String="◀" if target.x<16. else ("▶" if target.x>scene_w-24. else "▼")
-				target.x=clampf(target.x,16.,scene_w-24.);target.y=maxf(target.y,host.world_hud_bottom()+55.)
-				caption(arrow,target+Vector2(-5,0),16)
 	draw_npcs(false)
 	CampaignRoutes.draw_cage_front(self)
 	CampaignWeapons.draw_spider_parade(self)
@@ -237,11 +216,13 @@ func draw_world() -> void:
 				caption("+1" if item.kind=="heal" else "+2",at(p)+Vector2(-9.,-24.),14)
 	for e in world.enemies:
 		if float(e.x)<camera_x-210. or float(e.x)>camera_x+scene_w+210.:continue
-		if bool(e.get("swallowed",false)) or (bool(e.defeated) and float(e.get("dead_age",0.))>1.): continue
+		if bool(e.get("swallowed",false)):continue
 		var p := Vector2(float(e.x),float(e.y))
 		if e.kind==CampaignHive.KIND:
-			CampaignHive.draw_hive(self,e,p)
+			if not bool(e.defeated) or CampaignHive.death_visible(e):CampaignHive.draw_hive(self,e,p)
 			continue
+		if bool(e.defeated) and float(e.get("dead_age",0.))>1.:continue
+		if bool(e.defeated):p = CampaignEffectsArt.defeat_position(world, e, p)
 		if CampaignGroundShooters.has(str(e.kind)):
 			CampaignGroundShooters.draw(self,e,p)
 			continue
@@ -249,11 +230,6 @@ func draw_world() -> void:
 		if bool(e.defeated) and not bool(e.mini) and str(e.kind) in CampaignEffectsArt.LEGACY:
 			var f: int=clampi(int(float(e.get("dead_age",0.))/.65*6.),0,5)
 			if not host.motion_enabled or host.options.reduced_motion:f=5
-			if CampaignContent.flying(str(e.kind)):
-				var support: float=world.floor_at(p.x)
-				if CampaignGround.has_floor(support):p.y=minf(support,p.y+float(CampaignEffectsArt.DATA.data.references[str(e.kind)].foot)+float(e.get("dead_age",0.))*float(e.get("dead_age",0.))*700.)
-			else:
-				p.y+=minf(0.,float(CampaignEffectsArt.DATA.data.references[str(e.kind)].foot)+float(e.get("dead_age",0.))*float(e.get("dead_age",0.))*700.)
 			var source_facing: int=CampaignEffectsArt.DATA.data.references[str(e.kind)].facing
 			draw_pose(effects_art.death(str(e.kind),f),p,source_facing*(-1 if int(e.facing)<0 else 1))
 			continue
@@ -284,20 +260,7 @@ func draw_world() -> void:
 			existing("creatures",row,frame,p,direction,1.,tint)
 			if e.kind=="beetle":CampaignProjectileArt.draw_beetle_shell(self,e)
 		if (bool(e.mini) or bool(e.get("heavy",false))) and not bool(e.defeated):small_health(at(p+Vector2(-35,-130)),70,float(e.hp)/float(e.max_hp))
-	if bool(world.boss.active) or world.completed:
-		var phase: int=2 if world.completed else clampi(int(world.boss.phase)-1,0,2)
-		var attacking: bool=float(world.boss.windup)>0. or float(world.boss.get("dash",0.))>0. or float(world.boss.get("echo_wait",0.))>0.
-		var recovering: bool=float(world.boss.get("recover",0.))>0. or float(world.boss.wait)>.8
-		var row: int=phase*4+(3 if world.completed else (1 if attacking else (2 if recovering else 0)))
-		var frame: int=clampi(int(world.victory_time/1.2*6),0,5) if world.completed else posmod(int(float(world.boss.clock)*8),6)
-		if not host.motion_enabled or host.options.reduced_motion:frame=3
-		var pivot:=Vector2(float(world.boss.x),float(world.boss.y))
-		var drawing: Dictionary=catalogue.pose("root-engine",row,frame)
-		if not world.completed and not bool(world.boss.engaged):
-			draw_root_reveal(drawing,pivot)
-		else:
-			draw_pose(drawing,pivot,CampaignBossPressure.sprite_facing(world))
-		M1FinaleForgeArt.draw_engine(self)
+	if bool(world.boss.active) or world.completed:M1FinaleForgeArt.draw_boss(self)
 	if CampaignVehicles.stunned(world) or (bool(world.mount.available) and int(world.mount.hp)>0) or (int(world.mount.hp)<=0 and float(world.mount.get("wreck_age",9.))<.8 and CampaignGround.has_floor(float(world.mount.get("floor_y",world.floor_at(float(world.mount.x)))))):
 		var p: Vector2=vehicle_draw_position()
 		var spec: Dictionary=world.vehicle_art_spec()
@@ -442,6 +405,9 @@ func draw_world() -> void:
 	for bomb in world.bombs:
 		CampaignGrenadeArt.draw_bomb(self,bomb)
 	for blast in world.blasts:
+		if str(blast.get("kind",""))=="defeat_burst":
+			CampaignEffectsArt.draw_defeat_burst(self, blast)
+			continue
 		if str(blast.get("kind",""))=="grenade":
 			CampaignGrenadeArt.draw_blast(self,blast)
 			continue
@@ -478,26 +444,6 @@ func draw_honey_splash(blast: Dictionary) -> void:
 		var x: float=float(i-3)*spread/3.5
 		var y: float=-sin(phase*PI)*float(19+i%3*11)
 		draw_rect(Rect2(p+Vector2(x,y),Vector2(5,4)),bright if i%2==0 else honey)
-
-func draw_root_reveal(drawing: Dictionary,pivot: Vector2) -> void:
-	var entering: bool=host.get("presentation_stage")=="boss_reveal"
-	var progress: float=clampf(float(host.presentation_time)/1.25,0.,1.) if entering else 0.
-	if entering and (host.options.reduced_motion or not host.motion_enabled):progress=1.
-	var size: Vector2=drawing.size
-	var offset: Vector2=drawing.offset
-	var shown:=roundf(lerpf(64.,size.y,smoothstep(0.,1.,progress)))
-	var source: Vector2=drawing.texture.get_size()
-	var foot:=at(pivot)
-	var tint:=Color("938987").lerp(Color.WHITE,progress)
-	draw_texture_rect_region(drawing.texture,Rect2(foot+offset+Vector2(0.,size.y-shown),Vector2(size.x,shown)),Rect2(Vector2.ZERO,Vector2(source.x,source.y*shown/size.y)),tint)
-	if entering:
-		caption(host.t("arena"),Vector2(scene_w*.12,scene_h*.22),24)
-		if not host.options.reduced_motion and host.motion_enabled:
-			for i in 9:
-				var root:=Vector2(pivot.x+(i-4)*25.,0.)
-				root.y=world.floor_at(root.x)
-				var dust:=at(root)+Vector2(signf(i-4)*progress*18.,-sin(progress*PI)*float(10+i%3*7))
-				draw_rect(Rect2(dust,Vector2(4.+i%3*3.,4.)),Color(0.82,.65,.44,(1.-progress)*.82))
 
 func enemy_attacking(e: Dictionary) -> bool:
 	var recovering: bool=float(e.get("recover",0.))>0. and CampaignEnemies.active_time(e)<=0.

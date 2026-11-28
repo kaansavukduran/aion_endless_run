@@ -1,9 +1,71 @@
 class_name CampaignEnemies
 extends RefCounted
 
-const CROW_DIVE_SECONDS := .70 / .9
+const CROW_WARNING_SECONDS := .90
+const CROW_DIVE_SECONDS := .95
+const CROW_WARNING_GAP := .45
 const CROW_DIVE_OFFSET := Vector2(0., -25.)
 const CROW_DIVE_RADIUS := 35.
+const CROW_VISIBLE_MARGIN := 12.
+const CROW_FIXTURE_RANGE := Vector2(520., 285.)
+const CROW_REJOIN_SECONDS := .28
+
+static func crow_descending(e: Dictionary) -> bool:
+	return float(e.get("dive", 0.)) > float(e.get("dive_duration", CROW_DIVE_SECONDS)) * .5
+
+static func crow_committed(e: Dictionary) -> bool:
+	return not bool(e.defeated) and (float(e.windup) > 0. or float(e.get("dive", 0.)) > 0.)
+
+static func crow_visible(w, e: Dictionary) -> bool:
+	var bird := Vector2(float(e.x), float(e.y))
+	var mark: Vector2 = w.player + CROW_DIVE_OFFSET
+	if w.recovery_view.has_area():
+		var readable: Rect2 = w.recovery_view.grow(-CROW_VISIBLE_MARGIN)
+		return readable.has_area() and readable.has_point(bird) and readable.has_point(mark)
+	# Model tests and initial demo ticks have no live camera yet.
+	var offset := (bird - mark).abs()
+	return offset.x <= CROW_FIXTURE_RANGE.x and offset.y <= CROW_FIXTURE_RANGE.y
+
+static func cancel_crow_commit(e: Dictionary) -> void:
+	if float(e.get("dive", 0.)) > 0. and not bool(e.defeated):
+		e.crow_rejoin = Vector3(float(e.x), float(e.y), float(e.age))
+	e.windup = 0.
+	e.dive = 0.
+	e.flash = 0.
+	e.erase("dive_aim")
+	e.erase("dive_last")
+
+static func step_crow_schedule(w, dt: float) -> void:
+	var lead: Dictionary = {}
+	var commitments := 0
+	var lead_priority := -1
+	for e: Dictionary in w.enemies:
+		if e.kind != "crow": continue
+		if e.has("crow_gap"):
+			e.crow_gap = maxf(0., float(e.crow_gap) - dt)
+			if float(e.crow_gap) <= .000001: e.erase("crow_gap")
+		if bool(e.defeated):
+			if crow_descending(e): e.crow_gap = CROW_WARNING_GAP
+			if float(e.windup) > 0. or float(e.get("dive", 0.)) > 0.: cancel_crow_commit(e)
+			continue
+		if not crow_committed(e): continue
+		commitments += 1
+		# Legacy snapshots can contain a whole flock already committed. Keep
+		# the committed strike over a return, then a return over a preparation.
+		var priority := 2 if crow_descending(e) else int(float(e.get("dive", 0.)) > 0.)
+		if priority > lead_priority:
+			lead_priority = priority
+			lead = e
+	if commitments <= 1: return
+	for e: Dictionary in w.enemies:
+		if e.kind == "crow" and e.id != lead.id and crow_committed(e): cancel_crow_commit(e)
+
+static func crow_can_warn(w, e: Dictionary) -> bool:
+	if w.state != "playing" or not crow_visible(w, e): return false
+	for other: Dictionary in w.enemies:
+		if other.kind != "crow": continue
+		if float(other.get("crow_gap", 0.)) > 0. or (other.id != e.id and crow_committed(other)): return false
+	return true
 
 static func aim_crow_dive(w, e: Dictionary) -> void:
 	e.dive_aim = w.player + CROW_DIVE_OFFSET
@@ -25,6 +87,41 @@ static func crow_set_position(e: Dictionary, point: Vector2) -> void:
 static func flight_height(e: Dictionary) -> float:
 	return float(e.home.y) + sin(float(e.age) * 2.2) * 20.
 
+static func step_crow(w, e: Dictionary, dt: float) -> void:
+	if float(e.get("dive", 0.)) > 0.:
+		e.wait = float(e.wait) - dt
+		step_crow_dive(w, e, dt)
+		return
+	if step_crow_rebound(e):
+		e.wait = float(e.wait) - dt
+		return
+	if e.has("crow_rejoin"):
+		var root: Vector3 = e.crow_rejoin
+		var progress := clampf((float(e.age) - root.z) / CROW_REJOIN_SECONDS, 0., 1.)
+		e.y = lerpf(root.y, flight_height(e), smoothstep(0., 1., progress))
+		if progress >= 1.: e.erase("crow_rejoin")
+		return
+	if float(e.windup) > 0.:
+		if not e.has("dive_aim"):
+			# An older unmarked warning gets its full readable tell on resume.
+			aim_crow_dive(w, e)
+			e.windup = CROW_WARNING_SECONDS
+		e.windup = maxf(0., float(e.windup) - dt)
+		if float(e.windup) <= .000001:
+			e.windup = 0.
+			w.enemy_shot(e)
+			e.attacks = int(e.attacks) + 1
+			e.wait = 2.2 + float(int(e.attacks) % 3) * .25
+		return
+	var dx: float = w.player.x - float(e.x)
+	e.facing = -1 if dx < 0. else 1
+	e.y = flight_height(e)
+	if absf(dx) > 240.: e.x = float(e.x) + signf(dx) * 82. * dt
+	e.wait = maxf(0., float(e.wait) - dt)
+	if float(e.wait) <= 0. and absf(dx) < 600. and crow_can_warn(w, e):
+		e.windup = CROW_WARNING_SECONDS
+		aim_crow_dive(w, e)
+
 static func step_crow_rebound(e: Dictionary) -> bool:
 	var contact: Vector2 = e.get("roof_deflection", Vector2.INF)
 	var elapsed := float(e.age) - float(e.get("roof_deflection_age", -10.))
@@ -38,7 +135,7 @@ static func step_crow_rebound(e: Dictionary) -> bool:
 
 static func step_crow_dive(w, e: Dictionary, dt: float) -> void:
 	var duration: float = e.get("dive_duration", CROW_DIVE_SECONDS)
-	var inbound := float(e.dive) > duration * .5
+	var inbound := crow_descending(e)
 	var from: Vector2 = e.get("dive_last", e.dive_start)
 	var target: Vector2 = e.dive_target
 	e.dive = maxf(0., float(e.dive) - dt)
@@ -53,6 +150,7 @@ static func step_crow_dive(w, e: Dictionary, dt: float) -> void:
 		point = hit_end
 		e.dive = 0.
 		e.wait = maxf(float(e.wait), 1.35)
+	if inbound and not crow_descending(e): e.crow_gap = CROW_WARNING_GAP
 	crow_set_position(e, point)
 	if e.dive > 0.: e.dive_last = point
 	else: e.erase("dive_last")
@@ -61,6 +159,20 @@ static func step_crow_dive(w, e: Dictionary, dt: float) -> void:
 		var closest := Geometry2D.get_closest_point_to_segment(centre, from, hit_end)
 		if closest.distance_squared_to(centre) < CROW_DIVE_RADIUS * CROW_DIVE_RADIUS:
 			w.enemy_body_hit(e)
+
+static func crow_strike_remaining(w, e: Dictionary) -> PackedVector2Array:
+	var bird := Vector2(float(e.x), float(e.y))
+	var target: Vector2
+	if crow_descending(e):
+		bird = e.get("dive_last", bird)
+		target = e.get("dive_target", bird)
+	elif float(e.windup) > 0.:
+		target = e.get("dive_aim", w.player + CROW_DIVE_OFFSET)
+	else:
+		return PackedVector2Array()
+	var roof := CampaignRoutes.crow_roof_contact(w, bird, target)
+	if roof.is_finite(): target = roof - Vector2(0., 14.)
+	return PackedVector2Array([bird, target])
 
 ## New roles retain one normal HP. Armoured machines and guardians are separate.
 ## 0.32.0: Explicit 4-stage readability cycle (telegraph -> active -> recovery -> reposition).

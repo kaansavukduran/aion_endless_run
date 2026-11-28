@@ -10,7 +10,8 @@ func settle() -> void:
 func steer(game,frames: int=40) -> void:
 	for i in frames:game.update_arcade_aim(1./60.)
 func hand_origin(game) -> Vector2:
-	var hand: Vector2=game.world.player+Vector2(M1CombatArt.placement(game.world).grip)
+	# Match the visible grip of the independently panning camera.
+	var hand: Vector2=game.world.player+Vector2(M1CombatArt.placement(game.world).grip)-Vector2(0.,game.view.camera_y)
 	return game.view.get_global_transform_with_canvas()*game.view.at(hand)
 func pointer_check(game,angle: float) -> float:
 	game.mouse_aim=true;game.mouse_point=hand_origin(game)+Vector2.from_angle(angle)*180.
@@ -79,7 +80,9 @@ func run() -> void:
 	game.pad_look=Vector2.ZERO
 	game.free();game=AionCampaignGame.new();game.selected_hero="aion"
 	root.add_child(game);await settle()
+	game.set_process(false)
 	game.world.state="playing";game.world.player.y=-200.;game.view.queue_redraw();await settle()
+	game.view.camera_x=37.;game.view.camera_y=-62.
 	for angle in [-.4,-1.1,.3,2.6,-2.9]:
 		check(pointer_check(game,angle)<.001,"The gun aims from the actual hand at the mouse pointer: "+str(angle))
 	check(game.world.aim_direction.x<0.,"Aiming behind turns the hero toward the pointer")

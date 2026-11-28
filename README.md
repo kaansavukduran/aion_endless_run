@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.59.0 · Açık rotalar ve dev Kök Motoru
+
+Mission 1 yolları düşman temizleme kapıları olmadan geçiliyor. Eğimler, tabliyeler, akıntı ve rüzgâr farklı geçişler açıyor. Kargalar sırayla saldırıyor. Arı kovanı 12 kareyle parçalanıp gerçek zemine çöküyor. Daha büyük Kök Motoru üç evrede farklı kaçış ve karşılık verme fırsatları sunuyor. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
 ## 0.58.10 · Karga dalışı ve Bakır Röle
 
 Karganın dalış izi hazırlık başladığında görünür. İşaretli hattan adım atarak çıkabilir veya ahşap çatının altına sığınabilirsin. Bakır Röle’de Fener Keşifçisi siperin iki kenarından ateş eder ve iki atıştan sonra açık verir. Yakın dövüş veya ip kesme anında yön değiştirirsen güncel nişan kullanılır. Rota levhaları da kontrol noktasına vardığında okunur. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

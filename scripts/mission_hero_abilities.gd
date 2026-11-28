@@ -285,8 +285,7 @@ static func roll_hits(w,from: Vector2,to: Vector2) -> void:
 		if Geometry2D.get_closest_point_to_segment(center,a,b).distance_to(center)<58.:
 			w.hero_skill.hits.append(id);w.damage_enemy(enemy,ROLL_DAMAGE,"roll")
 	if bool(w.boss.active) and bool(w.boss.get("engaged",false)) and not "boss" in w.hero_skill.hits:
-		var target:=Vector2(float(w.boss.x),float(w.boss.y)-60.)
-		if Geometry2D.get_closest_point_to_segment(target,a,b).distance_to(target)<113.:
+		if CampaignBossPressure.hull_contact(w, a, b):
 			w.hero_skill.hits.append("boss")
 			w.damage_boss(ROLL_DAMAGE)
 			if w.state!="playing":cancel(w);return
@@ -330,8 +329,6 @@ static func first_contact(w,a: Vector2,b: Vector2,targets: bool=true) -> Diction
 	if w.section=="fork_two" and not CampaignRoutes.hatch_open(w):solids.append(Rect2(CampaignRoutes.HATCH_X,-5.,500.,10.))
 	for platform in w.platforms:
 		if not w.disabled_platforms.has(platform.position.x):solids.append(platform)
-	for gate in w.gates:
-		if w.gate_closed(gate):solids.append(Rect2(float(gate.x)-3.,w.floor_at(float(gate.x))-240.,6.,240.))
 	# Ground collision is sampled at at most 3px spacing: route floor API remains
 	# authoritative, including open/closed hatch and platform support.
 	var samples:=maxi(1,int(ceil(a.distance_to(b)/3.)))
@@ -352,7 +349,9 @@ static func first_contact(w,a: Vector2,b: Vector2,targets: bool=true) -> Diction
 			var t:=circle_t(a,b,Vector2(float(enemy.x),float(enemy.y)-30.),radius)
 			if t<best:best=t;found={"kind":"enemy","target":enemy}
 		if bool(w.boss.active) and bool(w.boss.get("engaged",false)):
-			var t:=circle_t(a,b,Vector2(float(w.boss.x),float(w.boss.y)-75.),105.)
+			var body := CampaignBossPressure.body_point(w)
+			var axes := CampaignBossPressure.HULL_AXES
+			var t := circle_t((a - body)/axes, (b - body)/axes, Vector2.ZERO, 1.)
 			if t<best:best=t;found={"kind":"boss"}
 		for crate in w.crates:
 			if int(crate.hp)<=0:continue

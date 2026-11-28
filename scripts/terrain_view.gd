@@ -151,8 +151,27 @@ func draw(host, kind: int, previous: int, blend: float, scroll: float, night: fl
 	if blend < 1.0: draw_layer(host, previous, scroll, night, 1.0)
 	draw_layer(host, kind, scroll, night, blend)
 
-# Mission surfaces reuse the original pixel material at its native scale.
-# A sloped strip follows its sampled support instead of stretching the art.
+# Native pixel columns share the world's actual support query. Column edges
+# are world-anchored, so moving the camera never changes a hillside's shape.
+# Split at real pit lips and leave their interior empty; no crest line bridges
+# a missing floor. Material texels retain their original 2-world-pixel scale.
+func campaign_surface_strips(world,scroll: float,width: float) -> Array[Dictionary]:
+	var result: Array[Dictionary]=[]
+	var cell:=float(PIXEL*2)
+	var x:=floorf(scroll/cell)*cell
+	var end:=scroll+width
+	while x<end:
+		var next:=minf((floorf(x/cell)+1.)*cell,end)
+		for pit: Vector2 in world.pits:
+			for lip in [pit.x,pit.y]:
+				if lip>x+.001 and lip<next:next=lip
+		var support: float=world.floor_at((x+next)*.5)
+		if CampaignGround.has_floor(support):
+			result.append({"x":x-scroll,"width":next-x,"world_x":x,
+				"y":roundf(support/PIXEL)*PIXEL,"support":support})
+		x=next
+	return result
+
 func draw_campaign_floor(host,kind: int,world,scroll: float) -> void:
 	var profile: Array=CampaignGround.PROFILES.get(world.section,[])
 	if profile.is_empty() or scroll>profile.back().x or scroll+host.scene_w<profile.front().x:
@@ -160,27 +179,17 @@ func draw_campaign_floor(host,kind: int,world,scroll: float) -> void:
 		return
 	var palette_colors:=palette(kind)
 	var tint:=Color.WHITE.lerp(Color("7e86a4"),.016)
-	var sample_width:=8.
-	for strip in strips(host.scene_w,scroll):
-		var left: float=strip.x
-		var right: float=left+strip.width
-		var x:=maxf(left,0.)
-		while x<minf(right,host.scene_w):
-			var width:=minf(sample_width,minf(right,host.scene_w)-x)
-			var support: float=world.floor_at(scroll+x+width*.5)
-			var y: float=host.ground+(roundf(support) if CampaignGround.has_floor(support) else 0.)
-			var depth:=maxf(0.,host.scene_h-y)
-			var visible:=minf(depth,TILE_SIZE.y*PIXEL)
-			if depth>visible:host.draw_rect(Rect2(x,y+visible,width,depth-visible),palette_colors[6]*tint)
-			if visible>0.:
-				host.draw_texture_rect_region(tile(kind,strip.variant),Rect2(x,y,width,visible),
-					Rect2((x-left)/PIXEL,0.,width/PIXEL,visible/PIXEL),tint,false)
-			x+=width
-	# A thin crest line traces the actual shared surface landmarks.
-	for i in range(1,profile.size()):
-		var from: Vector2=host.at(profile[i-1])
-		var to: Vector2=host.at(profile[i])
-		if to.x>=0. and from.x<=host.scene_w:host.draw_line(from,to,palette_colors[0]*tint,2.)
+	for strip: Dictionary in campaign_surface_strips(world,scroll,host.scene_w):
+		var x: float=strip.x
+		var width: float=strip.width
+		var y: float=host.ground+float(strip.y)
+		var depth:=maxf(0.,host.scene_h-y)
+		var visible:=minf(depth,TILE_SIZE.y*PIXEL)
+		if depth>visible:host.draw_rect(Rect2(x,y+visible,width,depth-visible),palette_colors[6]*tint)
+		if visible>0.:
+			var source_x:=fposmod(float(strip.world_x),TILE_SIZE.x*PIXEL)/PIXEL
+			host.draw_texture_rect_region(tile(kind,0),Rect2(x,y,width,visible),
+				Rect2(source_x,0.,width/PIXEL,visible/PIXEL),tint,false)
 
 func draw_campaign_bank(host,kind: int,world,scroll: float) -> void:
 	var profile: Array=CampaignGround.PROFILES.get(world.section,[])

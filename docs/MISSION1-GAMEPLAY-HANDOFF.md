@@ -2,6 +2,14 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.59.0 · Açık rotalar, iniş kamerası ve dev Kök Motoru
+
+- Eski savaş kapıları yüklenen kayıtlar dahil temizlenir. Muhafızlar yerinde kalır ve oyuncu açık çıkışa ulaşabilir. Pompa, kök kapağı, isteğe bağlı ikmal ızgarası ve gizli oda mekanizmaları kayıtlı durumlarını korur. Kıyının kırılmaz uçurum köprüsü fiziksel geçişini korur.
+- Kıyı, İskele, Canopy, Orta Bakım Yolu, Su Kanalı, Bahçe Terasları, Kök Geçidi ve Röle yeni eğim ve tabliyeler kullanır. Kamera iniş yerini yaya veya araç hareketinden öngörür. Revizyon 4 kayıtta zemine dayanan aktörleri yeni desteğe oturtur ve alınmış ödülleri korur.
+- Karganın hazırlığı 0,90 saniye, dalışı ve dönüşü toplam 0,95 saniye sürer. Tek görünür dalış hazırlanır, diğer uyarı inişten sonra en az 0,45 saniye bekler. Doğuş seçimi aktif hattı ve gerçek çatı kesişimini dikkate alır.
+- Kovanın [12 karelik ölüm paftası](../assets/m1-hive-defeat-PROVENANCE.json) rotor sendelemesinden zemine oturan enkaza kadar ilerler. Temas sesi bir kez çalar. Çukurda kovan düşer. Havadaki mevcut petekler kendi uyarı ve çarpışma kurallarını korur. Diğer ölüm efektleri metal, toz veya tüy kullanır.
+- Kök Motoru 1,5 kat gövdede yeni omuzlar, kök ayakları ve zırh parçaları kullanır. Evreler sırayla zırh yuvalarını, ayrı uyarılı kök şeritlerini ve ağır hücum ile çift dalgayı kullanır. Çekirdek ve namlu temasları çizime bağlıdır. 270 can ve arena ikmali korunur. Üç saniyelik çöküş ve fenerler sonrasında aynı görev raporu ile «Devam edecek…» açılır.
+
 ## 0.58.10 · Okunabilir dalış ve siper çatışması
 
 - Karga hazırlıkta dalış noktasını kilitler. Piksel izleri gidiş hattını, iki köşe ucu vuruş alanını gösterir. Gerçek ahşap çatı hattı kesiyorsa iz çatıda sonlanır. Kuş aynı temas noktasından sekerek yükselir. Hasar iniş boyunca süpürülür ve yükseliş sırasında oyuncu karşılık verebilir. Eski bir kayıt hazırlığın ortasında açılırsa hedef ilk karede sabitlenir.

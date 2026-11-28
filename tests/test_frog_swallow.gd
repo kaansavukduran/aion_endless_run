@@ -59,8 +59,9 @@ func _initialize() -> void:
 	var locked:=spawn(gate_world,"gnome",240.)
 	var gate: Dictionary={"x":320.,"ids":[locked.id]}
 	gate_world.gates.append(gate)
-	check(gate_world.gate_closed(gate),"The roster of enemies really locks its gate")
+	CampaignRoutes.clear_open_route_locks(gate_world)
+	check(gate_world.gates.is_empty() and not bool(locked.defeated),"Removing a legacy lock leaves its enemy alive")
 	gate_world.interact();advance(gate_world,.72)
-	check(not gate_world.gate_closed(gate) and float(gate.open_age)>0.,"Swallowing the last opponent opens the gate and animates the bulkhead")
+	check(gate_world.gates.is_empty() and gate_world.frog_meal.get("id")==locked.id,"Swallowing still works at the former gate without bringing back its bulkhead")
 	print("RESULT: ",checks," Frog swallow and spit checks, ",failures," failures")
 	quit(1 if failures else 0)

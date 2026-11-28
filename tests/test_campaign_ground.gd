@@ -104,7 +104,7 @@ func terrain_regressions() -> void:
 	check(migrated.ammunition==9 and migrated.rally.x==4300. and migrated.awarded.has("relay:enemy:314"),"Basin migration preserves ammo, checkpoint and claims")
 	check(CampaignGround.RELAY_WALKWAYS.all(func(deck):return deck in migrated.platforms) and not migrated.pickups.any(func(p):return p.id==CampaignGround.RELAY_AMMO),"Saved roof is complete and claimed ammunition stays claimed")
 	w.player=Vector2(4310.,w.floor_at(4310.));w.velocity=Vector2.RIGHT*235.
-	check(CampaignGround.descent_preview(w,0.,true)>0. and CampaignGround.descent_preview(w,0.,false)==0.,"Portrait camera previews basin descent when approaching on foot")
+	check(CampaignGround.camera_drop_preview(w,w.player,110.)==Vector2(4480.,96.),"Shared camera query returns the actual basin landing while on its approach")
 	w.player=Vector2(4400.,-132.08);w.velocity=Vector2(0.,80.)
 	check(not w.grounded(),"An airborne foot within tolerance does not land before colliding")
 
@@ -238,9 +238,11 @@ func run() -> void:
 	restored=AionCampaignWorld.new()
 	check(restored.restore(earlier_arena) and restored.boss.max_hp==270 and restored.boss.hp==129 and restored.boss.phase==2 and restored.boss.engaged,"Arena refinement keeps an already engaged boss and scales old health without changing its phase")
 	check(restored.player.y==-40. and float(restored.boss.y)==-26. and restored.platforms.has(CampaignGround.ARENA_WALKWAYS[1]),"The old arena save gains the actual hero, boss and support elevations")
-	restored.boss.attack=1;restored.boss.windup=.02
+	restored.boss.wait=0.
 	restored.step_boss(.025)
-	check(float(restored.platform_timers[2020.])>2. and restored.bullets.any(func(b):return b.kind=="wave"),"The phase two root wave affects the platform in the active arena")
+	check(float(restored.boss.beam_warning)>0. and int(restored.boss.strips_left)==2 and not restored.platform_timers.has(2020.),"Phase two marks two independent floor strips without removing the escape platform")
+	restored.boss.phase=3;restored.boss.hp=72;restored.boss.lane_direction=-1.
+	CampaignBossPressure.fire_wave(restored)
 	restored.step_bullets(.06)
 	for wave in restored.bullets:
 		if wave.kind=="wave":check(is_equal_approx(float(wave.p.y),restored.floor_at(float(wave.p.x))-16.),"The root wave remains near the actual ground")

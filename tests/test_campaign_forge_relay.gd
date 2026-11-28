@@ -131,6 +131,53 @@ func open_quay() -> void:
 	restored.move_axis=Vector2.RIGHT;frames(restored,100)
 	check(restored.player.x>x+45.,"Normal walking can pass the old scenery gate after Continue")
 
+func open_encounters() -> void:
+	var w := stage("shore")
+	for section: String in AionCampaignWorld.STAGES:
+		w.load_section(section)
+		check(w.gates.is_empty(), section + " never generates a combat gate")
+	for section: String in ["water", "terrace", "roots"]:
+		w.load_section(section)
+		var id := section + ":enemy:99"
+		var former_lock := w.length() - 340.
+		w.gates.append({"x":former_lock, "ids":[id]})
+		w.player = Vector2(former_lock - 32., w.floor_at(former_lock - 32.))
+		w.ammunition = 11
+		var reopened := AionCampaignWorld.new()
+		check(reopened.restore(w.snapshot()) and reopened.gates.is_empty(), section + " Continue retires a stored closed guardian gate")
+		var entered: Vector2 = reopened.player
+		reopened.invulnerable = 99.
+		reopened.move_axis = Vector2.RIGHT
+		frames(reopened, 43)
+		var still_alive := reopened.enemies.any(func(e): return e.id == id and not e.defeated)
+		check(entered.x < former_lock and reopened.player.x > former_lock + 20. and reopened.ammunition == 11 and still_alive, section + " ordinary movement passes the former lock with its guardian alive and saved ammo intact")
+	w.load_section("fork_two")
+	check(not CampaignRoutes.hatch_open(w) and w.objects.any(func(o): return o.id == CampaignRoutes.HATCH_ID), "The separate Root Hatch keeps its authored lock")
+	w.load_section("relay")
+	check(not find_grate(w).is_empty() and not bool(find_grate(w).active), "The optional Relay ammunition grille and its lock remain")
+
+func defeat_contacts() -> void:
+	var w := stage("shore")
+	w.enemies.clear()
+	w.blasts.clear()
+	w.pending_events.clear()
+	var roof: Rect2 = CampaignRoutes.SHELTERS.shore.front()
+	var x := roof.get_center().x
+	w.spawn_enemy("crow",x,roof.position.y-90.,800)
+	var bird: Dictionary = w.enemies.back()
+	w.damage_enemy(bird,1)
+	check(w.blasts.size()==1 and w.blasts[0].material=="feather" and w.hp==1,"A flying feather defeat scatters its own cels without creating damage")
+	for i in 18:w.step_enemies(.05)
+	var point := CampaignEffectsArt.defeat_position(w, bird, Vector2(bird.x,bird.y))
+	check(is_equal_approx(point.y,roof.position.y) and w.pending_events.count("defeat_landing")==1,"The visible fallen crow meets the actual roof with exactly one landing sound")
+	check(w.blasts.size()==2 and w.blasts[1].material=="dust" and w.blasts[1].p.is_equal_approx(point),"Landing dust and the bird share the supported footprint")
+	w.spawn_enemy("seed",x+160.,w.floor_at(x+160.),801)
+	w.damage_enemy(w.enemies.back(),1)
+	check(w.blasts.back().material=="metal" and w.blasts.back().p.y<w.floor_at(x+160.),"Grounded machinery sheds sparks at its body")
+	w.spawn_enemy("gnome",x+190.,w.floor_at(x+190.),802)
+	w.damage_enemy(w.enemies.back(),1)
+	check(w.blasts.back().material=="dust" and is_equal_approx(w.blasts.back().p.y,w.floor_at(x+190.)),"The ground creature's dust is registered exactly at its feet")
+
 func guard_only_relay() -> AionCampaignWorld:
 	var w := AionCampaignWorld.new()
 	w.begin("aion")
@@ -212,6 +259,6 @@ func verify_peek() -> void:
 	check(standard.hp==0, "The actual shot can reach the marked long-range lane")
 
 func run() -> void:
-	lower_lane();roof_lane();flow_and_respawn();open_quay();verify_peek()
+	lower_lane();roof_lane();flow_and_respawn();open_quay();open_encounters();defeat_contacts();verify_peek()
 	print("RESULT: %d Forge Relay checks, %d failures"%[checks,failures])
 	quit(1 if failures>0 else 0)
