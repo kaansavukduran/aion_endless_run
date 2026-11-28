@@ -41,7 +41,7 @@ const ROOF_DEFLECTION_SECONDS := .30
 const NOTICE_SECONDS := 2.8
 const SHELTERS := {
 	"shore":[Rect2(1010.,-106.,138.,18.),Rect2(2960.,-68.,180.,18.),Rect2(5220.,-116.,260.,18.)],
-	"quay":[Rect2(2890.,-116.,260.,18.)],
+	"quay":[Rect2(2890.,-134.,260.,18.)],
 	"canopy":[Rect2(1030.,-99.,180.,18.)],
 	"causeway":[Rect2(1515.,-204.,190.,18.)],
 	"roots":[Rect2(7240.,-108.,180.,18.)],

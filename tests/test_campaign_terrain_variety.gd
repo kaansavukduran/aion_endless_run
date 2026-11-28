@@ -36,9 +36,9 @@ func safe_main_lanes() -> void:
 				var finish:=float(route[2] if direction==1 else route[1])
 				w.player=Vector2(start,w.floor_at(start));w.velocity=Vector2.ZERO
 				var planted:=true
-				for tick in ceili(absf(finish-start)/235.*120.)+50:
+				for tick in ceili(absf(finish-start)/235.*60.)+25:
 					if absf(w.player.x-finish)<2.:break
-					w.move_axis=Vector2(signf(finish-w.player.x),0.);w.step(1./120.)
+					w.move_axis=Vector2(signf(finish-w.player.x),0.);w.step(1./60.)
 					planted=planted and absf(w.player.y-w.floor_at(w.player.x))<.1 and w.grounded()
 				check(planted and absf(w.player.x-finish)<2. and w.hp==1 and w.attempts_remaining==3,
 					"Actual ground lane stays planted in both directions: %s/%s/%d"%[hero,route[0],direction])
@@ -88,7 +88,7 @@ func bridge_and_skimmer() -> void:
 		if w.player.x>=6210.:break
 	check(planted and w.player.x>=6210. and w.hp==1 and int(w.mount.hp)==1,"Quay grades keep the real Skimmer saddle planted")
 	var roof: Rect2=CampaignRoutes.SHELTERS.quay[0]
-	check(w.floor_at(roof.get_center().x)-roof.end.y>=CampaignRoutes.MOUNTED_HEIGHT,"Quay cover has enough visible clearance for the mounted body")
+	check(w.floor_at(roof.get_center().x)-roof.end.y>=maxf(CampaignRoutes.MOUNTED_HEIGHT,float(ForgeVehicleArt.DATA.data.target_height)),"Quay cover has enough visible clearance for the mounted body")
 
 func camera_and_cover() -> void:
 	var w:=fresh("aion","water")
