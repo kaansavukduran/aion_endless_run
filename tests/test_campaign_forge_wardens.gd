@@ -48,9 +48,8 @@ func check_cycles() -> void:
 		var w := fresh(section)
 		var e: Dictionary = w.enemies[0]
 		var e_id := section + ":enemy:99"
-		var gate: Dictionary = w.gates.filter(func(g): return e_id in g.ids)[0]
 		var home: Vector2 = e.home
-		check(e.id == e_id and e.hp == 12 and w.gate_closed(gate), section + " keeps its original mandatory guard ID, health and gate")
+		check(e.id == e_id and e.hp == 12 and w.gates.is_empty(), section + " keeps the original guardian and opens the route exit")
 		check(until_phase(w, e, "windup"), section + " enters its regional visible warning on normal physics ticks")
 		var warned_at := w.time
 		var locked := CampaignWardens.strike_rect(w, e)

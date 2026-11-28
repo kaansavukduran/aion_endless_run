@@ -32,6 +32,20 @@ func point_at(target: Vector2) -> void:
 func check_attack_timing() -> void:
 	var world:=AionCampaignWorld.new()
 	world.begin("aion");world.load_section("arena");world.boss.engaged=true
+	var feet:=CampaignBossPressure.floor_pivot(world)
+	var near_port:=CampaignBossPressure.port_point(world,0)
+	var far_port:=CampaignBossPressure.port_point(world,1)
+	check(is_equal_approx(far_port.x-near_port.x,130.*1.5) and is_equal_approx(feet.y-CampaignBossPressure.core_point(world).y,54.*1.5),"Both sockets and the core grow exactly with the body around its floor pivot")
+	var hull_edge:=CampaignBossPressure.body_point(world)+Vector2(132.,0.)
+	check(CampaignBossPressure.hull_contact(world,hull_edge,hull_edge+Vector2(8.,0.)),"A shot touching the enlarged visible hull has real contact past the old radius")
+	var deck: Rect2=CampaignGround.ARENA_WALKWAYS[1]
+	var cover_from:=Vector2(deck.get_center().x,deck.position.y-5.)
+	var cover_to:=Vector2(cover_from.x,deck.end.y+5.)
+	check(CampaignBossPressure.port_cover(world,{"owner":"enemy","kind":"seed","boss_shot":true},cover_from,cover_to) and not CampaignBossPressure.port_cover(world,{"owner":"enemy","kind":"wave","boss_shot":true},cover_from,cover_to),"Arena deck cover stops a port shot without eating the later floor wave")
+	var post_y:=deck.position.y+36.
+	world.bullets=[{"p":Vector2(deck.position.x+6.,post_y),"v":Vector2(265.,0.),"owner":"enemy","kind":"seed","damage":1,"pierce":0,"age":0.,"life":2.,"hit":[],"boss_shot":true}]
+	world.step_bullets(.06)
+	check(world.bullets.is_empty(),"A real Phase 1 projectile stops against the visible deck post")
 	check(CampaignBossPressure.core_exposed(world) and CampaignBossPressure.hud_cue(world)=="boss_core","The first recovery shows and teaches the real open core")
 	world.boss.wait=.4
 	check(not CampaignBossPressure.core_exposed(world) and CampaignBossPressure.vulnerable(world),"A closed first-phase core has no bonus, while body shots still count")
@@ -40,14 +54,18 @@ func check_attack_timing() -> void:
 	var plate_health:=int(world.boss.hp)
 	world.damage_boss(8)
 	check(int(world.boss.hp)==plate_health and world.boss.shield_side==-1. and "armour_hit" in world.pending_events,"A protected plate deflects the blast and flashes on the incoming side")
-	world.boss.shift_pause=0.;world.boss.wait=1.3
+	world.boss.shift_pause=0.;world.boss.wait=0.
 	world.player=Vector2(2240.,world.floor_at(2240.));world.invulnerable=0.;world.shield_charge=0.
-	CampaignBossPressure.arm_eruption(world)
+	world.step_boss(.01)
 	var marked_x:=float(world.boss.beam_x)
 	CampaignBossPressure.step_eruption(world,CampaignBossPressure.ERUPTION_WARNING-.01)
 	check(world.hp==1 and CampaignBossPressure.hud_cue(world)=="boss_beam_move","The marked ground cannot damage before the full warning")
 	var saved:=AionCampaignWorld.new()
 	check(saved.restore(world.snapshot()) and is_equal_approx(float(saved.boss.beam_x),marked_x) and float(saved.boss.beam_warning)>0.,"A persisted eruption warning keeps its locked target and remaining delay")
+	var old_warning: Dictionary=world.boss.duplicate(true)
+	old_warning.erase("strips_left");old_warning.erase("root_open")
+	CampaignBossPressure.migrate_saved_state(old_warning)
+	check(int(old_warning.strips_left)==1 and is_equal_approx(float(old_warning.beam_x),marked_x) and not is_zero_approx(float(old_warning.beam_warning)),"A legacy in-flight eruption retains its single marked location and old warning time")
 	world.player.x=marked_x-CampaignBossPressure.ERUPTION_RADIUS-1.
 	world.player.y=world.floor_at(world.player.x)
 	CampaignBossPressure.step_eruption(world,.02)
@@ -58,6 +76,21 @@ func check_attack_timing() -> void:
 	world.state="playing";world.hp=1;world.invulnerable=0.;world.pending_events.clear()
 	CampaignBossPressure.step_eruption(world,.02)
 	check(world.hp==1,"The same active eruption cannot take another layer of protection")
+	world.player=Vector2(marked_x-200.,world.floor_at(marked_x-200.))
+	for i in 7:
+		if float(world.boss.eruption)<=0.:break
+		world.step_boss(.05)
+	check(float(world.boss.strip_gap)>0. and float(world.boss.beam_warning)==0. and not CampaignBossPressure.core_exposed(world),"The first strip fully clears before the second warning and the core remains protected")
+	for i in 8:
+		if float(world.boss.strip_gap)<=0.:break
+		world.step_boss(.05)
+	var followup:=float(world.boss.beam_x)
+	check(is_equal_approx(followup,world.player.x) and not is_equal_approx(followup,marked_x) and float(world.boss.beam_warning)>0. and float(world.boss.eruption)==0.,"The next strip has a separate locked target and full escape warning")
+	world.player=Vector2(followup-160.,world.floor_at(followup-160.))
+	for i in 27:
+		if float(world.boss.beam_warning)<=0. and float(world.boss.eruption)<=0.:break
+		world.step_boss(.05)
+	check(float(world.boss.root_open)>2. and CampaignBossPressure.core_exposed(world),"Only the last root reveals a real counterattack window")
 	world.damage_boss(91)
 	world.boss.shift_pause=0.;world.boss.lane_direction=-1.
 	CampaignBossPressure.fire_wave(world)
@@ -65,6 +98,10 @@ func check_attack_timing() -> void:
 	check(world.bullets.size()==1 and world.bullets[0].get("echo")==false and "boss_wave" in world.pending_events and not "boss_wave_echo" in world.pending_events,"The first wave launches separately and the echo stays delayed")
 	CampaignBossPressure.step_echo(world,.02)
 	check(world.bullets.size()==2 and world.bullets[1].get("echo")==true and world.bullets[0].v.x==world.bullets[1].v.x and "boss_wave_echo" in world.pending_events,"The second travelling wave uses the committed lane and its own cue")
+	world.boss.wait=0.;world.boss.windup=0.
+	world.step_boss(.01)
+	check(world.boss.windup==0. and float(world.boss.wait)>0.,"A charge cannot begin while a committed wave is still on the ground")
+	world.bullets.clear()
 	world.boss.x=CampaignBossPressure.DASH_MIN_X
 	world.player.x=float(world.boss.x)-60.
 	world.boss.attack=2
@@ -80,11 +117,15 @@ func check_attack_timing() -> void:
 	world.damage_boss(100)
 	check(world.state=="victory" and float(world.boss.get("eruption",0.))==0. and float(world.boss.echo_wait)==0.,"Victory clears all active arena attacks")
 	var relights:=0
-	for i in 24:
+	var collapse_order: Array[String]=[]
+	for i in 60:
 		world.pending_events.clear()
 		world.step(.05)
 		if world.pending_events.has("boss_lantern"):relights+=1
-	check(relights==3 and world.state=="complete","Three world lantern cues finish before results become eligible")
+		for event in world.pending_events:
+			if event in ["armour_hit","boss_core_open","blast"]:collapse_order.append(event)
+		if i==46:check(world.state=="victory","The report cannot interrupt the three-second world collapse")
+	check(collapse_order==["armour_hit","boss_core_open","blast"] and relights==3 and world.state=="complete","Armour, lens and hull fall separately, then the lanterns finish before the report")
 
 func check_cue_audio() -> void:
 	game.audio_enabled=true
@@ -135,7 +176,7 @@ func run() -> void:
 	for frame in 30000:
 		var world:=game.world
 		if game.presentation_stage=="boss_reveal":observed_reveal=true
-		if world.state=="victory" and world.victory_time>=.74:observed_lanterns=true
+		if world.state=="victory" and world.victory_time>=CampaignBossPressure.LANTERN_BEATS.back():observed_lanterns=true
 		if world.state=="playing" and bool(world.boss.engaged):
 			phases[int(world.boss.phase)]=true
 			observed_opening=observed_opening or (int(world.boss.phase)==1 and CampaignBossPressure.core_exposed(world))
@@ -150,6 +191,10 @@ func run() -> void:
 			if CampaignWeapons.sidearm_stock(world)<=3:seeking_ammo=true
 			var desired:=float(world.boss.x)-285.
 			if seeking_ammo:desired=CampaignBossPressure.SUPPLY_X
+			if int(world.boss.phase)==1 and (float(world.boss.windup)>0. or world.bullets.any(func(b):return b.owner=="enemy" and b.get("boss_shot",false))):
+				# Give the warned fan its landing lane and use the low ground
+				# under the standing platform until those shots have gone by.
+				desired=minf(desired,2090.)
 			if float(world.boss.get("beam_warning",0.))>0. or float(world.boss.get("eruption",0.))>0.:
 				var mark:=float(world.boss.beam_x)
 				if absf(world.player.x-mark)<CampaignBossPressure.ERUPTION_RADIUS+55.:

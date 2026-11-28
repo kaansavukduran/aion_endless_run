@@ -57,9 +57,9 @@ func run() -> void:
 	w.step_boss(.05)
 	check(int(w.boss.phase)==2 and float(w.boss.get("shift_pause",0.))>0. and float(w.boss.beam_warning)==0.,"Boss phase shift triggers shift_pause and clears stale beam warning")
 
-	w.boss.phase=3;w.boss.hp=20;w.boss.shift_pause=0.;w.boss.attack=0;w.boss.windup=.01;w.boss.ports=[0,0]
+	w.boss.phase=3;w.boss.hp=20;w.boss.shift_pause=0.;w.boss.attack=0;w.boss.wait=0.;w.boss.ports=[0,0]
 	w.step_boss(.02)
-	check(w.bullets.size()==5 and w.bullets.all(func(shot):return Vector2(shot.v).length()>260.),"Final-phase core fires a real salvo after both earlier ports were destroyed")
+	check(w.bullets.is_empty() and CampaignBossPressure.wave_warning(w),"Final phase retires port volleys and warns for the ground-wave pair")
 	w.bullets.clear()
 	var origin: float=w.boss.x
 	w.player.x=origin-200.
@@ -70,7 +70,10 @@ func run() -> void:
 	check(float(w.boss.echo_wait)>0. and w.bullets.size()==1 and w.bullets[0].v.x<0.,"First wave follows the fixed warning lane and schedules a second")
 	var resumed:=AionCampaignWorld.new()
 	check(resumed.restore(w.snapshot()) and is_equal_approx(float(resumed.boss.get("echo_wait",0.)),float(w.boss.echo_wait)) and float(resumed.boss.get("echo_direction",0.))==-1.,"Continue preserves the remaining second-wave warning and its committed direction")
-	for tick in 12:w.step_boss(.05)
+	var observed_echo_delay:=CampaignBossPressure.ECHO_DELAY-.02
+	while observed_echo_delay>.00001:
+		var slice:=minf(.05,observed_echo_delay)
+		w.step_boss(slice);observed_echo_delay-=slice
 	check(w.bullets.size()==1 and float(w.boss.echo_wait)>0.,"Echo gives a readable delay between the two evasions")
 	w.step_boss(.05)
 	check(w.bullets.size()==2 and w.bullets[1].v.x<0. and float(w.boss.echo_wait)==0.,"Second root wave fires once along the same marked lane")
@@ -84,7 +87,7 @@ func run() -> void:
 	check(CampaignBossPressure.damage_allowed(w,3)==0 and not CampaignBossPressure.core_exposed(w),"The charge protects the core before the recovery opening")
 	for tick in 20:w.step_boss(.05)
 	check(is_equal_approx(float(w.boss.x),finish) and float(w.boss.get("recover",0.))>0.,"Charge reaches the marked endpoint and exposes the counterattack window")
-	var exposed_point:=Vector2(float(w.boss.x),float(w.boss.y)-75.)
+	var exposed_point:=CampaignBossPressure.core_point(w)
 	check(CampaignBossPressure.core_exposed(w) and CampaignBossPressure.core_damage(w,{"damage":1},exposed_point-Vector2(60.,0.),exposed_point+Vector2(60.,0.))==3,"An accurately aimed pistol shot earns triple damage after the final charge")
 	var away:=exposed_point+Vector2(0.,54.)
 	check(CampaignBossPressure.core_damage(w,{"damage":1},away-Vector2(60.,0.),away+Vector2(60.,0.))==1,"An off-core shot earns only normal damage during the opening")

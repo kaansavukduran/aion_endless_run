@@ -41,7 +41,6 @@ static func step(w) -> void:
 	if not w.grounded() or absf(w.player.y+(42. if bool(w.mount.ridden) else 0.)-w.floor_at(w.player.x))>.1:return
 	for x in points(w):
 		if x<0. or x<=float(w.rally.get("x",140.))+50. or w.player.x<x or w.player.x>x+600.:continue
-		if w.gates.any(func(g):return float(g.x)<=x and w.gate_closed(g)):continue
 		w.rally=capture(w,x);w.notice="arc_rally";w.notice_time=2.5;w.pending_events.append("checkpoint")
 
 static func apply(w,point: Dictionary) -> void:

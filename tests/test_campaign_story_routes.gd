@@ -75,13 +75,15 @@ func committed_dive() -> void:
 	var restored := AionCampaignWorld.new()
 	check(restored.restore(w.snapshot()) and restored.enemies.front().get("dive_aim") == mark, "An exact Continue keeps the warned dive location")
 
-	w.player = Vector2(690., w.floor_at(690.))
-	for frame in 44:
+	w.move_axis = Vector2.LEFT
+	for frame in 34: w.step(1. / 60.)
+	w.move_axis = Vector2.ZERO
+	for frame in ceili(CampaignEnemies.CROW_WARNING_SECONDS * 60.) - 32:
 		w.step_enemies(1. / 60.)
 	check(crow.get("dive_target") == mark and int(crow.facing) == -1, "Moving away after the warning does not redirect the live dive")
-	for frame in 24:
+	for frame in ceili(CampaignEnemies.CROW_DIVE_SECONDS * 30.) + 1:
 		w.step_enemies(1. / 60.)
-	check(w.state == "playing" and w.hp == 1 and float(crow.dive) < CampaignEnemies.CROW_DIVE_SECONDS * .5, "Stepping out of the marked lane dodges the descending strike")
+	check(w.player.x < initial.x - 95. and w.state == "playing" and w.hp == 1 and not CampaignEnemies.crow_descending(crow), "Ordinary left input escapes the real descending strike")
 	w.player = Vector2(float(crow.x), float(crow.y)) - CampaignEnemies.CROW_DIVE_OFFSET
 	for frame in 19:
 		w.step_enemies(1. / 60.)
@@ -98,6 +100,96 @@ func committed_dive() -> void:
 		restored.step_enemies(1. / 60.)
 		if restored.state == "dying": break
 	check(restored.state == "dying" and restored.hp == 0, "Standing inside the marked strike still takes the real hit")
+
+func crow_pair() -> AionCampaignWorld:
+	var w := world_in("shore")
+	w.enemies.clear()
+	w.player = Vector2(1930., w.floor_at(1930.))
+	w.invulnerable = 20.
+	w.spawn_enemy("crow", 2130., -150., 970)
+	w.spawn_enemy("crow", 2120., -165., 971)
+	for bird: Dictionary in w.enemies: bird.wait = 0.
+	return w
+
+func crow_schedule() -> void:
+	const DT := 1. / 120.
+	var w := crow_pair()
+	w.recovery_view = Rect2(1740., -280., 570., 460.)
+	var lead: Dictionary = w.enemies[0]
+	var follower: Dictionary = w.enemies[1]
+	w.step_enemies(DT)
+	check(is_equal_approx(float(lead.windup), .90) and is_zero_approx(float(follower.windup)), "Two ready crows share one 0.90-second visible warning")
+	var release_frame := -1
+	var descent_end_frame := -1
+	var next_warning := -1
+	var max_committed := 0
+	var saved_during_gap: Dictionary = {}
+	for frame in 350:
+		w.step_enemies(DT)
+		max_committed = maxi(max_committed, w.enemies.filter(func(e): return CampaignEnemies.crow_committed(e)).size())
+		if release_frame < 0 and float(lead.get("dive",0.)) > 0.:
+			release_frame = frame + 1
+			check(is_equal_approx(float(lead.dive_duration),.95), "The complete descent and return use the new 0.95-second duration")
+		if release_frame >= 0 and descent_end_frame < 0 and not CampaignEnemies.crow_descending(lead):
+			descent_end_frame = frame + 1
+			saved_during_gap = w.snapshot()
+		if float(follower.windup) > 0.:
+			next_warning = frame + 1
+			break
+	check(release_frame > 0 and absf(float(release_frame)*DT - .90) <= DT, "The first real release leaves the full 0.90 seconds of anticipation")
+	check(max_committed == 1 and next_warning > descent_end_frame and float(next_warning-descent_end_frame)*DT >= .45, "No second commitment starts until both return and the 0.45-second spacing are clear")
+	var copy := AionCampaignWorld.new()
+	check(copy.restore(saved_during_gap), "The transition between crow attacks restores through the actual encounter save")
+	var saved_lead: Dictionary = copy.enemies[0]
+	var saved_follower: Dictionary = copy.enemies[1]
+	check(is_equal_approx(float(saved_lead.get("crow_gap",0.)),.45), "The exact save retains the remaining flock spacing")
+	for frame in 48: copy.step_enemies(DT)
+	check(is_zero_approx(float(saved_follower.windup)), "Continue cannot skip the saved delay while the first bird returns")
+	for frame in 22: copy.step_enemies(DT)
+	check(float(saved_follower.windup) > 0., "The waiting crow can warn once the saved spacing is over")
+
+	var legacy := crow_pair()
+	var old_warning: Dictionary = legacy.enemies[0]
+	var committed: Dictionary = legacy.enemies[1]
+	old_warning.windup = .30
+	CampaignEnemies.aim_crow_dive(legacy, old_warning)
+	legacy.enemy_shot(committed)
+	var older := AionCampaignWorld.new()
+	check(older.restore(legacy.snapshot()), "A save with two older commitments still opens")
+	older.step_enemies(DT)
+	check(not CampaignEnemies.crow_committed(older.enemies[0]) and CampaignEnemies.crow_descending(older.enemies[1]), "Restore deterministically keeps the in-progress descent and clears the surplus older warning")
+
+func crow_visibility_and_reentry() -> void:
+	const DT := 1. / 120.
+	var w := crow_pair()
+	var hidden: Dictionary = w.enemies[0]
+	var seen: Dictionary = w.enemies[1]
+	seen.x = 2000.
+	w.recovery_view = Rect2(1790., -230., 290., 400.)
+	w.step_enemies(DT)
+	check(is_zero_approx(float(hidden.windup)) and float(seen.windup) > 0., "The visible ready bird gets the turn even when an earlier offscreen bird is in attack range")
+	var exit := crow_pair()
+	exit.enemies.pop_back()
+	exit.recovery_view = Rect2(1790., -230., 290., 400.)
+	for frame in 24: exit.step_enemies(DT)
+	check(is_zero_approx(float(exit.enemies[0].windup)), "Horizontal range alone never attaches a warning outside the actual view")
+	exit.recovery_view = Rect2(1740., -280., 570., 460.)
+	exit.step_enemies(DT)
+	check(float(exit.enemies[0].windup) > 0., "When the camera shows both bird and target, the warning can start normally")
+	var demo := crow_pair()
+	demo.recovery_view = Rect2()
+	demo.step_enemies(DT)
+	check(float(demo.enemies[0].windup) > 0., "A headless/demo view uses the bounded local targeting fallback")
+
+	var e: Dictionary = exit.enemies[0]
+	var mark := exit.player
+	for frame in 130:
+		exit.step_enemies(DT)
+		if CampaignEnemies.crow_descending(e): break
+	check(CampaignLives.crow_danger(exit,mark), "The original target is part of the incoming swept path during respawn analysis")
+	exit.state = "respawn_pending"
+	CampaignLives.start_entry(exit,Rect2(1610.,-330.,784.,490.))
+	check(exit.state == "respawn" and not CampaignLives.crow_danger(exit,exit.entry_to) and exit.entry_to.distance_to(mark)>150., "The actual life entry chooses supported ground outside the remaining swept strike")
 
 func lower_copy() -> void:
 	var w := world_in("canopy")
@@ -156,6 +248,8 @@ func pump_retry() -> void:
 func run() -> void:
 	first_signal()
 	committed_dive()
+	crow_schedule()
+	crow_visibility_and_reentry()
 	lower_copy()
 	pump_retry()
 	print("RESULT: %d campaign story and route checks, %d failures" % [checks, failures])

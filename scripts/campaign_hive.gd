@@ -9,8 +9,128 @@ const DROP_INTERVAL := .36
 const PASS_SPEED := 212.
 const BLAST_RADIUS := 72.
 const GRAVITY := 690.
+const DEATH_REVISION := 1
+const STUMBLE_SECONDS := .32
+const CONTACT_SECONDS := .38
+const DEATH_GRAVITY := 880.
+const PIT_EXIT_DEPTH := 420.
+const DEATH_FALL_LIMIT := 8.
+const DEFEAT_ART=preload("res://scripts/m1_hive_defeat_art.gd")
+
+static func number(e: Dictionary,key: String,fallback: float=0.) -> float:
+	var value=e.get(key,fallback)
+	return float(value) if typeof(value) in [TYPE_FLOAT,TYPE_INT] and is_finite(float(value)) else fallback
+
+static func live_foot_offset() -> float:
+	# The original live sheet uses an optical root; the authored defeat strip
+	# uses the actual footprint. Convert once, never recenter individual cels.
+	var neutral: Dictionary=ART.data.frames[0]
+	return (float(neutral.rect[3])-float(neutral.pivot[1]))*float(ART.data.scale)
+
+static func disarm(e: Dictionary) -> void:
+	e.windup=0.;e.drops_left=0;e.drop_clock=0.
+
+static func begin_death(w,e: Dictionary) -> void:
+	if str(e.get("kind",""))!=KIND or not bool(e.get("defeated",false)):return
+	disarm(e)
+	if int(e.get("hive_death_revision",0))==DEATH_REVISION:return
+	var age:=clampf(number(e,"dead_age"),0.,60.)
+	var from_y:=number(e,"y")+live_foot_offset()
+	e.hive_death_revision=DEATH_REVISION;e.dead_age=age
+	e.hive_death_phase="stumble" if age<STUMBLE_SECONDS else "fall"
+	e.hive_death_vy=0.;e.hive_death_vx=clampf(number(e,"pass_dir"),-1.,1.)*28.
+	e.hive_contact_age=0.;e.hive_contact_pulse=false
+	e.hive_wreck=false
+	# Older saves contain only dead_age and the original hovering root. Preserve
+	# their former fall position, settle safely and never replay a late sound.
+	e.hive_crash_emitted=age>0.
+	e.y=from_y
+	if age>0.:
+		var to_y:=from_y+640.*age*age
+		var surface: float=w.crossing_floor(float(e.x),from_y,to_y,1280.*age,false)
+		if CampaignGround.has_floor(surface) and to_y>=surface:
+			land(w,e,surface)
+		else:
+			e.y=to_y;e.hive_death_vy=minf(1600.,1280.*age)
+			if pit_exited(w,e):e.hive_death_phase="gone"
+	else:
+		var bottom:=from_y+DEFEAT_ART.support(0)
+		var surface: float=w.crossing_floor(float(e.x),bottom,bottom,0.,false)
+		if CampaignGround.has_floor(surface) and bottom>=surface:land(w,e,surface)
+
+static func land(w,e: Dictionary,surface: float) -> void:
+	e.y=surface;e.hive_death_phase="grounded";e.hive_death_vy=0.;e.hive_death_vx=0.;e.hive_wreck=true
+	e.hive_contact_age=CONTACT_SECONDS if bool(e.hive_crash_emitted) else 0.
+	if not bool(e.hive_crash_emitted):
+		e.hive_crash_emitted=true;e.hive_contact_pulse=true
+		w.pending_events.append("hive_crash")
+
+static func pit_exited(w,e: Dictionary) -> bool:
+	if CampaignGround.has_floor(w.floor_at(float(e.x),float(e.y))):return false
+	var lip:=0.
+	for pit in w.pits:
+		if float(e.x)>pit.x and float(e.x)<pit.y:
+			lip=maxf(w.floor_at(pit.x),w.floor_at(pit.y));break
+	return float(e.y)>lip+PIT_EXIT_DEPTH
+
+static func step_death(w,e: Dictionary,dt: float) -> void:
+	if not bool(e.get("defeated",false)) or str(e.get("kind",""))!=KIND:return
+	begin_death(w,e)
+	if dt<=0. or not is_finite(dt):return
+	var before:=number(e,"dead_age")
+	var old_support: float=DEFEAT_ART.support(death_frame(e))
+	e.dead_age=before+dt
+	var phase:=str(e.hive_death_phase)
+	if phase=="gone":return
+	if phase=="grounded":
+		var support: float=w.crossing_floor(float(e.x),float(e.y)-.01,float(e.y)+.01,0.,false)
+		if CampaignGround.has_floor(support) and absf(support-float(e.y))<.1:
+			e.hive_contact_age=number(e,"hive_contact_age")+dt;return
+		# A vanished one-way deck is not an invisible floor for a wreck.
+		e.hive_death_phase="fall";e.hive_death_vy=0.;e.hive_contact_pulse=false
+		phase="fall"
+	var fall_dt:=dt
+	if phase=="stumble":
+		var held:=minf(dt,maxf(0.,STUMBLE_SECONDS-before))
+		e.x=float(e.x)+number(e,"hive_death_vx")*held
+		fall_dt-=held
+		if fall_dt<=0.:
+			var bottom:=float(e.y)+DEFEAT_ART.support(death_frame(e))
+			var surface: float=w.crossing_floor(float(e.x),float(e.y)+old_support,bottom,0.,false)
+			if CampaignGround.has_floor(surface) and bottom>=surface:land(w,e,surface)
+			return
+		e.hive_death_phase="fall"
+	var old_y:=float(e.y)
+	var old_vy:=number(e,"hive_death_vy")
+	e.x=float(e.x)+number(e,"hive_death_vx")*fall_dt
+	var next_y:=old_y+old_vy*fall_dt+.5*DEATH_GRAVITY*fall_dt*fall_dt
+	e.hive_death_vy=old_vy+DEATH_GRAVITY*fall_dt
+	var new_support: float=DEFEAT_ART.support(death_frame(e))
+	var surface: float=w.crossing_floor(float(e.x),old_y+old_support,next_y+new_support,float(e.hive_death_vy),false)
+	if CampaignGround.has_floor(surface) and next_y+new_support>=surface:
+		land(w,e,surface)
+		return
+	e.y=next_y
+	if pit_exited(w,e) or float(e.dead_age)>DEATH_FALL_LIMIT:e.hive_death_phase="gone"
+
+static func death_visible(e: Dictionary) -> bool:
+	return str(e.get("hive_death_phase",""))!="gone"
+
+static func death_frame(e: Dictionary,moving: bool=true) -> int:
+	var phase:=str(e.get("hive_death_phase","stumble"))
+	if phase=="grounded":
+		if not moving:return 11
+		var contact:=maxf(0.,number(e,"hive_contact_age"))
+		return 8 if contact<.07 else (9 if contact<.14 else (10 if contact<.23 else 11))
+	if bool(e.get("hive_wreck",false)):return 11
+	if not moving:return 4
+	var age:=maxf(0.,number(e,"dead_age"))
+	if phase=="stumble":return 0 if age<.07 else (1 if age<.14 else (2 if age<.23 else 3))
+	var falling:=maxf(0.,age-STUMBLE_SECONDS)
+	return 4 if falling<.075 else (5 if falling<.15 else (6 if falling<.23 else 7))
 
 static func step(w, e: Dictionary, dt: float) -> void:
+	if bool(e.get("defeated",false)):return
 	var home: Vector2=e.home
 	var age: float=e.age
 	var goal: float=clampf(w.player.x,home.x-170.,home.x+170.)
@@ -43,6 +163,7 @@ static func step(w, e: Dictionary, dt: float) -> void:
 		e.windup=WINDUP
 
 static func drop(w,e: Dictionary) -> void:
+	if bool(e.get("defeated",false)):return
 	var origin:=Vector2(float(e.x),float(e.y)+4.)
 	w.bullets.append({"p":origin,"v":Vector2(48.*float(e.pass_dir),95.),"owner":"enemy",
 		"age":0.,"life":2.5,"kind":"honeycomb","damage":1,"pierce":0,"hit":[]})
@@ -69,6 +190,9 @@ const ART=preload("res://assets/MISSION1-HIVE-PROVENANCE.json")
 const SHEET=preload("res://assets/mission1-hive.png")
 static var cels: Dictionary={}
 
+static func death_pose(frame: int) -> Dictionary:
+	return DEFEAT_ART.pose(clampi(frame,0,11))
+
 static func pose(frame: int) -> Dictionary:
 	if not cels.has(frame):
 		var is_bee:=frame==6
@@ -88,9 +212,16 @@ static func draw_hive(view,e: Dictionary,p: Vector2) -> void:
 	if int(e.get("drops_left",0))>0:frame=4 if float(e.get("drop_clock",0.))>.1 else 5
 	elif float(e.windup)>0.:frame=3
 	if bool(e.defeated):
-		var dead: float=e.dead_age
-		p.y=minf(view.world.floor_at(p.x),p.y+640.*dead*dead)
-		view.draw_pose(pose(5),p,1,1.,Color("a88978"))
+		if not death_visible(e):return
+		view.draw_pose(death_pose(death_frame(e,moving)),p)
+		# One short, cosmetic contact puff. It has no blast/hitbox/score path.
+		if bool(e.get("hive_contact_pulse",false)) and number(e,"hive_contact_age")<.22:
+			var contact: float=number(e,"hive_contact_age")
+			var spread:=6.+floorf(contact*50.) if moving else 9.
+			var at: Vector2=view.at(p)
+			for side in [-1.,1.]:
+				view.draw_rect(Rect2((at+Vector2(side*spread-2.,-3.)).round(),Vector2(4.,3.)),Color("bba584"))
+				view.draw_rect(Rect2((at+Vector2(side*(spread+6.)-1.,-2.)).round(),Vector2(3.,2.)),Color("d8c4a2"))
 		return
 	view.draw_pose(pose(frame),p)
 	for i in 2:
@@ -100,6 +231,7 @@ static func draw_hive(view,e: Dictionary,p: Vector2) -> void:
 	view.small_health(view.at(p+Vector2(-32.,-153.)),64.,float(e.hp)/float(e.max_hp))
 
 static func draw_warning(view,e: Dictionary) -> void:
+	if bool(e.get("defeated",false)):return
 	var clock: float=e.windup
 	var color:=Color("efab4b");color.a=.6+(.4*(1.-clock/WINDUP))
 	for i in 3:

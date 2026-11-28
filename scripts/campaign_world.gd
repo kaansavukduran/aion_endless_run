@@ -160,7 +160,7 @@ var npcs: Array[Dictionary] = []
 var platforms: Array[Rect2] = []
 var pits: Array[Vector2] = []
 var crates: Array[Dictionary] = []
-var gates: Array[Dictionary] = []
+var gates: Array[Dictionary] = [] # Exact-save compatibility for retired encounter locks.
 var mount := {"available":false, "ridden":false, "x":0., "hp":CampaignVehicles.MAX_HP}
 var mount_transition := ""
 var mount_transition_time := 0.0
@@ -334,12 +334,6 @@ func load_section(id: String) -> void:
 				var x: float = float(i)*650.
 				platforms.append(Rect2(x, -70., 170., 20.))
 				if section in ["canopy","terrace"]: platforms.append(Rect2(x+190., -135., 150., 20.))
-			for i in range(1, int(length()/1000.)):
-				var x: float = float(i)*1000.+80.
-				var ids: Array[String] = []
-				for e in enemies:
-					if float(e.home.x) >= x-500. and float(e.home.x) < x+300.: ids.append(str(e.id))
-				gates.append({"x":x, "ids":ids})
 			for i in range(1, int(length()/780.)):
 				var x: float = i*780.+95.
 				var id_key: String = section+":crate:"+str(i)
@@ -353,7 +347,6 @@ func load_section(id: String) -> void:
 			if not taken.has(repair_key):pickups.append({"id":repair_key,"x":length()*.72,"y":-35.,"kind":"repair"})
 		if is_leaf_route:
 			spawn_enemy("warden", length()-580., 0., 99, true)
-			gates.append({"x":length()-340., "ids":[section+":enemy:99"]})
 		# Grounded actors/props never begin inside an actual gap. Airborne loot
 		# above a crossing rests over its reachable stepping platform instead.
 		for pit in pits:
@@ -489,7 +482,7 @@ func close_enemy() -> Dictionary:
 		if bool(e.defeated): continue
 		var dx: float = (float(e.x)-player.x)*facing
 		if dx >= -12. and dx < 95. and absf(float(e.y)-player.y) < 75.: return e
-	if bool(boss.active) and bool(boss.get("engaged",false)) and (float(boss.x)-player.x)*facing >= 0. and absf(float(boss.x)-player.x)<130.: return boss
+	if bool(boss.active) and bool(boss.get("engaged",false)) and (float(boss.x)-player.x)*facing >= 0. and CampaignBossPressure.melee_reachable(self, 130.): return boss
 	return {}
 
 func attack_press() -> void:
@@ -585,7 +578,10 @@ func damage_enemy(e: Dictionary, amount: int, style: String="") -> void:
 	CampaignStyle.defeat(self,e,500 if bool(e.mini) else (400 if bool(e.get("heavy",false)) else 100),style)
 	CampaignRoutes.reward_causeway_patrol(self,str(e.id))
 	if style=="swallow":return
-	blasts.append({"p":Vector2(float(e.x),float(e.y)-25.), "age":0., "radius":40., "color":"85d7c4"})
+	if e.kind == CampaignHive.KIND:
+		CampaignHive.begin_death(self, e)
+	else:
+		CampaignEffectsArt.begin_defeat(self, e)
 	pending_events.append("enemy")
 
 func damage_boss(amount: int) -> void:
@@ -638,7 +634,7 @@ func explode(bomb: Dictionary) -> void:
 		return
 	for e in enemies:
 		if not bool(e.defeated) and p.distance_to(Vector2(float(e.x),float(e.y)-30.))<150.: damage_enemy(e,5)
-	if bool(boss.active) and p.distance_to(Vector2(float(boss.x),float(boss.y)-70.))<200.: damage_boss(8)
+	if bool(boss.active) and p.distance_to(CampaignBossPressure.body_point(self))<200.: damage_boss(8)
 	for crate in crates:
 		if p.distance_to(Vector2(float(crate.x),float(crate.y)-20.))<150.: open_crate(crate)
 	CampaignContent.hit_object(self,p,3)
@@ -690,23 +686,6 @@ func supply(id: String,amount: int) -> void:
 	if grenades>=9:award(id,amount*100)
 	else:grenades=mini(9,grenades+amount)
 
-## alive: optional set from alive_enemy_ids() built at the same moment, so a
-## loop over every gate scans the enemies once instead of once per gate.
-func gate_closed(gate: Dictionary,alive: Dictionary={}) -> bool:
-	if not alive.is_empty() or enemies.is_empty():
-		for id in gate.ids:
-			if alive.has(str(id)):return true
-		return false
-	for e in enemies:
-		if str(e.id) in gate.ids and not bool(e.defeated): return true
-	return false
-
-func alive_enemy_ids() -> Dictionary:
-	var alive:={}
-	for e in enemies:
-		if not bool(e.defeated):alive[str(e.id)]=true
-	return alive
-
 func enemy_shot(e: Dictionary, fan: bool = false) -> void:
 	pending_events.append("enemy_shot")
 	e.flash=.24
@@ -729,33 +708,33 @@ func enemy_shot(e: Dictionary, fan: bool = false) -> void:
 	for angle in angles: bullets.append({"p":origin,"v":direction.rotated(angle)*speed,"owner":"enemy","age":0.,"kind":"seed","damage":1,"pierce":0,"hit":[]})
 
 func step_enemies(dt: float) -> void:
+	CampaignEnemies.step_crow_schedule(self, dt)
 	for e in enemies:
 		if state=="dying":break
-		if bool(e.defeated): e.dead_age = float(e.get("dead_age",0.))+dt; continue
+		if bool(e.defeated):
+			if e.kind == CampaignHive.KIND:
+				CampaignHive.step_death(self, e, dt)
+			else:
+				CampaignEffectsArt.step_defeat(self, e, dt)
+			continue
 		if absf(float(e.x)-player.x)>780. and not bool(e.active): continue
 		e.active = true; e.age = float(e.age)+dt
 		e.flash=maxf(0.,float(e.get("flash",0.))-dt)
 		if CampaignGroundShooters.step(self,e,dt):continue
+		if e.kind == "crow":
+			CampaignEnemies.step_crow(self, e, dt)
+			continue
 		CampaignWeapons.step_shell(e,dt)
-		var crow: bool = e.kind == "crow"
-		if not crow or (float(e.windup) <= 0. and float(e.get("dive",0.)) <= 0.):
-			e.facing = CampaignWeapons.beetle_facing(e,-1 if float(e.x)>player.x else 1)
+		e.facing = CampaignWeapons.beetle_facing(e,-1 if float(e.x)>player.x else 1)
 		if e.kind==CampaignHive.KIND:
 			CampaignHive.step(self,e,dt)
 			continue
 		if CampaignEnemies.step(self,e,dt):continue
-		if crow and float(e.get("dive",0.)) > 0.:
-			e.wait = float(e.wait) - dt
-			CampaignEnemies.step_crow_dive(self,e,dt)
-			continue
-		if crow and CampaignEnemies.step_crow_rebound(e):
-			e.wait = float(e.wait) - dt
-			continue
 		var dx: float = player.x-float(e.x)
-		var flying: bool = e.kind in ["crow","moth","drone","wisp"]
+		var flying: bool = e.kind in ["moth","drone","wisp"]
 		if flying:
 			e.y = CampaignEnemies.flight_height(e)
-			if absf(dx)>240. and (not crow or float(e.windup)<=0.): e.x = float(e.x)+signf(dx)*82.*dt
+			if absf(dx)>240.: e.x = float(e.x)+signf(dx)*82.*dt
 		elif absf(dx)>155. and e.kind != "seed":
 			var candidate: float = clampf(float(e.x)+signf(dx)*(58. if bool(e.mini) else 76.)*dt,60.,length()-80.)
 			if CampaignGround.has_floor(floor_at(candidate)):e.x=candidate
@@ -772,8 +751,6 @@ func step_enemies(dt: float) -> void:
 				if state!="playing":break
 		if not flying and e.kind!="slime" and CampaignGround.has_floor(floor_at(float(e.x))) and str(e.kind)!="seed":e.y=floor_at(float(e.x))
 		if float(e.windup)>0.:
-			# Older saved windups had no fixed target. Register it at the first resumed tick.
-			if crow and not e.has("dive_aim"):CampaignEnemies.aim_crow_dive(self,e)
 			e.windup = maxf(0.,float(e.windup)-dt)
 			if float(e.windup)==0.:
 				enemy_shot(e,bool(e.mini)); e.attacks = int(e.attacks)+1
@@ -783,8 +760,7 @@ func step_enemies(dt: float) -> void:
 			e.wait = float(e.wait)-dt
 			if float(e.wait)<=0. and absf(dx)<(150. if e.kind=="gnome" else 600.) and not CampaignContent.relay_opening_blocked(self,e):
 				e.windup = .85 if bool(e.mini) else .65
-				if crow:CampaignEnemies.aim_crow_dive(self,e)
-		if not crow and float(e.age)>.35 and absf(dx)<35. and absf(float(e.y)-player.y)<55. and float(e.windup)>.03 and float(e.windup)<.27: enemy_body_hit(e)
+		if float(e.age)>.35 and absf(dx)<35. and absf(float(e.y)-player.y)<55. and float(e.windup)>.03 and float(e.windup)<.27: enemy_body_hit(e)
 
 func step_boss(dt: float) -> void:
 	CampaignBossPressure.step(self,dt)
@@ -812,6 +788,7 @@ func step_bullets(dt: float) -> void:
 			if rocket:CampaignWeapons.rocket_impact(self,b,cover)
 			b.age=99.
 			continue
+		if CampaignBossPressure.port_cover(self,b,previous,b.p):b.age=99.;continue
 		if rocket:
 			var contact:=CampaignWeapons.rocket_contact(self,previous,b.p)
 			if contact.is_finite():
@@ -857,8 +834,7 @@ func step_bullets(dt: float) -> void:
 			if rocket:CampaignWeapons.rocket_impact(self,b,b.p,false)
 			b.age=99.
 			continue
-		var core:=CampaignBossPressure.core_point(self)
-		if bool(boss.active) and Geometry2D.get_closest_point_to_segment(core,previous,b.p).distance_to(core)<105. and not "boss" in b.hit:
+		if bool(boss.active) and not "boss" in b.hit and CampaignBossPressure.hull_contact(self, previous, b.p):
 			damage_boss(CampaignBossPressure.core_damage(self,b,previous,b.p))
 			if rocket:CampaignWeapons.rocket_impact(self,b,b.p,false)
 			b.hit.append("boss"); b.age = 99.
@@ -915,6 +891,7 @@ func step(dt: float,input_dt: float=-1.) -> void:
 	if state=="victory":
 		dt=clampf(dt,0.,.05)
 		CampaignRescue.step(self,dt)
+		step_enemies(dt)
 		age_blasts(dt)
 		CampaignBossPressure.step_victory(self,dt)
 		return
@@ -933,7 +910,7 @@ func step(dt: float,input_dt: float=-1.) -> void:
 	if not melee_hit_done and melee_time<=.14:
 		melee_hit_done=true
 		if melee_target=="boss":
-			if absf(float(boss.x)-player.x)<150.:damage_boss(2)
+			if CampaignBossPressure.melee_reachable(self, 150.):damage_boss(2)
 		elif melee_target.is_empty():CampaignWeapons.melee_environment(self)
 		else:
 			for enemy in enemies:
@@ -964,12 +941,6 @@ func step(dt: float,input_dt: float=-1.) -> void:
 		var right: float=float(object.x)+45.
 		if old_x<=left and player.x>left:player.x=left
 		elif old_x>=right and player.x<right:player.x=right
-	var alive:=alive_enemy_ids() if not gates.is_empty() else {}
-	for gate in gates:
-		if gate_closed(gate,alive) if not alive.is_empty() else false:
-			gate.open_age=0.
-			if old_x<=float(gate.x):player.x=minf(player.x,float(gate.x))
-		else:gate.open_age=minf(.4,float(gate.get("open_age",.4))+dt)
 	# Animation and inherited throw speed follow the resolved movement, not
 	# an intent that a boundary, locked gate or solid pier has blocked.
 	velocity.x=(player.x-old_x)/dt if dt>0. else 0.
@@ -1135,6 +1106,7 @@ func restore(data: Dictionary) -> bool:
 		CampaignRecovery.apply(self,rally)
 	else:
 		CampaignEncounterSave.apply(self,data,encounter)
+		CampaignEnemies.step_crow_schedule(self, 0.)
 		CampaignBossPressure.migrate_saved_state(boss)
 		CampaignRoutes.after_restore(self)
 		CampaignWardens.install(self)

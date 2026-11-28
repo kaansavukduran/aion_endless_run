@@ -84,7 +84,7 @@ func run() -> void:
 	for index in pages:
 		game.detail_page=index;game.build_ui();await process_frame;await process_frame
 		check(Rect2(Vector2.ZERO,Vector2(game.view_w,game.view_h)).encloses(game.menu.get_global_rect()),"Full weapon inventory page fits large English text: "+str(index))
-	game.options.text_scale=1.;game.language="en";game.menu_kind="";game.presentation_stage="";game.world.completed=true;game.world.boss.active=false;game.world.state="victory";game.world.victory_time=1.19
+	game.options.text_scale=1.;game.language="en";game.menu_kind="";game.presentation_stage="";game.world.completed=true;game.world.boss.active=false;game.world.state="victory";game.world.victory_time=CampaignBossPressure.VICTORY_SECONDS-.01
 	game._process(.05)
 	check(game.presentation_stage=="victory" and game.world.state=="complete","Victory presentation begins only after the real boss death interval")
 	game._input(joy(JOY_BUTTON_START))

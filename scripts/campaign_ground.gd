@@ -2,7 +2,7 @@ class_name CampaignGround
 extends RefCounted
 
 const VOID_HEIGHT := 1000.
-const REVISION := 3
+const REVISION := 4
 const ARENA_WALKWAYS := [Rect2(1840.,-55.,130.,20.),Rect2(2020.,-125.,160.,20.)]
 const RELAY_WALKWAYS := [Rect2(4214.,-102.,145.,18.),Rect2(4385.,-132.,120.,18.),
 	Rect2(4530.,-145.,175.,18.),Rect2(4745.,-88.,185.,18.)]
@@ -34,7 +34,7 @@ const OLD_RELAY := [Vector2(3780.,0.),Vector2(4050.,-48.),Vector2(4230.,-48.),
 # Heights are foot coordinates in the existing Godot world, increasing down.
 # This section lowers the approach under the lantern bridge, then rises to
 # an exposed firing shelf. The original one-way decks remain higher routes.
-const PROFILES := {
+const LEGACY_V3_PROFILES := {
 	"shore":[Vector2(2780.,0.),Vector2(3040.,56.),Vector2(3230.,56.),
 		Vector2(3500.,-58.),Vector2(3670.,-58.),Vector2(3920.,24.),
 		Vector2(4010.,24.),Vector2(4180.,0.)],
@@ -57,6 +57,57 @@ const PROFILES := {
 	"arena":[Vector2(1520.,0.),Vector2(1700.,26.),Vector2(1850.,26.),
 		Vector2(2040.,-40.),Vector2(2200.,-40.),Vector2(2370.,0.),
 		Vector2(2580.,0.),Vector2(2710.,-26.),Vector2(2850.,-26.),Vector2(2980.,0.)]
+}
+
+# Each grade is shared by collision, scenery placement and the material view.
+# Flat shelves interrupt descents before the next hazard; upper decks are an
+# optional route, never a required character-specific ability check.
+const PROFILES := {
+	"shore":[Vector2(2780.,0.),Vector2(3040.,56.),Vector2(3230.,56.),
+		Vector2(3500.,-58.),Vector2(3670.,-58.),Vector2(3920.,24.),
+		Vector2(4010.,24.),Vector2(4180.,0.),Vector2(5150.,0.),
+		Vector2(5320.,36.),Vector2(5460.,36.),Vector2(5630.,0.),Vector2(5750.,0.),
+		Vector2(5800.,-40.),Vector2(6470.,-40.),Vector2(6690.,0.)],
+	"quay":[Vector2(2700.,0.),Vector2(2900.,36.),Vector2(3070.,36.),
+		Vector2(3280.,0.),Vector2(3720.,0.),Vector2(4010.,-62.),Vector2(4260.,-62.),
+		Vector2(4560.,38.),Vector2(4790.,38.),Vector2(5110.,0.),Vector2(5500.,0.),
+		Vector2(5740.,-40.),Vector2(5970.,-40.),Vector2(6210.,0.)],
+	"canopy":[Vector2(780.,0.),Vector2(980.,38.),Vector2(1140.,38.),
+		Vector2(1380.,-26.),Vector2(1530.,-26.),Vector2(1710.,0.),Vector2(1840.,0.),
+		Vector2(2080.,-56.),Vector2(2280.,-56.),Vector2(2460.,-96.),Vector2(2660.,-96.),
+		Vector2(2970.,0.),Vector2(3160.,0.),Vector2(3300.,32.),Vector2(3380.,32.),Vector2(3440.,0.)],
+	"causeway":[Vector2(625.,0.),Vector2(800.,70.),Vector2(1000.,70.),
+		Vector2(1260.,-20.),Vector2(1410.,-20.),Vector2(1610.,0.),
+		Vector2(2100.,0.),Vector2(2250.,-54.),Vector2(2480.,-54.),
+		Vector2(2600.,-16.),Vector2(2840.,50.),Vector2(3000.,50.),Vector2(3250.,0.)],
+	"water":[Vector2(3300.,0.),Vector2(3500.,42.),Vector2(3680.,42.),
+		Vector2(3890.,-24.),Vector2(4050.,-24.),Vector2(4270.,0.),Vector2(5020.,0.),
+		Vector2(5520.,88.),Vector2(5600.,88.),Vector2(5840.,208.),
+		Vector2(6100.,208.),Vector2(6350.,132.),Vector2(6600.,0.)],
+	"terrace":[Vector2(4900.,0.),Vector2(5070.,32.),Vector2(5240.,32.),
+		Vector2(5480.,-32.),Vector2(5660.,-32.),Vector2(5880.,0.),Vector2(7250.,0.),
+		Vector2(7530.,-58.),Vector2(7810.,-58.),Vector2(8100.,-114.),Vector2(8340.,-114.),Vector2(8680.,0.)],
+	"roots":[Vector2(5100.,0.),Vector2(5320.,42.),Vector2(5490.,42.),
+		Vector2(5720.,-28.),Vector2(5900.,-28.),Vector2(6120.,0.),Vector2(7480.,0.),
+		Vector2(7740.,76.),Vector2(7920.,76.),Vector2(8180.,-36.),Vector2(8400.,-36.),Vector2(8780.,0.)],
+	"relay":[Vector2(2700.,0.),Vector2(2920.,42.),Vector2(3070.,42.),
+		Vector2(3300.,-26.),Vector2(3480.,-26.),Vector2(3640.,0.),Vector2(3780.,0.),
+		Vector2(4050.,-48.),Vector2(4230.,-48.),Vector2(4480.,96.),
+		Vector2(4660.,96.),Vector2(4860.,-42.),Vector2(5120.,0.)],
+	"arena":LEGACY_V3_PROFILES.arena,
+}
+# These short approach decks join the existing authored upper routes. Their
+# low lane remains continuous below them. Roof records equal SHELTERS so the
+# same rectangle draws, catches feet and intercepts attacks.
+const ROUTE_WALKWAYS := {
+	"shore":[Rect2(5100.,-60.,100.,18.),Rect2(5220.,-116.,260.,18.),Rect2(5520.,-60.,180.,18.)],
+	"quay":[Rect2(2750.,-60.,100.,18.),Rect2(2890.,-116.,260.,18.),Rect2(3230.,-62.,145.,18.)],
+	"canopy":[Rect2(850.,-43.,150.,18.),Rect2(1030.,-99.,180.,18.),Rect2(1320.,-74.,165.,18.),
+		Rect2(1515.,-136.,165.,18.),Rect2(1720.,-80.,170.,18.)],
+	"causeway":[Rect2(1290.,-148.,185.,18.),Rect2(1515.,-204.,190.,18.)],
+	"terrace":[Rect2(6600.,-48.,180.,18.),Rect2(6820.,-104.,200.,18.),Rect2(7060.,-160.,190.,18.),Rect2(7290.,-104.,160.,18.)],
+	"roots":[Rect2(7040.,-52.,160.,18.),Rect2(7240.,-108.,180.,18.)],
+	"relay":[Rect2(3500.,-52.,160.,18.),Rect2(3700.,-106.,190.,18.),Rect2(3930.,-160.,200.,18.)],
 }
 
 static func height(section: String,x: float) -> float:
@@ -162,7 +213,8 @@ static func restore_revision(w,revision: int) -> void:
 			if deck not in w.platforms:w.platforms.append(deck)
 		w.boss.y=w.floor_at(float(w.boss.x))
 	if revision>=REVISION:return
-	if w.section=="relay" and revision>=1:migrate_relay_support(w)
+	if w.section=="relay" and revision>=1 and revision<3:migrate_relay_support(w)
+	if revision>=1 and not (w.section=="relay" and revision<3):migrate_profile_support(w)
 	install_walkways(w)
 	# Unclaimed legacy drops used an absolute Y. The saved object keeps their identity.
 	for item in w.pickups:
@@ -173,6 +225,8 @@ static func restore_revision(w,revision: int) -> void:
 				break
 
 static func install_walkways(w) -> void:
+	for deck: Rect2 in ROUTE_WALKWAYS.get(w.section,[]):
+		if deck not in w.platforms:w.platforms.append(deck)
 	var decks: Array=RELAY_WALKWAYS if w.section=="relay" else BRANCH_WALKWAYS.get(w.section,[])
 	if decks.is_empty():return
 	for deck in decks:
@@ -188,14 +242,89 @@ static func install_walkways(w) -> void:
 	if not zone.is_empty() and not w.zones.any(func(existing):return existing.id==zone.id):
 		w.zones.append(zone.duplicate())
 
-static func descent_preview(w,desired_y: float,portrait: bool) -> float:
-	if not portrait or (w.section!="relay" and not BRANCH_WALKWAYS.has(w.section)) or absf(w.velocity.x)<1. or not w.grounded():return desired_y
-	var foot: Vector2=CampaignRoutes.foot(w)
-	var floor: float=w.floor_at(foot.x)
-	if absf(foot.y-floor)>.1:return desired_y
-	var ahead: float=w.floor_at(foot.x+signf(w.velocity.x)*110.)
-	if has_floor(ahead) and ahead>floor+10.:return maxf(desired_y,maxf(0.,ahead)*.68)
-	return desired_y
+static func saved_deck_support(w,x: float,y: float) -> bool:
+	for deck: Rect2 in w.platforms:
+		if x>=deck.position.x-9. and x<=deck.end.x+9. and absf(y-deck.position.y)<.1 and not w.disabled_platforms.has(deck.position.x):return true
+	return false
+
+## Revision 3 had the same landmarks but flat connecting approaches. Apply
+## only their floor delta, retaining upper decks, airborne motion, inventories,
+## claims and actor IDs. A new raised surface also resolves a foot already
+## below it. Stable authored platforms themselves keep their saved positions.
+static func migrate_profile_support(w) -> void:
+	if not LEGACY_V3_PROFILES.has(w.section) or w.section=="arena":return
+	var previous: Array=LEGACY_V3_PROFILES[w.section]
+	var foot:=CampaignRoutes.foot(w)
+	var old_floor:=profile_height(previous,foot.x)
+	var new_floor: float=w.floor_at(foot.x)
+	if has_floor(new_floor) and not saved_deck_support(w,foot.x,foot.y) and (absf(foot.y-old_floor)<.1 or foot.y>new_floor):
+		w.player.y+=new_floor-foot.y
+	for actors in [w.enemies,w.npcs,w.crates,w.objects]:
+		for actor: Dictionary in actors:
+			if not str(actor.get("secret","")).is_empty():continue
+			var x:=float(actor.x)
+			var before:=profile_height(previous,x)
+			var after: float=w.floor_at(x)
+			if not has_floor(after) or is_equal_approx(before,after):continue
+			if actor.has("kind") and CampaignContent.flying(str(actor.kind)):
+				actor.y=float(actor.y)+after-before
+			elif absf(float(actor.y)-before)<.1 and not saved_deck_support(w,x,float(actor.y)):
+				actor.y=after
+			if actor.get("home") is Vector2:
+				var home: Vector2=actor.home
+				if (actor.has("kind") and CampaignContent.flying(str(actor.kind))) or absf(home.y-profile_height(previous,home.x))<.1:
+					actor.home=Vector2(home.x,home.y+height(w.section,home.x)-profile_height(previous,home.x))
+	for item: Dictionary in w.pickups:
+		if not str(item.get("secret","")).is_empty():continue
+		var x:=float(item.x)
+		var before:=profile_height(previous,x)
+		var after: float=w.floor_at(x)
+		if not has_floor(after) or float(item.y)<before-56.:continue
+		item.y=float(item.y)+after-before
+		var rescue_id:=str(item.get("rescue_id",""))
+		if w.gift_drops.has(rescue_id):w.gift_drops[rescue_id].y=item.y
+	if w.mount.has("floor_y"):
+		var x:=float(w.mount.x)
+		if absf(float(w.mount.floor_y)-profile_height(previous,x))<.1 and has_floor(w.floor_at(x)) and not saved_deck_support(w,x,float(w.mount.floor_y)):
+			w.mount.floor_y=w.floor_at(x)
+
+## A read-only landing landmark for camera framing. The caller supplies the
+## grounded foot and signed look-ahead distance; this never moves an actor.
+## Follow a whole contiguous descent to its first real shelf, not a mid-slope
+## sample. An upper one-way deck and a void cannot masquerade as that shelf.
+static func camera_drop_preview(w,foot: Vector2,lead: float) -> Vector2:
+	if absf(lead)<1.:return Vector2.INF
+	var support: float=w.floor_at(foot.x,foot.y)
+	if not has_floor(support) or absf(foot.y-support)>.5:return Vector2.INF
+	var direction:=signf(lead)
+	if CampaignRoutes.is_fork(str(w.section)):
+		if direction<0. or foot.y<-.5:return Vector2.INF
+		var lip:=CampaignRoutes.HATCH_X if w.section=="fork_two" else CampaignRoutes.DROP_X
+		var landing:=CampaignRoutes.LOWER_FLOOR
+		if w.section=="fork_two" and not CampaignRoutes.hatch_open(w):return Vector2.INF
+		if w.section=="fork_one" and CampaignRoutes.pump_open(w) and foot.x>CampaignRoutes.DROP_X:
+			lip=CampaignRoutes.DRY_START;landing=CampaignRoutes.DRY_FLOOR
+		if lip>=foot.x and lip-foot.x<=absf(lead):return Vector2(lip+40.,landing)
+		return Vector2.INF
+	var points: Array=PROFILES.get(w.section,[]).duplicate()
+	if direction<0.:points.reverse()
+	for i in range(1,points.size()):
+		var from: Vector2=points[i-1]
+		var to: Vector2=points[i]
+		if to.y<=from.y+.5 or (to.x-foot.x)*direction<0.:continue
+		if (from.x-foot.x)*direction>absf(lead):break
+		var landing:=to
+		for next in range(i+1,points.size()):
+			var point: Vector2=points[next]
+			if point.y<=landing.y+.5:break
+			landing=point
+		if landing.y<=foot.y+10.:continue
+		var clear:=true
+		for pit: Vector2 in w.pits:
+			if maxf(foot.x,landing.x)>pit.x and minf(foot.x,landing.x)<pit.y:
+				clear=false;break
+		if clear:return landing
+	return Vector2.INF
 
 static func migrate_relay_support(w) -> void:
 	var foot: Vector2=CampaignRoutes.foot(w)

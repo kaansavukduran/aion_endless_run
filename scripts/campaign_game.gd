@@ -5,6 +5,7 @@ const Words = preload("res://scripts/campaign_text.gd")
 const FONT = preload("res://assets/PixelifySans.ttf")
 const TRAVEL_DURATION := .36
 const REDUCED_TRAVEL_DURATION := .1
+const ARENA_CAMERA_BODY := Vector2(175.,270.)
 const GRENADE_SOUNDS := {
 	"grenade":preload("res://assets/audio/grenade-release.wav"),
 	"grenade_bounce":preload("res://assets/audio/grenade-bounce.wav"),
@@ -16,12 +17,14 @@ const GRENADE_SOUNDS := {
 	"sprint_ignite":preload("res://assets/audio/sprint-ignite.wav"),
 	"boss_charge_warning":preload("res://assets/audio/root-charge.wav")
 }
-const FINALE_SOUNDS := {
+const ENCOUNTER_SOUNDS := {
 	"boss_wave":"res://assets/audio/m1-finale-forge-wave.wav",
 	"boss_wave_echo":"res://assets/audio/m1-finale-forge-echo.wav",
 	"boss_eruption":"res://assets/audio/m1-finale-forge-eruption.wav",
 	"boss_core_open":"res://assets/audio/m1-finale-forge-core.wav",
-	"boss_lantern":"res://assets/audio/m1-finale-forge-lantern.wav"
+	"boss_lantern":"res://assets/audio/m1-finale-forge-lantern.wav",
+	"hive_crash":"res://assets/audio/m1-hive-impact.wav",
+	"defeat_landing":"res://assets/audio/m1-defeat-landing.wav"
 }
 const WEAPON_SOUNDS := {
 	"pistol":preload("res://assets/audio/fire-pistol.wav"),
@@ -64,6 +67,10 @@ var view_w := 1152.
 var view_h := 648.
 var portrait := false
 var touch_mode := false
+var camera_section := ""
+var camera_direction := 1.
+var camera_landing := Vector2.INF
+var camera_pan_x := 0.
 var menu_kind := "briefing"
 var saved: Dictionary = {}
 var save_ok := true
@@ -250,6 +257,7 @@ func resize(rebuild: bool=true) -> void:
 	view.ground=(view_h-(220. if touch_mode else 92.))/zoom
 	ui.size=Vector2(view_w,view_h)
 	if rebuild:build_ui()
+	update_campaign_camera(0.,true)
 
 func label(value: String,size: int=20) -> Label:
 	var item:=Label.new();item.text=value;item.add_theme_font_size_override("font_size",font_size(size));item.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -657,7 +665,7 @@ func begin_new() -> void:
 	CampaignStory.opening(world)
 	presentation_stage="";presentation_time=0.
 	help_step=0;help_return="";outro_step=0;boss_announced=false
-	view.camera_x=0.;view.camera_y=0.;impact_hold=0.;complete_presented=false;new_best=false
+	view.camera_x=0.;view.camera_y=0.;camera_pan_x=0.;impact_hold=0.;complete_presented=false;new_best=false
 	save_checkpoint();sound("mission_start");build_ui()
 
 func resume_saved() -> void:
@@ -667,10 +675,10 @@ func resume_saved() -> void:
 	selected_hero=world.character
 	menu_kind="continue_offer" if world.state=="continue_offer" else ""
 	help_step=0;boss_announced=bool(world.boss.get("engaged",false))
-	if world.recovery_view.has_area():
+	if world.state in CampaignLives.TRANSITIONS and world.recovery_view.has_area():
 		view.camera_x=world.recovery_view.position.x
 		view.camera_y=world.recovery_view.position.y+view.ground
-	else:view.camera_x=clampf(world.player.x-view.scene_w*.34,0.,maxf(0.,world.length()-view.scene_w))
+	else:update_campaign_camera(0.,true)
 	save_checkpoint();build_ui()
 func close_menu() -> void:
 	release_all();menu_kind="";world.paused_crouch=false;world.state="playing";build_ui()
@@ -994,8 +1002,6 @@ func can_assist_walk() -> bool:
 	var ahead_x:=foot.x+75.
 	if ahead_x>=world.length()-120. or CampaignRoutes.clamp_horizontal(world,foot.x,ahead_x)<ahead_x-.1:
 		return false
-	for gate in world.gates:
-		if absf(float(gate.x)-ahead_x)<75. and world.gate_closed(gate):return false
 	for object in world.objects:
 		if str(object.kind)=="gate" and not bool(object.active) and absf(float(object.x)-ahead_x)<110.:
 			return false
@@ -1061,6 +1067,80 @@ func pointer_aim() -> Vector2:
 	var toward:=mouse_point-transform*view.at(hand)
 	return toward.normalized() if toward.length()>10. else Vector2.ZERO
 
+func camera_hud_edge() -> float:
+	var bottom:=68.
+	if is_instance_valid(hud_panel) and hud_panel.visible:bottom=maxf(bottom,hud_panel.strip_height)
+	if is_instance_valid(subtitle) and subtitle.visible:bottom=maxf(bottom,subtitle.position.y+subtitle.size.y)
+	return (bottom+12.)*view.scene_h/view_h
+
+func update_campaign_camera(dt: float,snap: bool=false) -> void:
+	if world.state in CampaignLives.TRANSITIONS or (world.state=="paused" and not snap):return
+	if camera_section!=world.section:
+		camera_section=world.section
+		camera_direction=1.
+		camera_landing=Vector2.INF
+		camera_pan_x=0.
+	var foot:=CampaignRoutes.foot(world)
+	var floor:=world.floor_at(foot.x,foot.y)
+	var has_floor:=CampaignGround.has_floor(floor)
+	var hero_height:=136. if bool(world.mount.ridden) else 77.
+	var hud_edge:=camera_hud_edge()
+	var high_limit:=view.ground+foot.y-hero_height-hud_edge
+	var jump_clearance:=clampf(view.scene_h*.22,110.,152.)
+	var follow_y:=minf(floor if has_floor else view.camera_y,foot.y+jump_clearance)
+	follow_y=CampaignRoutes.camera_y(world,follow_y)
+	var right_limit:=maxf(0.,world.length()-view.scene_w)
+	var anchor_x:=clampf(foot.x-view.scene_w*.34,0.,right_limit)
+	var follow_x:=anchor_x
+
+	# After releasing movement at the lip, keep showing the same landing. A
+	# true airborne drop keeps its preview until touching the lower support.
+	if absf(world.velocity.x)>18.:
+		camera_direction=signf(world.velocity.x)
+	var lead:=clampf(view.scene_w*.19,122.,178.)
+	if has_floor and absf(foot.y-floor)<.2 and absf(world.velocity.y)<1.:
+		camera_landing=CampaignGround.camera_drop_preview(world,foot,lead*camera_direction)
+	elif absf(world.velocity.y)<1. or (camera_landing.is_finite() and (foot.y>camera_landing.y+2. or absf(foot.x-camera_landing.x)>lead+520.)):
+		camera_landing=Vector2.INF
+	if camera_landing.is_finite():
+		var left:=minf(foot.x-105.,camera_landing.x-76.)
+		var right:=maxf(foot.x+105.,camera_landing.x+76.)
+		if right-left<=view.scene_w:
+			follow_x=clampf(follow_x,right-view.scene_w,left)
+		var read_down_to:=view.ground-18. if touch_mode else view.scene_h-42.
+		follow_y=maxf(follow_y,view.ground+camera_landing.y-read_down_to)
+
+	var arena_bounds:=Vector2(-INF,INF)
+	if world.section=="arena" and (bool(world.boss.active) or world.completed):
+		var boss_x:=float(world.boss.x)
+		var left:=minf(foot.x-67.,boss_x-ARENA_CAMERA_BODY.x)
+		var right:=maxf(foot.x+67.,boss_x+ARENA_CAMERA_BODY.x)
+		if right-left+32.<=view.scene_w:
+			arena_bounds=Vector2(right+16.-view.scene_w,left-16.)
+			follow_x=clampf(follow_x,arena_bounds.x,arena_bounds.y)
+			right_limit=maxf(right_limit,arena_bounds.x)
+			var boss_top_limit:=view.ground+float(world.boss.y)-ARENA_CAMERA_BODY.y-hud_edge
+			high_limit=minf(high_limit,boss_top_limit)
+
+	var target_x:=clampf(follow_x,0.,right_limit)
+	var target_y:=minf(follow_y,high_limit)
+	if snap or options.reduced_motion or not motion_enabled:
+		view.camera_x=target_x
+		view.camera_y=target_y
+	else:
+		var elapsed:=clampf(dt,0.,.05)
+		if world.entry_guard:
+			view.camera_x=lerpf(view.camera_x,target_x,1.-exp(-elapsed*8.))
+		else:
+			# Ease framing changes while preserving direct horizontal follow on normal ground.
+			view.camera_x=anchor_x+lerpf(camera_pan_x,target_x-anchor_x,1.-exp(-elapsed*18.))
+		view.camera_y=lerpf(view.camera_y,target_y,1.-exp(-elapsed*11.))
+		# Leave room for the hull silhouette even while a fast charge crosses.
+		view.camera_x=clampf(view.camera_x,maxf(0.,arena_bounds.x-12.),minf(right_limit,arena_bounds.y+12.))
+		view.camera_y=minf(view.camera_y,high_limit+4.)
+	camera_pan_x=view.camera_x-anchor_x
+	world.recovery_view=Rect2(view.camera_x,view.camera_y-view.ground,view.scene_w,view.ground+60.)
+
 func _process(dt: float) -> void:
 	impact_cooldown=maxf(0.,impact_cooldown-dt);defeat_sound_wait=maxf(0.,defeat_sound_wait-dt)
 	native_diagnostics.step(dt)
@@ -1123,23 +1203,13 @@ func _process(dt: float) -> void:
 			if event=="vehicle_impact":release_all()
 			sound("hurt" if event=="vehicle_impact" else "blast")
 		if event.begins_with("shot:"):sound_weapon(event.trim_prefix("shot:"))
-		elif event=="rocket_impact" or FINALE_SOUNDS.has(event):sound(event)
+		elif event=="rocket_impact" or ENCOUNTER_SOUNDS.has(event):sound(event)
 		elif event in ["melee","grenade","grenade_bounce","grenade_blast","hero_roll","hero_tongue","hero_contact","sprint_ignite","blast","pickup","rescue","hurt","cut","rescue_gift","gift_drop","npc_contact","secret","mechanism","enemy_shot","scout_shot","lob_throw","hive_drop","hive_splash","guardian","boss_attack","boss_port","boss_wave","boss_beam","boss_charge_warning","complete","checkpoint","enemy","armour_hit","shield_hit"]:sound(event)
 	if checkpoint_dirty and menu_kind!="briefing":save_checkpoint()
 	world.pending_events.clear()
 	# Camera movement follows physics, never an atlas bounding box or ear tip.
 	var old_camera:=Vector2(view.camera_x,view.camera_y)
-	if world.state not in CampaignLives.TRANSITIONS:
-		var desired_x:=clampf(world.player.x-view.scene_w*.34,0.,maxf(0.,world.length()-view.scene_w))
-		if world.entry_guard and not options.reduced_motion:
-			view.camera_x=lerpf(view.camera_x,desired_x,1.-exp(-minf(dt,.05)*8.))
-		else:view.camera_x=desired_x
-		var desired_y:=minf(0.,world.player.y+clampf(view.scene_h*.27,136.,220.))
-		if CampaignGround.PROFILES.has(world.section):desired_y+=maxf(0.,world.player.y)*.95
-		desired_y=CampaignGround.descent_preview(world,desired_y,portrait)
-		desired_y=CampaignRoutes.camera_y(world,desired_y)
-		view.camera_y=desired_y if options.reduced_motion else lerpf(view.camera_y,desired_y,1.-exp(-minf(dt,.05)*9.))
-		world.recovery_view=Rect2(view.camera_x,view.camera_y-view.ground,view.scene_w,view.ground+60.)
+	update_campaign_camera(dt)
 	if world.state!="paused" or not old_camera.is_equal_approx(Vector2(view.camera_x,view.camera_y)):
 		view.queue_redraw()
 	update_hud()
@@ -1248,7 +1318,7 @@ func update_ambient() -> void:
 			ambient_cache[key]=track
 		ambient.stream=ambient_cache[key];ambient_key=key
 	var music_gain:=.23 if key=="boss-battle" else .20
-	if world.completed:music_gain*=1.-smoothstep(0.,1.2,world.victory_time)
+	if world.completed:music_gain*=1.-smoothstep(0.,CampaignBossPressure.VICTORY_SECONDS,world.victory_time)
 	ambient.volume_db=linear_to_db(maxf(.001,audio_volume*music_gain))
 	# Web sample playback does not provide a reliable frame-by-frame playing
 	# signal for a paused/looping source. Start once at a track/unmute boundary.
@@ -1275,7 +1345,7 @@ func sound(event: String) -> void:
 			var voice:=AudioStreamPlayer.new();voice.playback_type=AudioServer.PLAYBACK_TYPE_STREAM;add_child(voice);voices.append(voice)
 	if not sound_cache.has(event):
 		if GRENADE_SOUNDS.has(event):sound_cache[event]=GRENADE_SOUNDS[event]
-		elif FINALE_SOUNDS.has(event):sound_cache[event]=load(FINALE_SOUNDS[event])
+		elif ENCOUNTER_SOUNDS.has(event):sound_cache[event]=load(ENCOUNTER_SOUNDS[event])
 		else:
 			var bytes:=PackedByteArray();var count:=3600 if event in ["blast","hurt"] else (2400 if event in ["enemy","armour_hit"] else 1400)
 			var pitch: float={"melee":210.,"grenade":350.,"blast":75.,"pickup":880.,"rescue":660.,"hurt":140.,"cut":1050.,"rescue_gift":990.,"gift_drop":780.,"npc_contact":920.,"secret":740.,"mechanism":320.,"enemy_shot":280.,"guardian":190.,"boss_attack":110.,"boss_port":310.,"boss_wave":68.,"boss_beam":424.,"complete":1040.,"menu_focus":440.,"menu_confirm":730.,"mission_start":620.,"victory":1180.,"checkpoint":820.,"continue_tick":385.}.get(event,660.)
@@ -1313,7 +1383,6 @@ func metadata() -> void:
 	for e in world.enemies:
 		if not bool(e.defeated):data.enemies.append({"kind":e.kind,"x":e.x,"y":e.y,"hp":e.hp,"windup":e.windup,"recover":e.get("recover",0.),"attacks":e.attacks})
 	for p in world.platforms:data.platforms.append([p.position.x,p.position.y,p.size.x,p.size.y])
-	for g in world.gates:data.gates.append({"x":g.x,"closed":world.gate_closed(g)})
 	for p in world.pits:data.pits.append([p.x,p.y])
 	var rects: Dictionary={}
 	if ui_ready:

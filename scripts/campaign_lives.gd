@@ -116,17 +116,17 @@ static func follower_position(w,index: int) -> Vector2:
 
 static func crow_danger(w,foot: Vector2) -> bool:
 	if CampaignRoutes.crow_sheltered(w,foot):return false
-	var center:=foot-Vector2(0.,30.)
+	var center:=foot+CampaignEnemies.CROW_DIVE_OFFSET
 	for e in w.enemies:
 		if str(e.kind)!="crow" or bool(e.defeated):continue
-		var bird:=Vector2(float(e.x),float(e.y))
-		if float(e.get("dive",0.))>0.:
-			var target:=Vector2(e.get("dive_target",bird))
-			var escape:=Vector2(target.x-65.,float(e.home.y))
-			var nearest:=Geometry2D.get_closest_point_to_segment(center,bird,target)
-			var following:=Geometry2D.get_closest_point_to_segment(center,target,escape)
-			if minf(center.distance_to(nearest),center.distance_to(following))<CROW_DIVE_CLEARANCE:return true
-		elif absf(bird.x-foot.x)<(260. if float(e.windup)>0. else 175.) and absf(bird.y-foot.y)<270.:
+		var strike:=CampaignEnemies.crow_strike_remaining(w,e)
+		if not strike.is_empty():
+			var nearest:=Geometry2D.get_closest_point_to_segment(center,strike[0],strike[1])
+			if center.distance_to(nearest)<CROW_DIVE_CLEARANCE:return true
+			continue
+		var rebounding: bool=float(e.age)-float(e.get("roof_deflection_age",-10.))<=CampaignRoutes.ROOF_DEFLECTION_SECONDS
+		if float(e.get("dive",0.))>0. or rebounding or e.has("crow_rejoin"):continue
+		if absf(float(e.x)-foot.x)<175. and absf(float(e.y)-foot.y)<270.:
 			return true
 	return false
 
@@ -177,7 +177,6 @@ static func landing_clear(w,foot: Vector2) -> bool:
 	if bool(w.boss.active) and absf(float(w.boss.x)-foot.x)<145.:return false
 	var front:=maxf(w.player.x,foot.x)
 	var back:=minf(w.player.x,foot.x)
-	if w.gates.any(func(g):return w.gate_closed(g) and (absf(float(g.x)-foot.x)<52. or (float(g.x)>back and float(g.x)<front))):return false
 	if w.objects.any(func(o):return str(o.kind)=="gate" and not bool(o.active) and (absf(float(o.x)-foot.x)<62. or (float(o.x)>back and float(o.x)<front))):return false
 	if w.hazards.any(func(h):return absf(float(h.x)-foot.x)<60. and foot.y>-90.):return false
 	for offset in [-22.,0.,22.]:

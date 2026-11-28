@@ -96,12 +96,12 @@ func run() -> void:
 			if w.player.x>6500.:break
 		check(w.player.x>6470. and w.hp==1 and w.attempts_remaining==3,"Both decks are walkable after waiting: "+hero)
 	w=fresh();w.load_section("arena");w.enemies.clear();w.boss.active=true;w.boss.engaged=true;w.boss.phase=1
-	var target:=Vector2(float(w.boss.x)-65.,-95.)
+	var target:=CampaignBossPressure.port_point(w,0)
 	w.bullets=[{"p":target-Vector2(160,0),"v":Vector2(760,0),"owner":"hero","kind":"pistol","damage":1,"pierce":0,"age":0.,"life":1.,"hit":[]}]
 	for frame in 35:w.step_bullets(1./120.)
 	check(w.boss.hp==268 and int(w.boss.ports[0])==2,"Real projectile can damage a visible destructible boss port")
-	w.boss.hp=150;w.boss.phase=2;w.boss.windup=.5;w.boss.wait=1.5
-	var core:=Vector2(float(w.boss.x),-75.)
+	w.boss.hp=150;w.boss.phase=2;w.boss.root_open=.5
+	var core:=CampaignBossPressure.core_point(w)
 	check(CampaignBossPressure.core_damage(w,{"damage":1},core-Vector2(80,0),core+Vector2(80,0))==2,"Exposed-core aim earns an actual damage advantage")
 	w.boss.hp=87;w.boss.phase=3;w.boss.attack=2;w.boss.wait=0.;w.boss.windup=0.;w.step_boss(.01)
 	check(float(w.boss.windup)>.9 and float(w.boss.get("dash",0.))==0.,"Final dash is telegraphed before motion or contact damage")
@@ -145,10 +145,10 @@ func run() -> void:
 	check(game.ambient_key=="boss-battle" and game.ambient.stream is AudioStreamOggVorbis and game.ambient.stream.loop,"Real boss engagement starts the looping Root Engine theme")
 	game.menu_kind="paused";game.update_ambient();game.menu_kind="";game.update_ambient()
 	check(game.ambient_starts==starts and not game.ambient.stream_paused,"Pause resumes the same boss track")
-	game.world.completed=true;game.world.victory_time=1.2;game.update_ambient()
+	game.world.completed=true;game.world.victory_time=CampaignBossPressure.VICTORY_SECONDS;game.update_ambient()
 	check(game.ambient.volume_db<=-59.,"Boss music fades out for the ending")
 	for locale in ["tr","en"]:
-		for key in ["rally","bridge_warning","gate_remaining","chain_bonus","boss_core","boss_dash"]:
+		for key in ["rally","bridge_warning","gate_remaining","chain_bonus","boss_core","boss_dash","boss_port_cover"]:
 			check(AionCampaignText.word(locale,key)!=key,"New gameplay feedback is translated: "+locale+"/"+key)
 	game.touch_mode=true;game.menu_kind="";game.world.begin("frog");game.world.state="playing";game.language="tr"
 	for dimensions in [Vector2i(320,568),Vector2i(393,873),Vector2i(844,390),Vector2i(1280,720)]:

@@ -139,8 +139,8 @@ func run() -> void:
  w.time+=CampaignWeapons.SPIDER_DISPLAY_TIME+2.
  check(not CampaignWeapons.spider_position(w,0).is_finite() and w.bullets.is_empty() and w.blasts.is_empty(),'Decorative procession ends silently and independently of combat')
  w=clean();w.spawn_enemy('crow',800,-115,1);var crow: Dictionary=w.enemies[0];w.enemy_shot(crow);w.step_enemies(.05)
- var old_forward_delta:=400.*(.05/.7)*2.
- check(absf((800.-float(crow.x))-old_forward_delta*.9)<.01,'Crow forward dive movement is exactly ten percent slower')
+ var forward_delta:=400.*(.05/CampaignEnemies.CROW_DIVE_SECONDS)*2.
+ check(absf((800.-float(crow.x))-forward_delta)<.01,'Crow follows the committed line on its longer dive schedule')
  w=clean();w.load_section('shore');var npc: Dictionary=w.npcs[0]
  w.enemies.clear();w.objects.clear();w.hazards.clear();w.zones.clear();w.encounters.clear();w.gates.clear();w.pickups.clear();w.crates.clear();w.platforms.clear();w.pits.clear();w.boss.active=false;w.npcs=[npc]
  npc.x=420.;npc.home_x=420.;npc.y=0.;npc.gift='heavy';npc.role='keeper';npc.facing=-1

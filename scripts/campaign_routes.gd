@@ -40,8 +40,12 @@ const CAUSEWAY_BONUS := 450
 const ROOF_DEFLECTION_SECONDS := .30
 const NOTICE_SECONDS := 2.8
 const SHELTERS := {
-	"shore":[Rect2(1010.,-106.,138.,18.),Rect2(2960.,-68.,180.,18.)],
-	"canopy":[Rect2(1030.,-99.,180.,18.)]
+	"shore":[Rect2(1010.,-106.,138.,18.),Rect2(2960.,-68.,180.,18.),Rect2(5220.,-116.,260.,18.)],
+	"quay":[Rect2(2890.,-116.,260.,18.)],
+	"canopy":[Rect2(1030.,-99.,180.,18.)],
+	"causeway":[Rect2(1515.,-204.,190.,18.)],
+	"roots":[Rect2(7240.,-108.,180.,18.)],
+	"relay":[Rect2(3930.,-160.,200.,18.)],
 }
 # fork_one pier house: solid from its roof (the upper deck) down to the crawl ceiling.
 const PIER := Rect2(780.,UPPER_FLOOR,400.,230.)
@@ -163,9 +167,10 @@ static func install_shelters(w) -> void:
 		if deck not in w.platforms:w.platforms.append(deck)
 
 static func clear_open_route_locks(w) -> void:
-	if w.section not in ["quay","causeway"]:return
+	# Kept in the encounter schema to read old saves, never restored as active locks.
 	w.gates.clear()
-	w.objects.assign(w.objects.filter(func(o):return o.kind!="gate"))
+	if w.section in ["quay","causeway"]:
+		w.objects.assign(w.objects.filter(func(o):return o.kind!="gate"))
 
 static func after_restore(w) -> void:
 	# Exact older snapshots replace authored arrays after loading the section.
@@ -176,6 +181,21 @@ static func after_restore(w) -> void:
 
 static func is_shelter(section: String,deck: Rect2) -> bool:
 	return deck in SHELTERS.get(section,[])
+
+## The rendered roof slab is real ballistic cover too. Sweep every edge so
+## a fast shot cannot tunnel through it; openings below it remain unobstructed.
+static func cover_contact(w,from: Vector2,to: Vector2) -> Vector2:
+	var best:=Vector2.INF
+	for roof: Rect2 in SHELTERS.get(w.section,[]):
+		if roof not in w.platforms or w.disabled_platforms.has(roof.position.x):continue
+		if maxf(from.x,to.x)<roof.position.x or minf(from.x,to.x)>roof.end.x:continue
+		if roof.has_point(from):return from
+		var previous:=Vector2(roof.position.x,roof.end.y)
+		for corner: Vector2 in [roof.position,Vector2(roof.end.x,roof.position.y),roof.end,Vector2(roof.position.x,roof.end.y)]:
+			var hit: Variant=Geometry2D.segment_intersects_segment(from,to,previous,corner)
+			if hit is Vector2 and from.distance_squared_to(hit)<from.distance_squared_to(best):best=hit
+			previous=corner
+	return best
 
 static func crow_sheltered(w,contact: Vector2) -> bool:
 	for roof: Rect2 in SHELTERS.get(w.section,[]):
