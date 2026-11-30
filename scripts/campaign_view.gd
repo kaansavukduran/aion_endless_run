@@ -216,7 +216,7 @@ func draw_world() -> void:
 				caption("+1" if item.kind=="heal" else "+2",at(p)+Vector2(-9.,-24.),14)
 	for e in world.enemies:
 		if float(e.x)<camera_x-210. or float(e.x)>camera_x+scene_w+210.:continue
-		if bool(e.get("swallowed",false)):continue
+		if bool(e.get("swallowed",false)) or bool(e.get("trapped",false)):continue
 		var p := Vector2(float(e.x),float(e.y))
 		if e.kind==CampaignHive.KIND:
 			if not bool(e.defeated) or CampaignHive.death_visible(e):CampaignHive.draw_hive(self,e,p)

@@ -26,6 +26,8 @@ const RELAY_SCOUT := "relay:enemy:313"
 const RELAY_GRATE := "relay:basin:grate"
 const RELAY_GRATE_AMMO := "relay:basin:ammo"
 const RELAY_COVERS := [Rect2(4480.,60.,96.,36.),Rect2(4749.,-124.,96.,36.)]
+const QUAY_COVERS := [Rect2(8178.,-36.,96.,36.),Rect2(8580.,-36.,96.,36.)]
+const CAUSEWAY_COVERS := [Rect2(803.,34.,96.,36.),Rect2(2280.,-90.,96.,36.)]
 
 ## Handcrafted 8-encounter arcs per leaf route (0.31.0).
 ## Each beat pairs a clear cue -> player decision -> counterplay -> reward,
@@ -85,7 +87,7 @@ const MAIN_PLANS := {
 		{"x":2350.,"role":"canopy_gauntlet","enemies":[["moth",0.,-125.],["drone",195.,-125.],["seed",365.,0.],["crow",515.,-120.]],"platforms":[[80.,-76.,165.],[285.,-138.,175.]],"prop":["updraft",160.],"crate":575.,"fruit":[300.,-178.,3]}
 	],
 	"causeway": [
-		{"x":900.,"role":"causeway_low_approach","enemies":[["beetle",120.,0.],["gnome",340.,0.]],"platforms":[[40.,-45.,130.],[205.,-92.,140.]],"prop":["cage",90.],"vacant_cage":true,"crate":410.,"fruit":[55.,-84.,3]},
+		{"x":900.,"role":"causeway_low_approach","enemies":[["beetle",228.,0.],["gnome",340.,0.]],"platforms":[[40.,-45.,130.],[205.,-92.,140.]],"prop":["cage",90.],"vacant_cage":true,"crate":410.,"fruit":[55.,-84.,3]},
 		{"x":1550.,"role":"causeway_cover","enemies":[["lantern_scout",180.,0.],["beetle",390.,0.]],"platforms":[[75.,-74.,152.],[249.,-116.,178.]],"prop":["turret",410.],"crate":-75.,"fruit":[265.,-155.,3]},
 		{"x":2330.,"role":"causeway_relay_approach","enemies":[["gnome",95.,0.],["seed",280.,0.],["beetle",510.,0.]],"platforms":[[35.,-128.,150.],[232.,-89.,164.],[426.,-48.,153.]],"crate":640.,"fruit":[255.,-128.,3]}
 	],
@@ -122,10 +124,16 @@ static func release_relay_ammo(w) -> void:
 	var x:=4644.
 	w.pickups.append({"id":RELAY_GRATE_AMMO,"kind":"pistol_ammo","x":x,"y":w.floor_at(x)-35.})
 
+static func field_covers(section: String) -> Array:
+	match section:
+		"quay":return QUAY_COVERS
+		"causeway":return CAUSEWAY_COVERS
+		"relay":return RELAY_COVERS
+	return []
+
 static func cover_contact(w,from: Vector2,to: Vector2) -> Vector2:
 	var best:=CampaignRoutes.cover_contact(w,from,to)
-	if w.section!="relay":return best
-	for cover: Rect2 in RELAY_COVERS:
+	for cover: Rect2 in field_covers(w.section):
 		if maxf(from.x,to.x)<cover.position.x or minf(from.x,to.x)>cover.end.x:continue
 		if cover.has_point(from):return from
 		var ne:=Vector2(cover.end.x,cover.position.y)

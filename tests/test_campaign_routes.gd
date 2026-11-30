@@ -258,10 +258,14 @@ func junction_rewards() -> void:
 	var restored:=AionCampaignWorld.new()
 	check(restored.restore(w.snapshot()) and CampaignRoutes.UPPER_SUPPLY.all(func(item):return restored.taken.has(item.id)),"Upper supply claims persist through Continue")
 	check(not restored.pickups.any(func(item):return item.id.begins_with("fork_one:upper:")),"The upper supplies do not reappear after claiming them")
+	w.player=Vector2(1042.,CampaignRoutes.UPPER_FLOOR);w.step(1./60.)
+	check(w.weapon=="rocket" and w.taken.has(CampaignRoutes.UPPER_LAUNCHER.id) and CampaignWeapons.spider_position(w,0).y==CampaignRoutes.UPPER_FLOOR,"The upper launcher is collected on its deck and its ambient sprite follows that support")
+	check(restored.restore(w.snapshot()) and restored.weapon=="rocket" and not restored.pickups.any(func(item):return item.id==CampaignRoutes.UPPER_LAUNCHER.id),"Continue preserves the launcher and prevents a second pickup")
 	w.load_section("causeway")
 	var patrol: Array=w.encounters.filter(func(encounter):return encounter.role==CampaignRoutes.CAUSEWAY_PATROL)[0].enemies
 	w.gates.append({"x":3020.,"ids":patrol})
 	check(restored.restore(w.snapshot()) and restored.gates.is_empty(),"Continuing an old Causeway encounter removes its former fight lock")
+	restored.weapon="pistol";restored.ammunition=3
 	var members: Array=restored.enemies.filter(func(enemy):return enemy.id in patrol)
 	for i in members.size():
 		var enemy: Dictionary=members[i]
@@ -269,7 +273,7 @@ func junction_rewards() -> void:
 		check(restored.awarded.has(CampaignRoutes.CAUSEWAY_REWARD_ID)==(i==members.size()-1),"Causeway bonus requires all patrol members")
 	var score:=restored.score
 	CampaignRoutes.reward_causeway_patrol(restored,str(members[-1].id))
-	check(restored.score==score and restored.notice=="arc_route_patrol_clear","The patrol bonus appears once with clear feedback")
+	check(restored.score==score and restored.ammunition==21 and restored.notice=="arc_route_patrol_clear","The patrol awards points and 18 rounds once with clear feedback")
 	check(restored.restore(restored.snapshot()) and restored.awarded.has(CampaignRoutes.CAUSEWAY_REWARD_ID),"Causeway bonus ownership survives save/continue")
 	w.gates.clear()
 	w.player=Vector2(w.length()-220.,w.floor_at(w.length()-220.))
@@ -294,11 +298,70 @@ func shelter_route() -> void:
 	w.enemy_shot(crow)
 	for frame in 35:w.step_enemies(1./60.)
 	check(w.hp==1 and is_zero_approx(float(crow.dive)) and float(crow.y)<roof.position.y,"An actual shore crow attack stops its dive above the roof")
+func lift_and_channel() -> void:
+	for hero in AionCampaignWorld.HEROES:
+		var w:=fresh(hero);w.enemies.clear();w.player=Vector2(210.,0.)
+		w.jump_press();w.jump_release()
+		for frame in 115:w.step(1./60.)
+		check(w.grounded() and absf(w.player.y-CampaignRoutes.lift_deck(w.time).position.y)<.01 and w.player.y< -80. and w.player.x==210.,"The moving deck carries a tap jump with planted feet: "+hero)
+		var resumed:=AionCampaignWorld.new()
+		check(resumed.restore(w.snapshot()) and resumed.player==w.player and resumed.grounded(),"Continue keeps the same lift phase and rider footing: "+hero)
+		resumed.enemies.clear()
+		w.step(1./60.);resumed.step(1./60.)
+		check(resumed.player.is_equal_approx(w.player),"Restored lift resumes without a position jump: "+hero)
+	var legacy:=fresh()
+	legacy.platforms.assign(legacy.platforms.filter(func(deck):return not CampaignRoutes.is_lift(deck) and not CampaignRoutes.is_shelter("fork_one",deck)))
+	legacy.pickups.assign(legacy.pickups.filter(func(item):return item.id!=CampaignRoutes.UPPER_LAUNCHER.id))
+	legacy.enemies.clear();legacy.spawn_enemy("seed",1380.,90.,1);legacy.ammunition=23
+	var upgraded:=AionCampaignWorld.new()
+	check(upgraded.restore(legacy.snapshot()) and upgraded.platforms.filter(CampaignRoutes.is_lift).size()==1 and upgraded.ammunition==23,"An older exact junction save gains one lift without altering its ammunition")
+	check(upgraded.pickups.filter(func(item):return item.id==CampaignRoutes.UPPER_LAUNCHER.id).size()==1 and upgraded.enemies.all(func(enemy):return enemy.id!="fork_one:enemy:1"),"An older junction gains the upper reward and leaves the pump area clear")
+	var w:=fresh();w.enemies.clear();w.player=Vector2(678.,90.)
+	for frame in 60:w.step(1./60.)
+	check(is_equal_approx(w.player.x,732.) and w.grounded() and w.player.y==90.,"The wet current carries a standing hero 54 world pixels without moving the floor")
+	w.move_axis=Vector2(-1.,0.);w.step(1./60.)
+	check(w.player.x<732.,"The player can move against the current")
+	w.player=Vector2(1360.,90.);w.move_axis=Vector2.ZERO
+	check(not w.npcs.any(func(n):return n.id==CampaignRoutes.DRY_KEEPER_ID),"The keeper stays hidden before the channel drains")
+	w.activated[CampaignRoutes.PUMP_PART_ID]=true
+	check(w.interact() and w.npcs.any(func(n):return n.id==CampaignRoutes.DRY_KEEPER_ID and n.y==CampaignRoutes.DRY_FLOOR),"Starting the real pump reveals one grounded keeper")
+	var resumed:=AionCampaignWorld.new()
+	check(resumed.restore(w.snapshot()) and resumed.npcs.filter(func(n):return n.id==CampaignRoutes.DRY_KEEPER_ID).size()==1 and resumed.platforms.count(CampaignRoutes.DRY_RETURN_STEP)==1,"Continue keeps the revealed keeper and return step without duplicating either")
+	w.player=Vector2(1540.,CampaignRoutes.DRY_FLOOR);w.velocity=Vector2.ZERO
+	w.jump_press();w.jump_release()
+	for frame in 50:w.step(1./60.)
+	check(w.player.y==CampaignRoutes.DRY_CACHE_DECK.position.y and w.grounded(),"An ordinary jump reaches the first dry return shelf")
+	w.jump_press();w.jump_release();w.move_axis=Vector2.RIGHT
+	for frame in 50:
+		if w.state!="playing":break
+		w.step(1./60.)
+	check(w.state=="travel" and w.travel_target=="causeway","The service steps let the drained route physically rejoin the middle route")
+
+func causeway_ambush() -> void:
+	var w:=fresh();w.load_section("causeway")
+	var beetle: Dictionary=w.enemies.filter(func(e):return e.id==CampaignRoutes.CAUSEWAY_BEETLE)[0]
+	w.enemies.assign([beetle]);w.player=Vector2(938.,w.floor_at(938.));w.invulnerable=0.
+	check(w.interact(),"Ordinary Interact arms the open Causeway cage")
+	for frame in 260:
+		if beetle.defeated:break
+		w.step(1./60.)
+	check(beetle.defeated and beetle.get("trapped",false) and w.hp==1,"A live armored beetle follows the player into the cage and misses its charge")
+	var resumed:=AionCampaignWorld.new()
+	check(resumed.restore(w.snapshot()) and resumed.objects.any(func(o):return o.id==CampaignRoutes.CAUSEWAY_CAGE and o.get("caught",false)),"Continue preserves the occupied cage")
+	for stage in ["quay","causeway"]:
+		w.load_section(stage)
+		for slab: Rect2 in CampaignContent.field_covers(stage):
+			check(w.floor_at(slab.get_center().x)==slab.end.y,"Cover footing rests on true terrain: "+stage)
+			var from:=Vector2(slab.position.x-25.,slab.end.y-20.)
+			var to:=Vector2(slab.end.x+25.,from.y)
+			check(CampaignContent.cover_contact(w,from,to).is_equal_approx(Vector2(slab.position.x,from.y)),"The visible slab stops a swept shot: "+stage)
+
 func run() -> void:
 	for section in CampaignRoutes.FORKS:
 		var w:=fresh();w.load_section(section)
 		check(w.state=="playing","Fork starts as live physics, not a choice state: "+section)
-		check(w.platforms.size()==(5 if section=="fork_one" else 3) and w.pits.is_empty(),"Junction has authored reachable stairs and a real lower floor")
+		var steps: Array=CampaignRoutes.WALKWAYS if section=="fork_one" else CampaignRoutes.SERVICE_WALKWAYS
+		check(steps.all(func(deck):return deck in w.platforms) and w.pits.is_empty(),"Junction has authored reachable stairs and a real lower floor")
 		for surface in w.platforms:
 			check(surface.size.x>=130. and surface.size.y>0.,"Route decks are actual one-way collision geometry")
 		if section=="fork_one":check(w.floor_at(500.)==0. and w.floor_at(900.)==90.,"Material step matches actual floor heights")
@@ -370,6 +433,8 @@ func run() -> void:
 	pump_and_cage()
 	junction_rewards()
 	shelter_route()
+	lift_and_channel()
+	causeway_ambush()
 	var snap:=w.snapshot();var restored:=AionCampaignWorld.new();check(restored.restore(snap) and restored.section=="fork_one" and restored.state=="playing","A junction checkpoint restores into gameplay")
 	var game:=AionCampaignGame.new();root.add_child(game);await process_frame;game.set_process(false)
 	game.world.load_section("fork_one");game.menu_kind="";game.build_ui();await process_frame;await process_frame

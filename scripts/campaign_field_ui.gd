@@ -21,9 +21,10 @@ const TEXT := {
 	"upper":["Üst iskele","Upper deck"],
 	"middle":["Orta yol","Causeway"],
 	"lower":["Alt geçit","Lower passage"],
-	"fork_reward_upper":["Üst iskele · Mermi ve bomba","Upper deck · Ammo + bombs"],
-	"fork_reward_middle":["Orta yol · İsteğe bağlı devriye","Causeway · Optional patrol"],
-	"fork_reward_lower":["Alt kanal · Pompayla keşif","Canal · Pump opens cache"],
+	"fork_reward_upper":["Yük asansörü · Roketatar","Freight lift · Launcher"],
+	"fork_reward_middle":["Orta yol · Devriye ikmali","Causeway · Patrol supplies"],
+	"fork_reward_lower":["Alt kanal · Gizli bekçi","Canal · Hidden keeper"],
+	"service_return":["Bakım merdiveni açık","Service steps open"],
 	"dry":["Kuru kanal","Drained channel"],
 	"rumored":["Olası geçit","Possible passage"],
 	"visited":["İzlenen yol","Path taken"],
@@ -187,8 +188,9 @@ static func map_routes(host) -> Array[String]:
 		rows.append(route_status(host,"middle","causeway",found,"fork_reward_middle"))
 		rows.append(route_status(host,"lower","water",found,"fork_reward_lower"))
 		var pump: bool=w.activated.has("fork_one:pump")
-		if pump or w.activated.has("fork_one:technician:relay_part") or upgrade(w,"insight"):
-			rows.append(text(host,"mechanism")+" · "+text(host,"dry" if pump else "locked"))
+		if pump:rows.append(text(host,"dry")+" · "+text(host,"service_return"))
+		elif w.activated.has(CampaignRoutes.PUMP_PART_ID) or upgrade(w,"insight"):
+			rows.append(text(host,"mechanism")+" · "+text(host,"locked"))
 	return rows
 
 static func route_status(host, layer: String, destination: String, found: Dictionary, reward: String="") -> String:

@@ -9,7 +9,7 @@ const SPIDER_COUNT := 5
 const SPIDER_SPACING := .30
 const SPIDER_SPEED := 166.
 const SPIDER_DISPLAY_TIME := 8.
-const SHELL_BEETLES := ["shore:enemy:911","canopy:enemy:910","relay:enemy:911"]
+const SHELL_BEETLES := ["shore:enemy:911","canopy:enemy:910","relay:enemy:911","causeway:enemy:300"]
 const SHELL_RECOVERY := .86
 const FIELD_REFILLS := {
 	"shore":[.22,.48,.74,.93],"quay":[.15,.40,.63,.85],"canopy":[.23,.69],
@@ -213,7 +213,7 @@ static func step(w,b: Dictionary,dt: float) -> bool:
 static func start_spider_parade(w,item: Dictionary) -> void:
 	if w.spider_parade.has("started") or not item.has("x"):return
 	var x: float=float(item.x)-46.
-	var y: float=w.floor_at(x)
+	var y: float=w.floor_at(x,float(item.get("y",INF)))
 	if not CampaignGround.has_floor(y):return
 	w.spider_parade={"origin":Vector2(x,y),"started":w.time}
 
@@ -237,6 +237,9 @@ static func spider_position(w,index: int) -> Vector2:
 	var x:=origin.x+elapsed*SPIDER_SPEED
 	if x>=w.length():return Vector2.INF
 	var y: float=w.floor_at(x)
+	if w.section=="fork_one" and origin.y==CampaignRoutes.UPPER_FLOOR:
+		y=w.crossing_floor(x,origin.y-1.,origin.y+1.,1.,false)
+		if y!=origin.y:return Vector2.INF
 	return Vector2(x,y) if CampaignGround.has_floor(y) else Vector2.INF
 
 static func spider_snapshot(w) -> Array:

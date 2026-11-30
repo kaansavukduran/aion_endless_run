@@ -23,6 +23,9 @@ const DRY_START := 1410.
 const DRY_FLOOR := 162.
 const DRY_EXIT_X := 1700.
 const DRY_CACHE_DECK := Rect2(1520.,104.,132.,16.)
+const DRY_RETURN_STEP := Rect2(1600.,49.,122.,16.)
+const DRY_KEEPER_ID := "fork_one:pump:keeper"
+const DRY_KEEPER_VARIANT := 6
 const PUMP_X := 1360.
 const PUMP_ID := "fork_one:pump"
 const TECHNICIAN_ID := "fork_one:technician"
@@ -30,6 +33,14 @@ const TECHNICIAN_CAGE_ID := "fork_one:technician:cage"
 const PUMP_PART_ID := "fork_one:technician:relay_part"
 const DRY_SUPPLY_ID := "fork_one:pump:service-supply"
 const DRY_CACHE_ID := "fork_one:pump:maintenance-cache"
+const LIFT_DOCK := Rect2(142.,-24.,130.,16.)
+const LIFT_TOP := -138.
+const LIFT_PERIOD := 5.2
+const QUAY_CURRENT := Vector2(DROP_X,1188.)
+const UPPER_CROW_INDEX := 803
+const UPPER_LAUNCHER := {"id":"fork_one:lift:launcher","x":1042.,"y":UPPER_FLOOR-32.,"kind":"rocket"}
+const CAUSEWAY_CAGE := "causeway:tactic:0"
+const CAUSEWAY_BEETLE := "causeway:enemy:300"
 const UPPER_SUPPLY := [
 	{"id":"fork_one:upper:ammo","x":930.,"y":UPPER_FLOOR-32.,"kind":"pistol_ammo"},
 	{"id":"fork_one:upper:grenades","x":1280.,"y":UPPER_FLOOR-32.,"kind":"grenade"},
@@ -42,6 +53,7 @@ const NOTICE_SECONDS := 2.8
 const SHELTERS := {
 	"shore":[Rect2(1010.,-106.,138.,18.),Rect2(2960.,-68.,180.,18.),Rect2(5220.,-116.,260.,18.)],
 	"quay":[Rect2(2890.,-134.,260.,18.)],
+	"fork_one":[Rect2(850.,-286.,150.,17.)],
 	"canopy":[Rect2(1030.,-99.,180.,18.)],
 	"causeway":[Rect2(1515.,-204.,190.,18.)],
 	"roots":[Rect2(7240.,-108.,180.,18.)],
@@ -97,11 +109,11 @@ static func populate(w) -> void:
 	w.zones.clear();w.rooms.clear();w.hazards.clear();w.encounters.clear()
 	var second: bool=w.section=="fork_two"
 	for surface in (SERVICE_WALKWAYS if second else WALKWAYS):w.platforms.append(surface)
-	# The upper sentry holds the deck; the lower one waits beyond the crawlway
-	# or hatch so the first safe floor after the passage is visible and free.
+	# The first channel opens into the pump and rescue, while the hatch yard
+	# keeps its lower sentry.
 	w.spawn_enemy("mirror" if second else "seed",1230.,UPPER_FLOOR,w.enemies.size())
-	w.spawn_enemy("conductor" if second else "seed",1380.,LOWER_FLOOR,w.enemies.size())
 	if second:
+		w.spawn_enemy("conductor",1380.,LOWER_FLOOR,w.enemies.size())
 		w.objects.append({"id":HATCH_ID,"kind":"relay","x":HATCH_LOCK_X,"y":0.,"hp":4,"active":hatch_open(w),"secret":""})
 	var upper := [Vector2(400.,-115.),Vector2(470.,-115.),Vector2(600.,-175.),Vector2(700.,-175.)] if second else [Vector2(330.,-100.),Vector2(450.,-100.),Vector2(560.,-165.),Vector2(680.,-165.)]
 	upper+=[Vector2(860.,-230.),Vector2(1000.,-230.),Vector2(1180.,-230.),Vector2(1380.,-230.)]
@@ -121,7 +133,11 @@ static func populate(w) -> void:
 static func install_first_fork(w) -> void:
 	for deck in MIDDLE_WALKWAYS:
 		if deck not in w.platforms:w.platforms.append(deck)
+	install_shelters(w)
+	install_lift(w)
+	install_fork_crow(w)
 	for supply in UPPER_SUPPLY:install_pickup(w,supply)
+	install_pickup(w,UPPER_LAUNCHER)
 	if pump_open(w):install_dry_alcove(w)
 	var freed: bool=w.rescued.has(TECHNICIAN_ID)
 	var shown_gift: bool=w.gift_drops.has(TECHNICIAN_ID)
@@ -149,8 +165,54 @@ static func install_pickup(w, item: Dictionary) -> void:
 
 static func install_dry_alcove(w) -> void:
 	if DRY_CACHE_DECK not in w.platforms:w.platforms.append(DRY_CACHE_DECK)
+	if DRY_RETURN_STEP not in w.platforms:w.platforms.append(DRY_RETURN_STEP)
 	install_pickup(w,{"id":DRY_SUPPLY_ID,"x":1455.,"y":DRY_FLOOR-31.,"kind":"pistol_ammo"})
 	install_pickup(w,{"id":DRY_CACHE_ID,"x":1588.,"y":DRY_CACHE_DECK.position.y-30.,"kind":"points"})
+	if w.npcs.any(func(n):return n.id==DRY_KEEPER_ID):return
+	var freed: bool=w.rescued.has(DRY_KEEPER_ID)
+	var delivered: bool=w.awarded.has(DRY_KEEPER_ID+":gift") or w.gift_drops.has(DRY_KEEPER_ID)
+	var phase: String="bound" if not freed else ("departed" if delivered else ("thanks" if w.greeted.has(DRY_KEEPER_ID) else "free"))
+	var npc: Dictionary={"id":DRY_KEEPER_ID,"x":1600.,"home_x":1600.,"y":DRY_FLOOR,"freed":freed,
+		"variant":DRY_KEEPER_VARIANT,"role":"keeper","gift":"points","phase":phase,"roam_clock":0.,"facing":-1,
+		"free_age":99. if delivered else 0.,"thank_age":99. if delivered else 0.,"secret":""}
+	npc.clip=CampaignRescue.clip_name(npc)
+	w.npcs.append(npc)
+	if w.gift_drops.has(DRY_KEEPER_ID) and not w.taken.has(DRY_KEEPER_ID+":supply"):
+		install_pickup(w,w.gift_drops[DRY_KEEPER_ID])
+
+static func lift_deck(clock: float) -> Rect2:
+	var beat:=fposmod(clock,LIFT_PERIOD)
+	var ascent:=smoothstep(1.,2.6,beat)-smoothstep(3.6,LIFT_PERIOD,beat)
+	return Rect2(Vector2(LIFT_DOCK.position.x,lerpf(LIFT_DOCK.position.y,LIFT_TOP,ascent)),LIFT_DOCK.size)
+
+static func is_lift(deck: Rect2) -> bool:
+	return deck.position.x==LIFT_DOCK.position.x and deck.size==LIFT_DOCK.size
+
+static func install_lift(w) -> void:
+	if not w.platforms.any(is_lift):w.platforms.append(lift_deck(w.time))
+
+static func step_lift(w) -> void:
+	for i in w.platforms.size():
+		var deck: Rect2=w.platforms[i]
+		if not is_lift(deck):continue
+		var next:=lift_deck(w.time)
+		var contact:=foot(w)
+		if not bool(w.mount.ridden) and w.drop_through_time<=0. and contact.x>=deck.position.x-9. and contact.x<=deck.end.x+9.:
+			if absf(w.velocity.y)<1. and absf(contact.y-deck.position.y)<.1:
+				w.player.y=next.position.y
+			elif w.velocity.y>=0. and contact.y<=deck.position.y and contact.y>=next.position.y:
+				w.player.y=next.position.y;w.velocity.y=0.
+		w.platforms[i]=next
+		return
+
+static func install_fork_crow(w) -> void:
+	var id: String="fork_one:enemy:"+str(UPPER_CROW_INDEX)
+	if w.player.x>760. or w.awarded.has(id) or w.enemies.any(func(e):return e.id==id):return
+	w.spawn_enemy("crow",728.,-328.,UPPER_CROW_INDEX)
+
+static func channel_current(w) -> float:
+	if bool(w.mount.ridden) or w.player.y!=LOWER_FLOOR:return 0.
+	return 54. if w.player.x>=QUAY_CURRENT.x and w.player.x<QUAY_CURRENT.y else 0.
 
 static func reward_causeway_patrol(w, defeated_id: String) -> void:
 	if w.section!="causeway" or w.awarded.has(CAUSEWAY_REWARD_ID):return
@@ -158,8 +220,10 @@ static func reward_causeway_patrol(w, defeated_id: String) -> void:
 		if encounter.role!=CAUSEWAY_PATROL or defeated_id not in encounter.enemies:continue
 		if encounter.enemies.all(func(id):return w.awarded.has(id)):
 			w.award(CAUSEWAY_REWARD_ID,CAUSEWAY_BONUS)
+			var before:=CampaignWeapons.sidearm_stock(w)
+			CampaignWeapons.grant_sidearm(w,18)
 			w.pending_events.append("mechanism")
-			notify(w,"arc_route_patrol_clear")
+			notify(w,"arc_route_patrol_clear" if CampaignWeapons.sidearm_stock(w)>before else "arc_route_patrol_points")
 		return
 
 static func install_shelters(w) -> void:
@@ -175,7 +239,9 @@ static func clear_open_route_locks(w) -> void:
 static func after_restore(w) -> void:
 	# Exact older snapshots replace authored arrays after loading the section.
 	# Add only new stable records, retaining visited paths and claimed pickups.
-	if w.section=="fork_one":install_first_fork(w)
+	if w.section=="fork_one":
+		w.enemies.assign(w.enemies.filter(func(e):return e.id!="fork_one:enemy:1"))
+		install_first_fork(w)
 	clear_open_route_locks(w)
 	install_shelters(w)
 
@@ -258,7 +324,7 @@ static func use_context(w) -> bool:
 			var cage:=nearby_open_cage(w)
 			w.activated[str(cage.id)+":trap-set"]=true
 			w.pending_events.append("mechanism")
-			notify(w,"arc_route_cage_armed")
+			notify(w,"arc_route_cage_bait" if cage.id==CAUSEWAY_CAGE else "arc_route_cage_armed")
 			return true
 	return false
 
@@ -274,11 +340,15 @@ static func step_cage(w,o: Dictionary) -> void:
 	if not w.activated.has(id+":trap-set") or w.activated.has(id+":trap-spent"):return
 	for e in w.enemies:
 		if bool(e.defeated) or bool(e.mini) or bool(e.get("heavy",false)) or CampaignEnemies.hidden(e) or CampaignContent.flying(str(e.kind)):continue
+		if id==CAUSEWAY_CAGE and str(e.id)!=CAUSEWAY_BEETLE:continue
 		if absf(float(e.x)-float(o.x))>42. or absf(float(e.y)-float(o.y))>39.:continue
 		w.activated[id+":trap-spent"]=true
 		e.x=o.x
 		e.y=o.y
 		e.armour=0
+		if id==CAUSEWAY_CAGE:
+			e.trapped=true
+			o.caught=true
 		w.damage_enemy(e,int(e.hp),"cage")
 		w.pending_events.append("mechanism")
 		notify(w,"arc_route_cage_caught")
@@ -427,6 +497,15 @@ static func draw_wet_passage(v,right: float) -> void:
 		var p: Vector2=v.at(Vector2(span_start,LOWER_FLOOR-9.+posmod(i,3)*2.))
 		v.draw_rect(Rect2(p,Vector2(span_end-span_start,2)),Color("6fafb399"))
 		v.draw_rect(Rect2(p+Vector2(0,4),Vector2((span_end-span_start)*.6,1)),Color("84bbad75"))
+	if not animated:return
+	var flowing_end:=minf(end,QUAY_CURRENT.y)
+	var flow:=fposmod(v.world.time*54.,104.)
+	for i in range(floori((start-DROP_X)/104.)-1,ceili((flowing_end-DROP_X)/104.)+1):
+		var x:=DROP_X+i*104.+flow
+		if x<start or x+12.>flowing_end:continue
+		var point: Vector2=v.at(Vector2(x,LOWER_FLOOR-6.))
+		v.draw_line(point,point+Vector2(12.,0.),Color("a3e2dcaa"),2.)
+		v.draw_line(point+Vector2(8.,-3.),point+Vector2(12.,0.),Color("a3e2dcaa"),1.)
 
 static func draw_dry_passage(v,right: float) -> void:
 	var ledge: Vector2=v.at(Vector2(DRY_START,LOWER_FLOOR))
@@ -563,6 +642,9 @@ static func exit_flag_positions(w) -> Array[Vector2]:
 	return positions
 
 static func draw_platform(v,deck: Rect2) -> bool:
+	if v.world.section=="fork_one" and is_lift(deck):
+		draw_lift(v,deck)
+		return true
 	if is_shelter(str(v.world.section),deck):
 		CampaignTimberArt.walkway(v,deck)
 		var cap: Vector2=v.at(deck.position)
@@ -572,7 +654,7 @@ static func draw_platform(v,deck: Rect2) -> bool:
 			v.draw_rect(Rect2(cap+Vector2(x,2),Vector2(8,2)),Color("b88d58"))
 			v.draw_rect(Rect2(cap+Vector2(x+3,15),Vector2(2,3)),Color("dfb977"))
 		return true
-	if v.world.section!="fork_one" or (deck not in MIDDLE_WALKWAYS and deck!=DRY_CACHE_DECK):return false
+	if v.world.section!="fork_one" or (deck not in MIDDLE_WALKWAYS and deck!=DRY_CACHE_DECK and deck!=DRY_RETURN_STEP):return false
 	var surface: Vector2=v.at(deck.position)
 	var width: float=deck.size.x
 	var slab: float=deck.size.y
@@ -593,6 +675,26 @@ static func draw_platform(v,deck: Rect2) -> bool:
 		v.draw_rect(Rect2(post+Vector2(2,0),Vector2(3.,height)),Color("6c7473"))
 		v.draw_rect(Rect2(post+Vector2(-4,height-5.),Vector2(19,5)),Color("737974"))
 	return true
+
+static func draw_lift(v,deck: Rect2) -> void:
+	var p: Vector2=v.at(deck.position)
+	var header: Vector2=v.at(Vector2(deck.position.x-9.,LIFT_TOP-105.))
+	var ground: Vector2=v.at(Vector2(deck.position.x,0.))
+	for x in [header.x,header.x+139.]:
+		v.draw_rect(Rect2(Vector2(x,header.y),Vector2(8.,ground.y-header.y)),Color("3b343b"))
+		v.draw_rect(Rect2(Vector2(x+2.,header.y),Vector2(2.,ground.y-header.y)),Color("9a7656"))
+		v.draw_rect(Rect2(Vector2(x-4.,ground.y-7.),Vector2(16.,7.)),Color("62574e"))
+	for x in [p.x+9.,p.x+121.]:
+		v.draw_line(Vector2(x,header.y+8.),Vector2(x,p.y),Color("252b34"),4.)
+		v.draw_line(Vector2(x-1.,header.y+8.),Vector2(x-1.,p.y),Color("85938a"),1.)
+	for x in range(0,148,32):
+		CampaignTimberArt.piece(v,Rect2(48,0,mini(32,148-x),12),header+Vector2(x,0.))
+	for x in range(0,int(deck.size.x),32):
+		CampaignTimberArt.piece(v,Rect2(48,0,mini(32,int(deck.size.x)-x),14),p+Vector2(x,0.))
+	for x in [p.x,p.x+deck.size.x-10.]:
+		v.draw_rect(Rect2(Vector2(x,p.y),Vector2(10.,16.)),Color("4a474a"))
+		v.draw_rect(Rect2(Vector2(x+2.,p.y+2.),Vector2(6.,3.)),Color("edc775"))
+		v.draw_rect(Rect2(Vector2(x+2.,p.y+8.),Vector2(3.,4.)),Color("a8b6aa"))
 
 static func draw_part(v,p: Vector2) -> void:
 	var at: Vector2=v.at(p).round()
@@ -690,6 +792,9 @@ static func draw_cage_latches(v) -> void:
 		var p: Vector2=v.at(Vector2(float(o.x),float(o.y)))
 		var spent: bool=w.activated.has(id+":trap-spent")
 		if spent:
+			if bool(o.get("caught",false)):
+				var frame:=posmod(floori(w.time*4.),6) if v.host.motion_enabled and not v.host.options.reduced_motion else 0
+				v.existing("creatures",2,frame,Vector2(float(o.x),float(o.y)),-1,.62)
 			for x in range(-25,27,8):v.draw_rect(Rect2(p+Vector2(x,-62),Vector2(2,58)),Color("806440"))
 			v.draw_rect(Rect2(p+Vector2(-29,-40),Vector2(58,3)),Color("c49962"))
 		var lamp:=Color("8f736c") if spent else (Color("b8e1ac") if armed else Color("f0c478"))
