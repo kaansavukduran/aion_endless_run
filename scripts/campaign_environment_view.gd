@@ -25,10 +25,9 @@ static func draw(v) -> void:
 			v.draw_pose(v.catalogue.pose("environment",7,3),Vector2(float(room.x),float(room.y)))
 		elif float(w.buffs.get("reveal",0.))>0.:
 			v.draw_arc(v.at(Vector2(float(room.x),-140.)),40.,0,TAU,16,Color("f1d98c"),3.)
-	if w.section=="relay":
-		for cover: Rect2 in CampaignContent.RELAY_COVERS:
-			if cover.end.x>=v.camera_x and cover.position.x<=v.camera_x+v.scene_w:
-				CampaignForgePropArt.draw(v,"relay_cover",v.at(Vector2(cover.get_center().x,cover.end.y)))
+	for cover: Rect2 in CampaignContent.field_covers(w.section):
+		if cover.end.x>=v.camera_x and cover.position.x<=v.camera_x+v.scene_w:
+			CampaignForgePropArt.draw(v,"relay_cover",v.at(Vector2(cover.get_center().x,cover.end.y)))
 	for o in w.objects:
 		if absf(float(o.x)-w.player.x)>v.scene_w:continue
 		var row: int=CampaignContent.OBJECTS.find(str(o.kind))

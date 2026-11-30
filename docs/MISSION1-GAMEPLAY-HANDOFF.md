@@ -2,6 +2,12 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.60.0 · Fener Kavşağı’nda üç farklı oynanış
+
+- Kırık İskele’nin son karşılaşmasında taş siperler merminin gerçek yolunu keser. Kavşakta yük asansörü normal bir zıplamayla binilebilen tek yönlü bir tabliyedir. Kayıt, hareketin evresini ve oyuncunun ayak konumunu korur. Üstteki çatı karga dalışını keser. Roketatar tek seferlik bir üst yol ödülüdür.
+- Bakım yolunda kabuklu böcek, mandal kurulunca açık kafese çekilebilir. Kafese giren böcek içeride kalır. Devriyeyi atlayarak çıkışa ulaşmak mümkündür. Devriyeyi dağıtmanın karşılığı 450 puan ve tabanca stoğunda yer varsa ikmaldir.
+- Alt kanalda akıntı, zemine basan oyuncuyu çömelme açıklığına taşır. Teknisyenin parçasıyla pompayı çalıştırmak daha derindeki bekçiyi ve bakım basamaklarını açar. Oyuncu aşağıdan Su Kanalı’na devam edebilir veya basamaklarla Bakım Yolu’na çıkabilir. Harita, pompa çalıştığında açık basamakları gösterir.
+
 ## 0.59.0 · Açık rotalar, iniş kamerası ve dev Kök Motoru
 
 - Eski savaş kapıları yüklenen kayıtlar dahil temizlenir. Muhafızlar yerinde kalır ve oyuncu açık çıkışa ulaşabilir. Pompa, kök kapağı, isteğe bağlı ikmal ızgarası ve gizli oda mekanizmaları kayıtlı durumlarını korur. Kıyının kırılmaz uçurum köprüsü fiziksel geçişini korur.

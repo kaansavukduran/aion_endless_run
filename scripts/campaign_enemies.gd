@@ -62,6 +62,7 @@ static func step_crow_schedule(w, dt: float) -> void:
 
 static func crow_can_warn(w, e: Dictionary) -> bool:
 	if w.state != "playing" or not crow_visible(w, e): return false
+	if w.section=="fork_one" and (w.player.x<CampaignRoutes.UPPER_CROW_APPROACH or w.player.y> -62.):return false
 	for other: Dictionary in w.enemies:
 		if other.kind != "crow": continue
 		if float(other.get("crow_gap", 0.)) > 0. or (other.id != e.id and crow_committed(other)): return false

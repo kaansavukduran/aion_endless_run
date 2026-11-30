@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.60.0 · Kırık İskele ve Fener Kavşağı
+
+Üst yolda yük asansörüyle roketatara çık. Bakım yolunda siperlerin arasından sıyrıl veya kabuklu böceği kafese çek. Alt kanalda akıntıyla ilerleyip pompayı çalıştırarak bir bekçiyi ve bakım basamaklarını aç. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
 ## 0.59.0 · Açık rotalar ve dev Kök Motoru
 
 Mission 1 yolları düşman temizleme kapıları olmadan geçiliyor. Eğimler, tabliyeler, akıntı ve rüzgâr farklı geçişler açıyor. Kargalar sırayla saldırıyor. Arı kovanı 12 kareyle parçalanıp gerçek zemine çöküyor. Daha büyük Kök Motoru üç evrede farklı kaçış ve karşılık verme fırsatları sunuyor. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

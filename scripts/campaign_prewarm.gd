@@ -22,6 +22,7 @@ static func section(w) -> void:
 		for frame in 6:effects.death(kind,frame)
 	var variants:={}
 	for npc in w.npcs:variants[int(npc.get("variant",0))]=true
+	if w.section=="fork_one":variants[CampaignRoutes.DRY_KEEPER_VARIANT]=true
 	for variant in variants:
 		for frame in 12:catalogue.pose("rescue-npcs",variant,frame)
 	var actions: Array=M1HeroActionArt.CONTACT_ACTIONS.duplicate()

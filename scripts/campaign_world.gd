@@ -287,8 +287,10 @@ func spawn_enemy(kind: String, x: float, y: float, index: int, mini: bool = fals
 		for pit in pits:
 			if x>pit.x-30. and x<pit.y+30.:x=pit.x-55.
 	var health:=12 if mini else (8 if kind in CampaignContent.HEAVIES else 1)
+	var id:=section+":enemy:"+str(index)
 	if kind==CampaignHive.KIND:health=CampaignHive.HP
-	enemies.append({"id":section+":enemy:"+str(index), "kind":kind, "x":x, "y":y, "home":Vector2(x,y), "hp":health, "max_hp":health, "mini":mini,"heavy":kind in CampaignContent.HEAVIES,"armour":2 if kind in CampaignContent.HEAVIES else 0, "age":0., "wait":1.1+float(index%4)*.23, "windup":0., "attacks":0, "facing":-1, "active":false, "defeated":false})
+	if id==CampaignRoutes.CAUSEWAY_BEETLE and kind=="beetle":health=3
+	enemies.append({"id":id, "kind":kind, "x":x, "y":y, "home":Vector2(x,y), "hp":health, "max_hp":health, "mini":mini,"heavy":kind in CampaignContent.HEAVIES,"armour":2 if kind in CampaignContent.HEAVIES else 0, "age":0., "wait":1.1+float(index%4)*.23, "windup":0., "attacks":0, "facing":-1, "active":false, "defeated":false})
 
 func load_section(id: String) -> void:
 	assert(STAGES.has(id))
@@ -431,8 +433,10 @@ func jump_press() -> void:
 	# No jump into a low ceiling: the crawlway keeps the hero on its floor.
 	if CampaignRoutes.low_ceiling(self):return
 	# Down+Jump drops through one-way platforms; Down alone is a crawl.
-	if move_axis.y>.55 and not bool(mount.ridden) and grounded() and player.y<floor_at(player.x,player.y)-1.:
-		drop_through_time=.25;player.y+=3.;velocity.y=70.;jumps=1;return
+	if move_axis.y>.55 and not bool(mount.ridden) and grounded():
+		if player.y<floor_at(player.x,player.y)-1.:
+			drop_through_time=.25;player.y+=3.;velocity.y=70.;jumps=1;return
+		if CampaignRoutes.solid_at(self,player+Vector2(0.,2.)):return
 	if CampaignVehicles.jump(self):return
 	if grounded() and character in CHARGE_HEROES and not bool(mount.ridden):
 		waiting_to_charge = true
@@ -577,7 +581,7 @@ func damage_enemy(e: Dictionary, amount: int, style: String="") -> void:
 	e.defeated = true; e.dead_age = 0.
 	CampaignStyle.defeat(self,e,500 if bool(e.mini) else (400 if bool(e.get("heavy",false)) else 100),style)
 	CampaignRoutes.reward_causeway_patrol(self,str(e.id))
-	if style=="swallow":return
+	if style=="swallow" or bool(e.get("trapped",false)):return
 	if e.kind == CampaignHive.KIND:
 		CampaignHive.begin_death(self, e)
 	else:
@@ -902,6 +906,7 @@ func step(dt: float,input_dt: float=-1.) -> void:
 		return
 	CampaignVehicles.step_damage(self,dt)
 	time += dt
+	if section=="fork_one":CampaignRoutes.step_lift(self)
 	CampaignLives.step_protection(self,dt)
 	CampaignStyle.step(self,dt)
 	CampaignRescue.step(self,dt)
@@ -925,6 +930,7 @@ func step(dt: float,input_dt: float=-1.) -> void:
 		step_jump_charge(dt if input_dt<0. else clampf(input_dt,0.,.5),on_floor)
 	var speed: float = 235.*(1.55 if boost_held else 1.)*(1.35 if bool(mount.ridden) else 1.)*(1.25 if float(buffs.get("haste",0.))>0. else 1.)*(.65 if float(buffs.get("slow",0.))>0. else 1.)
 	velocity.x = MissionHeroAbilities.movement_speed(self,move_axis.x*speed*(.3 if charging else (.42 if crouching() else 1.)))
+	if section=="fork_one" and on_floor:velocity.x+=CampaignRoutes.channel_current(self)
 	if rescue_time>0. or CampaignVehicles.stunned(self):velocity.x=0.
 	if eject_target_x>=0.:
 		velocity.x=clampf((eject_target_x-player.x)/maxf(dt,.001),-980.,980.)
