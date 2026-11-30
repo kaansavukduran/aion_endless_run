@@ -24,7 +24,7 @@ const BRANCH_ZONES := {
 	"terrace":{"id":"terrace:garden-draft","kind":"updraft","x":7490.,"width":430.,"ceiling":-326.},
 	"roots":{"id":"roots:hollow-shade","kind":"dark","x":7740.,"width":410.,"ground_only":true},
 }
-const BASIN_CURRENT := {"id":"water:basin-flow","kind":"current","x":5020.,"width":1330.,"speed":118.}
+const BASIN_CURRENT := {"id":"water:basin-flow","kind":"current","x":5520.,"width":830.,"speed":118.}
 const BASIN_SLUICE := {"id":"water:basin:sluice","kind":"sluice","x":6054.,"clock":0.,"phase":0.,"warn":false}
 const GARDEN_LIFT_DECK := Rect2(7825.,-279.,165.,18.)
 const GARDEN_LIFT_SUPPLY := {"id":"terrace:lift:beam","x":7970.,"y":-311.,"kind":"beam"}
@@ -256,7 +256,9 @@ static func install_branch_beats(w) -> void:
 		else:w.zones[existing].merge(zone,true)
 	match w.section:
 		"water":
-			if not w.zones.any(func(zone):return zone.id==BASIN_CURRENT.id):w.zones.append(BASIN_CURRENT.duplicate())
+			var current: int=w.zones.find_custom(func(candidate):return candidate.id==BASIN_CURRENT.id)
+			if current<0:w.zones.append(BASIN_CURRENT.duplicate())
+			else:w.zones[current].merge(BASIN_CURRENT,true)
 			if not w.hazards.any(func(hazard):return hazard.id==BASIN_SLUICE.id):w.hazards.append(BASIN_SLUICE.duplicate())
 			CampaignRoutes.install_pickup(w,BASIN_UPPER_AMMO)
 		"terrace":
