@@ -375,7 +375,7 @@ static func trace_turret(w,from: Vector2,to: Vector2,radius: float=0.) -> Dictio
 	var left:=minf(from.x,to.x)-43.-radius
 	var right:=maxf(from.x,to.x)+43.+radius
 	for o in w.objects:
-		if o.kind!="turret" or bool(o.active) or float(o.x)<left or float(o.x)>right:continue
+		if o.get("kind","")!="turret" or bool(o.active) or float(o.x)<left or float(o.x)>right:continue
 		var contact:=turret_contact(o,from,to,radius)
 		if from.distance_squared_to(contact)<from.distance_squared_to(nearest):
 			nearest=contact
@@ -412,7 +412,7 @@ static func damage_turret(w,o: Dictionary,damage: int,contact: Vector2) -> void:
 
 static func blast_turrets(w,point: Vector2,radius: float,damage: int) -> void:
 	for o in w.objects:
-		if o.kind!="turret" or bool(o.active) or absf(float(o.x)-point.x)>radius+43.:continue
+		if o.get("kind","")!="turret" or bool(o.active) or absf(float(o.x)-point.x)>radius+43.:continue
 		var contact:=turret_armour_point(o,point)
 		if point.distance_squared_to(contact)>radius*radius:continue
 		if point!=contact and cover_contact(w,point,contact).is_finite():continue
@@ -420,7 +420,7 @@ static func blast_turrets(w,point: Vector2,radius: float,damage: int) -> void:
 
 static func restore_turrets(w) -> void:
 	for o in w.objects:
-		if o.kind!="turret":continue
+		if o.get("kind","")!="turret":continue
 		o.erase("impact")
 		o.erase("hurt")
 		o.erase("recoil")
