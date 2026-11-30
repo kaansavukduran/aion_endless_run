@@ -7,15 +7,34 @@ extends RefCounted
 const TILE_SIZE := Vector2i(1024, 96)
 const PIXEL := 2
 const VARIANTS := 1
+enum GroundMaterial { SHORE = 6, QUAY, SERVICE, GARDEN, CANAL, ROOTS, RELAY, ARENA }
+const CAMPAIGN_MATERIALS := {
+	"shore":GroundMaterial.SHORE,"quay":GroundMaterial.QUAY,"fork_one":GroundMaterial.QUAY,
+	"causeway":GroundMaterial.SERVICE,"canopy":GroundMaterial.GARDEN,"terrace":GroundMaterial.GARDEN,
+	"fork_two":GroundMaterial.GARDEN,"water":GroundMaterial.CANAL,"roots":GroundMaterial.ROOTS,
+	"relay":GroundMaterial.RELAY,"arena":GroundMaterial.ARENA,
+}
 const PALETTES := [
 	["e1b185", "c49472", "926750", "745042", "654539", "4c3535", "392b32", "ab7b59", "775347"],
 	["e6f5f4", "b9d5df", "6f9cab", "497080", "3b596d", "2d4358", "243448", "6b8797", "3c5e75"],
 	["a3b972", "788f55", "4e6750", "43594b", "35473f", "2d3c36", "25302f", "66725d", "3e5149"],
 	["c2b3aa", "938b89", "635f6d", "514956", "443c49", "37303d", "2d2735", "81747e", "4d4353"],
 	["adc77d", "7c995d", "536a46", "5b5141", "4b4238", "3a3432", "292a2d", "786e55", "4c4b3f"],
-	["d6a084", "9c7166", "634c54", "57414b", "473540", "392e3a", "2c2733", "83646b", "4a3b49"]
+	["d6a084", "9c7166", "634c54", "57414b", "473540", "392e3a", "2c2733", "83646b", "4a3b49"],
+	["a7b987", "788b65", "515f52", "494d44", "3b413f", "313638", "272a2d", "718177", "596963"],
+	["d2ae80", "977c58", "675344", "53483c", "443c36", "373235", "2a2b2e", "9b7f60", "6f5d4b"],
+	["a5ad9a", "7d877a", "586c68", "444b50", "3a4146", "323840", "292e34", "c0946b", "65574e"],
+	["b3c386", "85915e", "566a52", "51483d", "423d35", "343234", "29292d", "958160", "645345"],
+	["a0bcb0", "698f8c", "467274", "3d5359", "35484e", "2c3d43", "253438", "6b9291", "46676b"],
+	["acaa8b", "79765d", "5e5353", "4e4248", "403640", "352e38", "2a2830", "83685f", "654c56"],
+	["cab08e", "8f807b", "655967", "514955", "423b49", "36323d", "282930", "936e58", "6a5559"],
+	["b1a088", "8b7b64", "63574d", "494144", "3b373e", "333039", "29282e", "92715c", "624e52"],
 ]
 var textures: Dictionary = {}
+var banks: Dictionary = {}
+
+func campaign_material(section: String, fallback: int) -> int:
+	return CAMPAIGN_MATERIALS.get(section,fallback)
 
 func palette(kind: int) -> Array[Color]:
 	var colors: Array[Color] = []
@@ -51,7 +70,7 @@ func stone(image: Image, x: int, y: int, width: int, height: int, colors: Array[
 		patch(image,x+3,y+3,3,1,illuminated if light else face)
 
 func path_edge(image: Image, kind: int, variant: int, c: Array[Color]) -> void:
-	var leafy := kind in [2,4]
+	var leafy := kind in [2,4,GroundMaterial.GARDEN]
 	for cluster in 43:
 		var x := cluster*24+posmod(cluster*17+variant*13,19)
 		var width := 5+posmod(cluster*11,12)
@@ -66,6 +85,57 @@ func path_edge(image: Image, kind: int, variant: int, c: Array[Color]) -> void:
 		elif cluster%3==0:
 			patch(image,x+width-4,1,3,1,c[2])
 			patch(image,x+width-2,2,2,1,c[2])
+
+func campaign_detail(image: Image, kind: int, c: Array[Color]) -> void:
+	match kind:
+		GroundMaterial.SHORE, GroundMaterial.CANAL:
+			# Uneven, staggered cobbles and a narrow wet reflection on their lip.
+			for i in 37:
+				var x := i*28+posmod(i*13,11)
+				var y := 5+posmod(i*7,5)
+				stone(image,x,y,17+i%5,8+i%3,c)
+				stone(image,x-11,17+i%3,10+i%4,6,c,false)
+				if i%4==0:
+					patch(image,x+3,y+1,6,1,c[1].lightened(.08))
+					patch(image,x+1,y+2,3,1,c[2].lightened(.16))
+		GroundMaterial.QUAY, GroundMaterial.SERVICE:
+			# Plank end grain at the quay; staggered brick patch repairs on the road.
+			var seam_spacing := 49 if kind==GroundMaterial.QUAY else 30
+			for i in ceili(float(TILE_SIZE.x)/seam_spacing):
+				var x := i*seam_spacing+posmod(i*17,7)
+				patch(image,x,2,2,9,c[5])
+				patch(image,x+2,2,1,7,c[7])
+				patch(image,x+6,3,3,2,c[2])
+				patch(image,x+6,3,1,1,c[0])
+				patch(image,x+11,7,seam_spacing/2,1,c[7])
+				if kind==GroundMaterial.SERVICE:
+					stone(image,x-12,13+i%4,21,7,c)
+		GroundMaterial.RELAY, GroundMaterial.ARENA:
+			# Machined load-bearing plates, with recessed rebates between panels.
+			for i in 16:
+				var x := i*64
+				var inset := 9+i%3*2
+				patch(image,x+1,1,3,19,c[5])
+				patch(image,x+7,12,50,2,c[5])
+				patch(image,x+9,11,46,1,c[7])
+				patch(image,x+inset,4,4,3,c[8])
+				patch(image,x+inset,4,2,1,c[0])
+				patch(image,x+54,4,3,2,c[5])
+				if kind==GroundMaterial.ARENA and i%3==2:
+					stroke(image,Vector2i(x+32,8),Vector2i(x+38,19),c[5])
+					stroke(image,Vector2i(x+38,19),Vector2i(x+50,21),c[7])
+		GroundMaterial.GARDEN, GroundMaterial.ROOTS:
+			# Individual roots branch below the topsoil instead of repeating a stripe.
+			for i in 16:
+				var x := i*64+posmod(i*19,23)
+				var bend := 4+i%5*2
+				stroke(image,Vector2i(x+5,5),Vector2i(x,16),c[5])
+				stroke(image,Vector2i(x,16),Vector2i(x+bend,27),c[5])
+				stroke(image,Vector2i(x+1,16),Vector2i(x+bend,26),c[7])
+				stroke(image,Vector2i(x+bend,26),Vector2i(x+bend+6,37),c[5])
+				if i%3==0:
+					stroke(image,Vector2i(x+bend-1,25),Vector2i(x+bend+11,20),c[8])
+					patch(image,x+19,27,3,2,c[7])
 
 func make_tile(kind: int, variant: int) -> Image:
 	var c := palette(kind)
@@ -145,6 +215,7 @@ func make_tile(kind: int, variant: int) -> Image:
 				stroke(image, Vector2i(x + 7, 19), Vector2i(x + 20, 24), c[5])
 				stroke(image, Vector2i(x + 2, 12), Vector2i(x + 6, 18), Color("b17c67"))
 				patch(image, x + 8, 20, 4, 1, Color("c58d6a"))
+	if kind>=GroundMaterial.SHORE:campaign_detail(image,kind,c)
 	path_edge(image,kind,variant,c)
 	return image
 
@@ -152,6 +223,19 @@ func tile(kind: int, variant: int) -> Texture2D:
 	var key := Vector2i(kind, posmod(variant, VARIANTS))
 	if not textures.has(key): textures[key] = ImageTexture.create_from_image(make_tile(key.x, key.y))
 	return textures[key]
+
+func bank_tile(kind: int) -> Texture2D:
+	if banks.has(kind):return banks[kind]
+	var image:=make_tile(kind,0).get_region(Rect2i(0,8,TILE_SIZE.x,TILE_SIZE.y-8))
+	var pixels:=image.get_data()
+	# Fade the distant bank into the panorama instead of inventing a second
+	# horizontal ledge. The traversable edge still belongs only to the foreground.
+	for y in 16:
+		var opacity:=roundi(255.*smoothstep(0.,15.,float(y)))
+		for x in TILE_SIZE.x:pixels[(y*TILE_SIZE.x+x)*4+3]=opacity
+	var texture:=ImageTexture.create_from_image(Image.create_from_data(image.get_width(),image.get_height(),false,Image.FORMAT_RGBA8,pixels))
+	banks[kind]=texture
+	return texture
 
 func strips(width: float, scroll: float) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -202,37 +286,75 @@ func campaign_surface_strips(world,scroll: float,width: float) -> Array[Dictiona
 		x=next
 	return result
 
+func campaign_draw_runs(strips_in: Array[Dictionary]) -> Array[Dictionary]:
+	var runs: Array[Dictionary]=[]
+	for strip in strips_in:
+		if not runs.is_empty():
+			var last: Dictionary=runs.back()
+			if strip.y==last.y and is_equal_approx(strip.world_x,float(last.world_x)+float(last.width)):
+				last.width=float(last.width)+float(strip.width)
+				continue
+		runs.append({"world_x":strip.world_x,"width":strip.width,"y":strip.y})
+	return runs
+
+func draw_campaign_span(host,kind: int,scroll: float,start: float,end: float,y: float,tint: Color=Color.WHITE) -> void:
+	var depth:=maxf(0.,float(host.scene_h)-y)
+	var visible:=minf(depth,TILE_SIZE.y*PIXEL)
+	if visible<=0. or start>=end:return
+	if depth>visible:host.draw_rect(Rect2(start-scroll,y+visible,end-start,depth-visible),palette(kind)[6]*tint)
+	var texture:=tile(kind,0)
+	var span:=float(TILE_SIZE.x*PIXEL)
+	while start+.0001<end:
+		var source_x:=fposmod(start,span)
+		var width:=minf(end-start,span-source_x)
+		host.draw_texture_rect_region(texture,Rect2(start-scroll,y,width,visible),
+			Rect2(source_x/PIXEL,0.,width/PIXEL,visible/PIXEL),tint,false)
+		start+=width
+
 func draw_campaign_floor(host,kind: int,world,scroll: float) -> void:
+	kind=campaign_material(world.section,kind)
 	var profile: Array=CampaignGround.PROFILES.get(world.section,[])
 	if profile.is_empty() or scroll>profile.back().x or scroll+host.scene_w<profile.front().x:
 		draw_layer(host,kind,scroll,.05,1.)
 		return
-	var palette_colors:=palette(kind)
 	var tint:=Color.WHITE.lerp(Color("7e86a4"),.016)
-	for strip: Dictionary in campaign_surface_strips(world,scroll,host.scene_w):
-		var x: float=strip.x
-		var width: float=strip.width
-		var y: float=host.ground+float(strip.y)
-		var depth:=maxf(0.,host.scene_h-y)
-		var visible:=minf(depth,TILE_SIZE.y*PIXEL)
-		if depth>visible:host.draw_rect(Rect2(x,y+visible,width,depth-visible),palette_colors[6]*tint)
-		if visible>0.:
-			var source_x:=fposmod(float(strip.world_x),TILE_SIZE.x*PIXEL)/PIXEL
-			host.draw_texture_rect_region(tile(kind,0),Rect2(x,y,width,visible),
-				Rect2(source_x,0.,width/PIXEL,visible/PIXEL),tint,false)
+	for run: Dictionary in campaign_draw_runs(campaign_surface_strips(world,scroll,host.scene_w)):
+		var start: float=run.world_x
+		draw_campaign_span(host,kind,scroll,start,start+float(run.width),float(host.ground)+float(run.y),tint)
 
 func draw_campaign_bank(host,kind: int,world,scroll: float) -> void:
+	kind=campaign_material(world.section,kind)
 	var profile: Array=CampaignGround.PROFILES.get(world.section,[])
 	if profile.is_empty() or scroll>profile.back().x or scroll+host.scene_w<profile.front().x:return
 	var depth:=0.
 	for point in profile:depth=maxf(depth,point.y)
 	if depth<=0.:return
 	var colors:=palette(kind)
-	var shade:=Color.WHITE.lerp(Color("3d4b4d"),.57)
-	var pattern_height:=minf(depth+3.,(TILE_SIZE.y-21)*PIXEL)
+	var shade:=Color.WHITE.lerp(Color("526367"),.51)
+	var back:=bank_tile(kind)
+	var pattern_height:=minf(depth+3.,back.get_height()*PIXEL)
 	if depth+3.>pattern_height:host.draw_rect(Rect2(0.,host.ground-3.+pattern_height,host.scene_w,depth+3.-pattern_height),colors[6]*shade)
 	for strip in strips(host.scene_w,scroll*.72):
-		host.draw_texture_rect_region(tile(kind,strip.variant),
+		host.draw_texture_rect_region(back,
 			Rect2(strip.x,host.ground-3.,strip.width,pattern_height),
-			Rect2(0.,21.,TILE_SIZE.x,pattern_height/PIXEL),shade,false)
-	host.draw_line(Vector2(0.,host.ground-3.),Vector2(host.scene_w,host.ground-3.),colors[2]*shade,2.)
+			Rect2(0.,0.,TILE_SIZE.x,pattern_height/PIXEL),shade,false)
+
+func draw_campaign_pit(host,pit: Vector2,world) -> void:
+	var kind:=campaign_material(world.section,world.biome())
+	var colors:=palette(kind)
+	var left: Vector2=host.at(Vector2(pit.x,world.floor_at(pit.x)))
+	var right: Vector2=host.at(Vector2(pit.y,world.floor_at(pit.y)))
+	var horizon: float=host.scene_h
+	if right.x<=left.x or minf(left.y,right.y)>=horizon:return
+	var bottom:=maxf(horizon,maxf(left.y,right.y)+1.)
+	var points:=PackedVector2Array([left,right,Vector2(right.x,bottom),Vector2(left.x,bottom)])
+	var shade:=colors[6].darkened(.54)
+	var lip:=colors[4].darkened(.39)
+	host.draw_polygon(points,PackedColorArray([lip,lip,shade,shade]))
+	var edge_width:=minf(12.,(right.x-left.x)*.5)
+	var texture:=tile(kind,0)
+	for edge in [left,right-Vector2(edge_width,0.)]:
+		var depth:=minf(126.,horizon-float(edge.y))
+		if depth<=0.:continue
+		host.draw_texture_rect_region(texture,Rect2(edge,Vector2(edge_width,depth)),
+			Rect2(373.,3.,edge_width/PIXEL,depth/PIXEL),Color("9a979a"),false)

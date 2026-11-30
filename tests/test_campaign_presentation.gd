@@ -71,6 +71,15 @@ func run() -> void:
 			check(game.report_lines().has(game.result_breakdown()),"Compact summary still exposes the full score breakdown in Details")
 			for button in game.buttons:check(area.encloses(button.get_global_rect()),"Final action fits without scroll: "+button.text)
 	game.ui.theme.default_font=system_font
+	root.size=Vector2i(393,873);await process_frame
+	game.options.text_scale=1.;game.touch_mode=true;game.resize();await process_frame;await process_frame
+	var ui_font:=game.ui.theme.default_font as SystemFont
+	var ui_transform:=root.get_final_transform()*game.screen_transform
+	check(ui_font!=null and is_equal_approx(ui_font.oversampling,maxf(1.,ui_transform.x.length())),"Portrait campaign raster matches the composed UI scale")
+	check(game.actions.attack.font==ui_font,"Portrait touch labels reuse the scaled menu font")
+	var tally: Control=game.menu.find_child("CampaignResultTally",true,false)
+	check(tally!=null and tally.find_children("*","Label",true,false).size()==6 and String(tally.get_child(0).get_child(0).get_child(1).text)==str(game.result_tally().field_points),"The result shows a separate value and caption for each earned score component")
+	check(Rect2(Vector2.ZERO,Vector2(game.view_w,game.view_h)).encloses(game.menu.get_global_rect()),"The score components and all portrait report controls fit together")
 	game.world.completed=false;game.world.rescued.clear();game.world.awarded.clear();game.new_best=false
 	# Junctions share the real HUD rather than presenting a choice dialog.
 	for section in CampaignRoutes.FORKS:

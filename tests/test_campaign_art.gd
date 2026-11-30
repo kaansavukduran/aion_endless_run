@@ -24,6 +24,41 @@ func largest_body(image: Image) -> Rect2i:
 			if queue.size()>largest:largest=queue.size();bounds=Rect2i(low,high-low+Vector2i.ONE)
 	return bounds
 func _initialize() -> void:call_deferred("run")
+
+func test_shore_turret() -> void:
+	var cannon: Dictionary={"x":620.,"y":12.,"active":false,"hp":2,"clock":0.,"facing":1}
+	var atlas:=CampaignShoreTurretArt.texture().get_image()
+	var cell:=Vector2i(CampaignShoreTurretArt.CELL)
+	var foot:=Vector2i(CampaignShoreTurretArt.ORIGIN)
+	var muzzle:=Vector2i(CampaignContent.turret_muzzle(cannon)-Vector2(cannon.x,cannon.y))
+	check(muzzle==Vector2i(39,-60),"Cannon round leaves the shared forward opening")
+	cannon.facing=-1
+	check(CampaignContent.turret_muzzle(cannon)==Vector2(cannon.x-muzzle.x,cannon.y+muzzle.y),"Facing reflects the muzzle around the grounded pivot")
+	check(atlas.get_format()==Image.FORMAT_RGBA8 and atlas.get_size()==Vector2i(cell.x*7,cell.y*3),"Turret uses the complete RGBA8 atlas")
+	var signatures: Dictionary={}
+	for row in 3:
+		for column in 7:
+			var cel:=atlas.get_region(Rect2i(Vector2i(column,row)*cell,cell))
+			var bounds:=cel.get_used_rect()
+			var signature:=cel.get_data().hex_encode().sha256_text()
+			check(bounds.has_area() and not signatures.has(signature),"Turret states use distinct painted cels")
+			signatures[signature]=true
+			if row==2 or column<6:
+				check(bounds.end.y==foot.y and cel.get_pixelv(foot-Vector2i(0,1)).a==1.,"Recoil, collapse and carcass share an opaque ground contact")
+			if row<2 and column<6:
+				check(cel.get_pixelv(foot+muzzle).a==1.,"Each live cel retains its authored muzzle")
+	cannon.clock=CampaignContent.TURRET_CYCLE-CampaignContent.TURRET_WARNING+.02
+	check(CampaignShoreTurretArt.frame(cannon,true)==Vector2i(1,0),"Preparation shows rising charge hatch before release")
+	cannon.hp=1
+	cannon.recoil=CampaignContent.TURRET_RECOIL_TIME
+	check(CampaignShoreTurretArt.frame(cannon,true)==Vector2i(4,1),"Damaged cannon still uses its own scarred muzzle flash cel")
+	cannon.active=true
+	cannon.changed=.1
+	check(CampaignShoreTurretArt.frame(cannon,true)==Vector2i(1,2),"Fatal impact switches to the authored burst sequence")
+	check(CampaignShoreTurretArt.frame(cannon,false)==Vector2i(6,2),"Reduced motion shows a static, inert wreck")
+	cannon.changed=2.
+	check(CampaignShoreTurretArt.frame(cannon,true)==Vector2i(6,2),"Loaded wreck uses the settled aftermath without replaying the burst")
+
 func run() -> void:
 	var art:=AionCampaignArt.new();var bank:=RunnerFrameBank.new()
 	# Retain original six-identity source validation as archive compatibility.
@@ -53,4 +88,5 @@ func run() -> void:
 		for frame in 6:
 			var pose:=art.pose(row,frame)
 			check(pose.texture.get_width()>40 and pose.texture.get_height()>40,"All 48 machine source drawings produce usable textures")
+	test_shore_turret()
 	print("RESULT: %d campaign art checks, %d failures" % [checks,failures]);quit(1 if failures else 0)

@@ -1,4 +1,11 @@
 extends SceneTree
+class BeamCanvas:
+ var extent := Rect2()
+ var crop := Rect2()
+ func draw_set_transform(_point: Vector2, _angle: float=0., _scale: Vector2=Vector2.ONE) -> void:pass
+ func draw_texture_rect_region(_cel: Texture2D, rectangle: Rect2, region: Rect2) -> void:
+  extent=rectangle;crop=region
+
 var checks:=0
 var failures:=0
 func check(ok: bool,message: String):
@@ -85,4 +92,32 @@ func run():
   check(pixels.get_format()==Image.FORMAT_RGBA8 and box.position.x>=2 and box.end.x<=31,'Supply has a distinct 32-bit cel and safe atlas border '+kind)
   check(Vector2(pose.offset)+Vector2(pose.size)*.5==Vector2.ZERO,'Restored collectible anchor stays at the pickup point '+kind)
  check(pickup_hashes.size()==3,'Three distinguishable utility supply silhouettes')
+ var field_shapes:={}
+ for echo in [false,true]:
+  for frame in 2:
+   var crest:=CampaignProjectileArt.wave_cel(frame,echo)
+   var pixels:=crest.get_image()
+   check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.x>=30,'Ground projectile uses a visible four-channel crest')
+   check(crest==CampaignProjectileArt.wave_cel(frame+2,echo),'Wave loops through the same two bounded texture entries')
+   field_shapes[hash(pixels.get_data())]=true
+ check(field_shapes.size()==4,'Warm and echo waves have two individually authored movement cels')
+ var beam:=CampaignProjectileArt.beam_cel()
+ var display:=BeamCanvas.new()
+ CampaignProjectileArt.draw_beam(display,{"age":0.,"v":Vector2(1900.,0.)},Vector2.ZERO)
+ check(display.extent.size==Vector2.ZERO,'Beam does not leave a trail before advancing from the muzzle')
+ CampaignProjectileArt.draw_beam(display,{"age":.02,"v":Vector2(-1900.,0.)},Vector2(294.,-51.))
+ check(absf(display.extent.end.x-1.)<.01 and display.extent.size.x<=38.,'A new beam is clipped to its travelled path and current collision point')
+ check(display.crop.end.x==beam.get_width() and CampaignProjectileArt.beam_cel()==beam,'Beam crop preserves the same cached authored nose')
+ var hot_exhaust:=CampaignProjectileArt.exhaust_cel(true)
+ var cool_exhaust:=CampaignProjectileArt.exhaust_cel(false)
+ check(hot_exhaust!=cool_exhaust and hot_exhaust.get_image().get_format()==Image.FORMAT_RGBA8 and cool_exhaust==CampaignProjectileArt.exhaust_cel(false),'Hot exhaust and cooling smoke have separate cached pixel cels')
+ var impact_shapes:={}
+ for frame in CampaignEffectsArt.ENERGY_FRAME_COUNT:
+  var impact:=CampaignEffectsArt.energy_cel(frame)
+  var pixels:=impact.get_image()
+  check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.x>=50 and pixels.get_size()==CampaignEffectsArt.ENERGY_CELL,'The active impact has a full 32-bit visible cel')
+  check(CampaignEffectsArt.energy_cel(frame)==impact,'An impact frame reuses its cached texture')
+  impact_shapes[hash(pixels.get_data())]=true
+ check(impact_shapes.size()==3,'Ignition, widening and dissipating use distinct pixel drawings')
+ check(CampaignProjectileArt.HOSTILE_INKS.has('turret_round') and CampaignProjectileArt.SHOTS.has('turret_round'),'Fixed cannons use a registered hostile brass projectile')
  print('RESULT: %d campaign effects art checks, %d failures'%[checks,failures]);quit(1 if failures else 0)

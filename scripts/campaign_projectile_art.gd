@@ -135,6 +135,17 @@ const SHOTS := {
 		"       0000120000120",
 		"           00    00",
 	],
+	"turret_round": [
+		"         00000000",
+		"       001222223300",
+		"     0001422333333200",
+		"  00044014223333222210",
+		"04444440142222222222110",
+		"  00044014111112221110",
+		"     0001111222211100",
+		"       001111111100",
+		"         00000000",
+	],
 	"honeycomb": [
 		"       00000",
 		"     003333200",
@@ -154,7 +165,7 @@ const SHOTS := {
 	"disc": ['     000000     ','   0011111100   ','  012222222210  ',' 01222000022210 ','0122201331022210','0122013333102210','0122013333102210','0122201331022210',' 01222000022210 ','  012222222210  ','   0011111100   ','     000000     '],
 }
 const RADIAL_SHOTS := ["nova", "spore", "hostile", "lob_seed", "honeycomb"]
-const HOSTILE_INKS := {"honeycomb":"eea748", "lob_seed":"acc064", "scout_bolt":"ebbc74"}
+const HOSTILE_INKS := {"honeycomb":"eea748", "lob_seed":"acc064", "scout_bolt":"ebbc74", "turret_round":"e99c52"}
 static var cache: Dictionary = {}
 
 func pose(kind: String, ink: String, phase: int = 0) -> Dictionary:
@@ -214,18 +225,111 @@ func draw_round(view, shot: Dictionary, point: Vector2) -> void:
 	view.draw_texture(art.texture, art.offset)
 	view.draw_set_transform(Vector2.ZERO)
 
+const FIELD_WAVES := [
+	[
+		"                          000",
+		"                       00023200",
+		"                     00233322210",
+		"                 0000223322222110",
+		"             000022223322011221110",
+		"        00000222223333210001121110",
+		"    00002222233333322100000012211100",
+		" 00022222333333221100000000222111100",
+		"00033333333221111100000122222111000",
+		" 000022222111111111122222221111000",
+		"     00000001111111111111000000",
+		"             00000000000000",
+	],
+	[
+		"                        000000",
+		"                      002333200",
+		"                    002333322210",
+		"               000022333222221110",
+		"          000002223333220012211110",
+		"      00002222233332212000001211110",
+		"   00022222333332221000000002211110",
+		" 00223333333322110000000000122211100",
+		"0003333322221100000000001222221100",
+		" 00022222211111111111222222111100",
+		"    000001111111111111111100000",
+		"          00000000000000000",
+	],
+]
+
+const FIELD_BEAM := [
+	"                                                    00           00000",
+	"                                     00         000022000    00002233100",
+	"               00            0000000022000000000222312200002222333322100",
+	"      0000000002200000000000022223222312222222222333222222223333333322110",
+	"    0022222222233222222222222333333333333333333333333333333333333332222210",
+	" 0002222333333333333333333333333333333333333333333333333333333333333322210",
+	"00222222222223333333333333333333333333333333333333333333333333333332222210",
+	" 000000000000022222222222222222222222222222222222222222222222233222222100",
+	"              00000000000000000000000011000000000001220000000022222100",
+	"                                     0000          00000      000000",
+]
+const WAVE_PALETTE := {"0":Color("463145"),"1":Color("9a4d56"),"2":Color("eb996b"),"3":Color("ffe3aa")}
+const ECHO_PALETTE := {"0":Color("2d354e"),"1":Color("506c92"),"2":Color("89d0d4"),"3":Color("e4fff8")}
+const BEAM_PALETTE := {"0":Color("3f354e"),"1":Color("8f765d"),"2":Color("f7cf80"),"3":Color("fff2c4")}
+static var wave_cels: Dictionary = {}
+static var beam_texture: Texture2D
+
+static func wave_cel(frame: int, echo: bool) -> Texture2D:
+	var key := Vector2i(posmod(frame, FIELD_WAVES.size()), int(echo))
+	if not wave_cels.has(key):
+		wave_cels[key] = texture(FIELD_WAVES[key.x], ECHO_PALETTE if echo else WAVE_PALETTE)
+	return wave_cels[key]
+
+static func draw_wave(view, shot: Dictionary, point: Vector2) -> void:
+	var motion: bool = view.host.motion_enabled and not view.host.options.reduced_motion
+	var frame := int(float(shot.age) * 14.) if motion else 0
+	var cel := wave_cel(frame, bool(shot.get("echo", false)))
+	var size := cel.get_size() * Vector2(1.1, 1.55)
+	view.draw_set_transform(point.round(), 0., Vector2(-1. if float(shot.v.x) < 0. else 1., 1.))
+	view.draw_texture_rect(cel, Rect2((-size * .5).round(), size.round()), false)
+	view.draw_set_transform(Vector2.ZERO)
+
+static func beam_cel() -> Texture2D:
+	if beam_texture == null:
+		beam_texture = texture(FIELD_BEAM, BEAM_PALETTE)
+	return beam_texture
+
+static func draw_beam(view, shot: Dictionary, point: Vector2) -> void:
+	# Expose the artwork from its nose, so a new shot cannot draw behind the muzzle.
+	var cel := beam_cel()
+	var velocity := Vector2(shot.v)
+	var size := cel.get_size()
+	var width := minf(floorf(velocity.length() * float(shot.age) * .5), size.x)
+	if width < 1.:return
+	view.draw_set_transform(point.round(), velocity.angle(), Vector2.ONE)
+	view.draw_texture_rect_region(cel, Rect2(Vector2(-width * 2. + 1., -floorf(size.y * .5)), Vector2(width * 2., size.y)), Rect2(Vector2(size.x - width, 0.), Vector2(width, size.y)))
+	view.draw_set_transform(Vector2.ZERO)
+
+const EXHAUST := [
+	["  00  ", " 02100", "0223200", "0233320", "0122210", " 00100", "  00"],
+	["    00  ", "  00200 ", " 0212200", "02222210", "01211100", " 01100  ", "  000"],
+]
+const EXHAUST_INK := {"0":Color("513f54"),"1":Color("6d5568"),"2":Color("9b7481"),"3":Color("f6bf79")}
+static var exhaust_cels: Dictionary = {}
+
+static func exhaust_cel(hot: bool) -> Texture2D:
+	var index := 0 if hot else 1
+	if not exhaust_cels.has(index):
+		exhaust_cels[index] = texture(EXHAUST[index], EXHAUST_INK)
+	return exhaust_cels[index]
+
 static func draw_flight(view, kind: String, age: float, point: Vector2, direction: Vector2, ink: String) -> void:
 	if kind == "rocket":
 		var side := direction.orthogonal()
+		var hot := exhaust_cel(true)
+		var cool := exhaust_cel(false)
 		for i in 5:
 			var amount := float(i) / 4.
 			var drift := sin(age * 12. - float(i) * .9) * amount * 7.
 			var back: Vector2 = (point - direction * (30. + float(i) * 10.) + side * drift).round()
-			var smoke := Color(Color("695264"), .54 - .40 * amount)
-			view.draw_rect(Rect2(back - Vector2(3., 2.), Vector2(7., 4.)), smoke)
-			view.draw_rect(Rect2(back - Vector2(2., 3.), Vector2(4., 6.)), smoke)
-			if i < 2:
-				view.draw_rect(Rect2(back - Vector2(1., 1.), Vector2(3., 2.)), Color("e39961"))
+			var cel := hot if i < 2 else cool
+			var size := (cel.get_size() * lerpf(1., 1.54, amount)).round()
+			view.draw_texture_rect(cel, Rect2((back - size * .5).round(), size), false, Color(1., 1., 1., .88 - .68 * amount))
 	elif kind in ["pistol", "heavy", "vehicle", "arc"]:
 		var tint := Color(Color(ink), .42 if kind == "pistol" else .55)
 		view.draw_line((point - direction * 30.).round(), (point - direction * 13.).round(), tint, 2.)

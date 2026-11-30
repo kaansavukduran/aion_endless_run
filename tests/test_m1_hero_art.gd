@@ -6,6 +6,29 @@ func check(ok: bool,message: String):
  checks+=1
  if not ok:failures+=1;printerr('FAIL: '+message)
 func _initialize():call_deferred('run')
+
+func face_pixel(pose: Dictionary) -> Vector2i:
+ return Vector2i(((Vector2(pose.face_local)-Vector2(pose.offset))/float(pose.source_scale)).round())
+
+func has_approved_head(standing: Dictionary, low: Dictionary) -> bool:
+ var original: Image=standing.texture.get_image()
+ var current: Image=low.texture.get_image()
+ var source_eye:=face_pixel(standing)
+ var target_eye:=face_pixel(low)
+ var compared:=0
+ # Sample the actual cheek, eye and gill interiors. The outer gill's
+ # translucent edge can legitimately blend with a tunnel tail behind it.
+ for sample: Rect2i in [Rect2i(-18,-17,44,41),Rect2i(-89,-38,32,34)]:
+  for y in range(sample.position.y,sample.end.y):
+   for x in range(sample.position.x,sample.end.x):
+    var offset:=Vector2i(x,y)
+    if not Rect2i(Vector2i.ZERO,original.get_size()).has_point(source_eye+offset):continue
+    var pixel:=original.get_pixelv(source_eye+offset)
+    if pixel.a<.95:continue
+    compared+=1
+    if not Rect2i(Vector2i.ZERO,current.get_size()).has_point(target_eye+offset) or current.get_pixelv(target_eye+offset)!=pixel:return false
+ return compared>2600
+
 func run():
  var bank=ART.new()
  for hero in ART.HEROES:
@@ -42,6 +65,13 @@ func run():
   var crouch: Dictionary=ART.metrics(hero,'crouch_fire',0)
   check(crouch.height<stand.height*.80,'Crouch lowers visible anatomy rather than merely changing a collider')
   check(crouch.face_local.y>stand.face_local.y+12.,'Crouched head is physically lower while the face scale stays registered')
+ var low_actions: Array=['crouch_walk','crouch_fire','crouch_walk_back','crouch_grenade_throw']+M1HeroActionArt.TUNNEL_ACTIONS
+ for action: String in low_actions:
+  for frame in 6:
+   var head_frame:=4 if frame==3 and action not in ['crouch_fire','crouch_walk_back','tunnel_idle'] else frame
+   var standing: Dictionary=bank.pose('aion','idle_fire',head_frame)
+   var low: Dictionary=bank.pose('aion',action,frame)
+   check(is_equal_approx(float(standing.source_scale),float(low.source_scale)) and has_approved_head(standing,low),'The visible Aion face and far gill keep the approved head at its original size: '+action+'/'+str(frame))
  check(not ART.has('wolf') and not ART.has('owl'),'Assist characters are not assigned playable body layers')
  for hero in ['aion','sheep']:
   for action in M1HeroActionArt.CONTACT_ACTIONS+M1HeroActionArt.REACTION_ACTIONS+M1HeroActionArt.TUNNEL_ACTIONS:

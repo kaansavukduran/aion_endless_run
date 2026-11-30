@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.62.0 · Aion’un alçak hareketleri ve Fener Kıyısı topu
+
+Aion çömelirken ve dar geçitten geçerken başının oranını korur. Sabit top hazırlanır, isabeti belli eder ve imha edilince zeminde enkaz bırakır. Mission 1’in zeminleri, iskeleleri, araçları ve ikmal görselleri sahne ölçeğinde elden geçirildi. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
 ## 0.61.0 · Siperler, bakım yolları ve Kök Motoru
 
 Kıyı ve İskele’de üst ikmal yoluna sıçra veya zemindeki siperlerden geç. Su Kanalı’nda akıntıyı kullan, Bahçe Terasları’nda rüzgârın açılmasını bekle, Kök Geçidi’nde bakım kapağını bul. Kök Motoru’nda dalga, kök çıkışı ve hücum farklı zemin işaretleriyle okunur. Mission 1’in piksel paftaları RGBA8 veya üzeri kaynak derinliğiyle denetlenir. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

@@ -4,7 +4,7 @@ The four original playable bodies share five locomotion actions with six cels ea
 
 | Hero key | Game identity | Base source | Crouch source |
 | --- | --- | --- | --- |
-| aion | Aion, original pink axolotl scientist | m1-redraw-aion.png | m1-redraw-aion-crouch.png |
+| aion | Aion, original pink axolotl scientist | m1-redraw-aion.png | m1-redraw-aion-low-canonical.png |
 | sheep | Kutsanmış, cream bipedal sheep/halo | m1-redraw-sheep.png | m1-redraw-sheep-crouch.png |
 | rabbit | Ayça, owner-requested feminine rabbit variant | m1-body-ayca.png | m1-rabbit-crouch.png rows0–1 |
 | eren | Eren, original russet rabbit/dark-teal jacket | m1-body-eren.png | m1-rabbit-crouch.png rows2–3 |
@@ -33,4 +33,6 @@ Ten new RGBA sheets contain 228 drawn cels. Of these, 204 are bound to runtime c
 
 The knife follows the measured wrist during the same rope contact event. The unarmed strike uses its drawn fist or hoof; its impact coincides with the existing close-damage event. Fresh body cels also appear in selection, the Mission 1 intro and victory presentation, and shared Classic locomotion. Classic-specific death effects and older story portraits still use their own banks.
 
-Run `python3 packaging/register_m1_redraw.py` to reproduce the two runtime JSON manifests. If the historical registration recipes are rerun, apply this one last. It validates solid hand sockets, rejects nonfinite registration values and checks authored tunnel clearance before replacing the manifests. Registration reads the untouched art sources and never rewrites PNG pixels. Tests are in `tests/test_m1_hero_art.gd`, `tests/test_campaign_backwalk.gd` and the normal-input `tests/browser_six_heroes.py` matrix. Artwork approval remains with the user.
+Run `python3 packaging/register_aion_low_poses.py` to reproduce Aion’s assembled low cels from the current registered standing head and the original low source drawings. The 48 cels cover crouch walk, fire, backstep and throw, plus all four tunnel actions. The shared head retains the standing sprite’s pixel scale and blink. Each low pose keeps its individual limb drawing, grounded sole and measured hand. The tunnel clearance check uses the full assembled silhouette.
+
+For historical registration, run `python3 packaging/register_m1_redraw.py` before the low-pose assembly. Source PNGs remain available for both scripts. The current regression samples real eye, cheek and gill colors from each loaded low cel, alongside the existing registration and timing assertions. Tests are in `tests/test_m1_hero_art.gd`, `tests/test_campaign_backwalk.gd` and the normal-input `tests/browser_six_heroes.py` matrix. Artwork approval remains with the user.

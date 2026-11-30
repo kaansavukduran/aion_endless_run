@@ -17,7 +17,7 @@ func run() -> void:
 	seed(7719)
 	var expected_random := randi()
 	seed(7719)
-	for kind in 6:
+	for kind in Terrain.PALETTES.size():
 		var image: Image = terrain.tile(kind, 0).get_image()
 		var cap: Color = terrain.palette(kind)[0]
 		var deep: Color = terrain.palette(kind)[6]
@@ -44,5 +44,18 @@ func run() -> void:
 	var before: Array[Dictionary] = terrain.strips(1280., 2046.)
 	var after: Array[Dictionary] = terrain.strips(1280., 2048.)
 	check(before[1].x - 2. == after[0].x, "Wrapping advances two pixels without a texture-position reset")
+	check(terrain.campaign_material("shore",4)!=terrain.campaign_material("quay",4),"Coast cobbles and quay timber use different materials even with the same scenery biome")
+	check(terrain.campaign_material("water",2)!=terrain.campaign_material("roots",2),"Canal stone and exposed roots use different materials even with the same scenery biome")
+	var grade: Array[Dictionary]=[
+		{"world_x":0.,"width":4.,"y":0.},
+		{"world_x":4.,"width":4.,"y":0.},
+		{"world_x":12.,"width":4.,"y":0.},
+		{"world_x":16.,"width":4.,"y":2.},
+	]
+	var batches:=terrain.campaign_draw_runs(grade)
+	check(batches.size()==3 and batches[0].width==8.,"Flat material draws coalesce without crossing a pit lip or a grade change")
+	var bank:=terrain.bank_tile(Terrain.GroundMaterial.CANAL)
+	var wall:=bank.get_image()
+	check(wall.get_pixel(50,0).a==0. and wall.get_pixel(50,15).a==1. and bank==terrain.bank_tile(Terrain.GroundMaterial.CANAL),"Distant bank fades in behind the playable edge using a cached texture")
 	print("RESULT: %d terrain checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

@@ -1,47 +1,61 @@
 class_name CampaignEnvironmentView
 extends RefCounted
-const PANORAMA=preload("res://assets/campaign-panorama.png")
+const BRANCH_PANORAMA := "res://assets/campaign-panorama.png"
+const BRANCH_ROWS := {"water":0,"terrace":1,"roots":2}
+const SHARED_BACKDROPS := {"fork_one":"quay","fork_two":"terrace","canopy":"causeway"}
+const BACKDROP_SHADE := {
+	"shore":Color("344946"),"quay":Color("3e413e"),"causeway":Color("384842"),
+	"water":Color("263d4b"),"terrace":Color("39454b"),"roots":Color("352c3f"),
+	"relay":Color("403748"),"arena":Color("302f41"),
+}
 
-static var _depth_texture: ImageTexture
+static var _backgrounds: Dictionary
 
 static func background(v) -> void:
 	var section: String=v.world.section
-	var row: int=["water","terrace","roots"].find("terrace" if section=="fork_two" else section)
+	var key: String=SHARED_BACKDROPS.get(section,section)
+	var branch:=BRANCH_ROWS.has(key)
+	var texture:=background_texture(key,v.world.biome())
 	var animated: bool=v.host.motion_enabled and not v.host.options.reduced_motion
-	var travel: float=v.camera_x if animated else 0.
-	if row<0:
-		v.landscape.panorama(v,v.world.biome(),travel,.12,1.,v.scene_h)
-	else:
-		var source_h: float=PANORAMA.get_height()/3.
-		var scale: float=maxf(v.scene_w/PANORAMA.get_width(),v.scene_h/source_h)*1.1
-		var width: float=PANORAMA.get_width()*scale
-		var offset: float=fposmod(travel*.12,width)
-		var first: int=floori(travel*.12/width)
-		for i in range(-1,ceili(v.scene_w/width)+2):
-			var mirror: bool=posmod(first+i,2)==1
-			var x: float=i*width-offset+(width if mirror else 0.)
-			v.draw_set_transform(Vector2(x,0.),0.,Vector2(-1 if mirror else 1,1))
-			v.draw_texture_rect_region(PANORAMA,Rect2(0,0,width,source_h*scale),Rect2(0,row*source_h+2.,PANORAMA.get_width(),source_h-4.))
-		v.draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
-	var shade := Color("293447")
-	match section:
-		"water":shade=Color("263d4b")
-		"roots":shade=Color("352c3f")
-		"terrace","fork_two":shade=Color("39454b")
-	# Keep the distant palette quieter where paths and actors cross it. The tint
-	# goes behind the terrain, telegraphs, props and character atlases.
-	shade.a=lerpf(.73,1.,clampf(v.camera_y/150.,0.,1.))
-	v.draw_texture_rect(depth_texture(),Rect2(0.,0.,v.scene_w,v.scene_h),false,shade)
+	var travel: float=v.camera_x*(.12 if branch else .13) if animated else 0.
+	var aspect:=float(texture.get_width())/texture.get_height()
+	var height: float=maxf(v.scene_h,v.scene_w/aspect)*1.1 if branch else v.scene_h
+	var width:=height*aspect
+	var offset:=fposmod(travel,width)
+	var first:=floori(travel/width)
+	var tint:=Color.WHITE if branch else Color.WHITE.lerp(Color("7580ae"),.12*.62)
+	for i in ceili((v.scene_w+offset)/width):
+		var mirror:=posmod(first+i,2)==1
+		var x:=i*width-offset+(width if mirror else 0.)
+		v.draw_set_transform(Vector2(x,0.),0.,Vector2(-1 if mirror else 1,1))
+		v.draw_texture_rect(texture,Rect2(0.,0.,width+1.,height),false,tint)
+	v.draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
 
-static func depth_texture() -> ImageTexture:
-	if _depth_texture==null:
-		var image := Image.create(1,192,false,Image.FORMAT_RGBA8)
-		for y in range(image.get_height()):
-			var t := float(y)/(image.get_height()-1)
-			var alpha := lerpf(.055,.40,smoothstep(.20,.82,t))
-			image.set_pixel(0,y,Color(1.,1.,1.,alpha))
-		_depth_texture=ImageTexture.create_from_image(image)
-	return _depth_texture
+static func background_texture(key: String,biome: int) -> Texture2D:
+	if _backgrounds.has(key):return _backgrounds[key]
+	var row: int=BRANCH_ROWS.get(key,-1)
+	var source: Image
+	var region: Rect2i
+	if row>=0:
+		source=RunnerSourcePixels.sheet(BRANCH_PANORAMA)
+		var strip:=source.get_height()/3
+		region=Rect2i(0,row*strip+2,source.get_width(),strip-4)
+	else:
+		source=RunnerSourcePixels.sheet(RunnerLandscapeView.SOURCE)
+		var panel: Array=RunnerLandscapeView.META.data.panels[biome]
+		region=Rect2i(panel[0],panel[1],panel[2],panel[3])
+	var image:=source.get_region(region)
+	var shade: Color=BACKDROP_SHADE.get(key,Color("293447"))
+	var mask:=Image.create(image.get_width(),image.get_height(),false,Image.FORMAT_RGBA8)
+	# Bake local depth into the panorama once. This avoids compositing another
+	# translucent full-viewport surface on every frame, especially on WebGL.
+	for y in image.get_height():
+		var height_ratio:=float(y)/(image.get_height()-1)
+		shade.a=lerpf(.043,.32,smoothstep(.20,.78,height_ratio))
+		mask.fill_rect(Rect2i(0,y,image.get_width(),1),shade)
+	image.blend_rect(mask,Rect2i(Vector2i.ZERO,image.get_size()),Vector2i.ZERO)
+	_backgrounds[key]=ImageTexture.create_from_image(image)
+	return _backgrounds[key]
 
 static func draw(v) -> void:
 	var w=v.world
@@ -57,11 +71,13 @@ static func draw(v) -> void:
 			CampaignForgePropArt.draw(v,"relay_cover",v.at(Vector2(cover.get_center().x,cover.end.y)))
 	for o in w.objects:
 		if absf(float(o.x)-w.player.x)>v.scene_w:continue
+		if o.kind=="turret":
+			CampaignShoreTurretArt.draw(v,o,animated)
+			continue
 		var row: int=CampaignContent.OBJECTS.find(str(o.kind))
 		var frame:=0
 		if bool(o.active):frame=clampi(int(float(o.get("changed",9.))/.18),1,3) if animated else 3
 		elif o.kind in ["current","updraft"]:frame=3
-		elif o.kind=="turret" and CampaignContent.turret_warning(o):frame=1
 		if w.completed and o.kind=="lamp":frame=3
 		if o.kind=="copper_grate":
 			var grate_frame:=3 if bool(o.active) else 2-int(o.hp)
@@ -70,8 +86,6 @@ static func draw(v) -> void:
 		elif o.kind=="gate":
 			CampaignLockArt.gate(v,v.at(Vector2(float(o.x),float(o.y))),w.section,
 				CampaignLockArt.opening_frame(float(o.get("changed",9.)),animated) if bool(o.active) else 0,.76)
-		elif o.kind=="turret":
-			v.draw_pose(v.catalogue.pose("environment",row,frame),Vector2(float(o.x),float(o.y)),int(o.get("facing",1)))
 		else:v.draw_pose(v.catalogue.pose("environment",row,frame),Vector2(float(o.x),float(o.y)))
 	CampaignStory.draw(v)
 	# 0.38.0: Distinct, readable environmental zone cues for water current, terrace updraft, and roots darkness.

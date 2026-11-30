@@ -3,10 +3,27 @@ extends RefCounted
 
 const DATA = preload("res://assets/FORGE-VEHICLES-PROVENANCE.json")
 const TURRETS = preload("res://assets/M1-VEHICLE-TURRETS.json")
+## Centres of the visible near lips in the original cels, in source pixels.
+const PILOT_LIPS := {
+	"shell": [Vector2(91,74),Vector2(95,74),Vector2(97,75),Vector2(97,75),Vector2(97,76),Vector2(97,76)],
+	"wind": [Vector2(86,71),Vector2(90,71),Vector2(89,71),Vector2(90,71),Vector2(90,72),Vector2(89,73)],
+	"drill": [Vector2(85,56),Vector2(88,57),Vector2(87,57),Vector2(90,57),Vector2(91,58),Vector2(88,57)],
+	"skimmer": [Vector2(72,91),Vector2(71,85),Vector2(73,81),Vector2(74,77),Vector2(73,86),Vector2(74,91)],
+}
+const SHAKEN_LIPS := {
+	"shell": [Vector2(91,70),Vector2(93,67),Vector2(94,58),Vector2(97,66),Vector2(94,68),Vector2(95,72)],
+	"wind": [Vector2(88,70),Vector2(89,69),Vector2(95,64),Vector2(91,71),Vector2(93,75),Vector2(95,76)],
+	"drill": [Vector2(85,58),Vector2(91,57),Vector2(92,56),Vector2(97,47),Vector2(94,60),Vector2(92,58)],
+}
+const BOARD_OVER_LIP := .64
+const SKIMMER_WRECK_PATH := "res://assets/m1-skimmer-wreck.png"
+const SKIMMER_WRECK_CELL := Vector2(144.,92.)
+const SKIMMER_WRECK_FOOT := Vector2(74.,90.)
 # 0.40.0: Process-wide shared cache avoids repeated pixel-by-pixel turret polygon cuts in WebAssembly.
 static var images: Dictionary = {}
 static var cache: Dictionary = {}
 static var split_cache: Dictionary = {}
+static var skimmer_wreck_frames: Dictionary = {}
 
 static func mounted_phase(kind: String, phase: int) -> int:
 	var count: int=DATA.data.types[kind].frames.size()
@@ -14,6 +31,44 @@ static func mounted_phase(kind: String, phase: int) -> int:
 	# baked horizontal flash/deployed barrel must not remain on the hull.
 	if phase==1:return 0
 	return phase if phase<count else 0
+
+static func pilot_lip(kind: String,phase: int,frame: int,target_height: float) -> Vector2:
+	phase=mounted_phase(kind,phase)
+	var metrics:=anchors(kind,phase,frame,target_height)
+	var cel: Dictionary=DATA.data.types[kind].frames[phase][metrics.frame]
+	var lip: Vector2=(SHAKEN_LIPS if phase==2 else PILOT_LIPS)[kind][metrics.frame]
+	return (lip-Vector2(float(cel.origin[0]),float(cel.origin[1])))*float(metrics.scale)
+
+static func pilot_body_y(standing: Dictionary) -> float:
+	# Make the base of the full-size portrait sit inside the rim, with legs
+	# and lower torso behind the hull. The eye/tail scale does not change.
+	return float(standing.height)*.32
+
+static func embark_body(outside: Vector2,lip: Vector2,height: float,seated_y: float,progress: float) -> Vector2:
+	var climb:=clampf(progress/BOARD_OVER_LIP,0.,1.)
+	var over:=lip-Vector2(0.,height*.12)
+	var body:=outside.lerp(over,smoothstep(0.,1.,climb))
+	body.y-=sin(climb*PI)*height*.45
+	return body.lerp(lip+Vector2(0.,seated_y),smoothstep(BOARD_OVER_LIP,1.,progress))
+
+static func pilot_slice(pose: Dictionary,foot_to_lip: float) -> Rect2:
+	var pixels:=Vector2(pose.texture.get_size())
+	var offset_y: float=roundf(float(pose.offset.y))
+	var height: float=(foot_to_lip-offset_y)*pixels.y/float(pose.size.y)
+	return Rect2(Vector2.ZERO,Vector2(pixels.x,clampf(height,0.,pixels.y)))
+
+static func skimmer_wreck_pose(frame: int,target_height: float) -> Dictionary:
+	frame=clampi(frame,0,5)
+	if not skimmer_wreck_frames.has(frame):
+		var atlas:=AtlasTexture.new()
+		atlas.atlas=load(SKIMMER_WRECK_PATH)
+		atlas.region=Rect2(Vector2(float(frame)*SKIMMER_WRECK_CELL.x,0.),SKIMMER_WRECK_CELL)
+		atlas.filter_clip=true
+		skimmer_wreck_frames[frame]=atlas
+	var factor: float=float(anchors("skimmer",0,0,target_height).scale)
+	return {"texture":skimmer_wreck_frames[frame],"offset":-SKIMMER_WRECK_FOOT*factor,
+		"size":SKIMMER_WRECK_CELL*factor,"vehicle_growth":1.,"source_key":"forge-vehicle-skimmer-wreck",
+		"source_phase":3,"source_frame":frame}
 
 static func aim_anchors(kind: String, phase: int=0, frame: int=0, target_height: float=0.) -> Dictionary:
 	phase=mounted_phase(kind,phase)

@@ -21,6 +21,11 @@ const TURRET_CYCLE := 3.
 const TURRET_WARNING := .8
 const TURRET_SAFE_RANGE := 140.
 const TURRET_RANGE := 500.
+const TURRET_HIT_TIME := .18
+const TURRET_RECOIL_TIME := .22
+const TURRET_HULL := Rect2(-38.,-77.,81.,41.)
+const TURRET_PIVOT := Rect2(-23.,-36.,46.,17.)
+const TURRET_WRECK_AGE := 2.
 const RELAY_DRONE := "relay:enemy:312"
 const RELAY_SCOUT := "relay:enemy:313"
 const RELAY_GRATE := "relay:basin:grate"
@@ -302,7 +307,7 @@ static func apply_surface(w,o: Dictionary) -> void:
 		if not w.platforms.has(surface):w.platforms.append(surface)
 	elif o.kind=="planks":w.platforms=w.platforms.filter(func(p):return not is_equal_approx(p.position.x,float(o.x)-80.))
 
-static func hit_object(w,p: Vector2,damage: int,from: Vector2=Vector2.INF) -> bool:
+static func hit_object(w,p: Vector2,damage: int,from: Vector2=Vector2.INF,check_turrets: bool=true) -> bool:
 	var swept:=from.is_finite()
 	var low:=(minf(p.x,from.x) if swept else p.x)-45.
 	var high:=(maxf(p.x,from.x) if swept else p.x)+45.
@@ -310,6 +315,13 @@ static func hit_object(w,p: Vector2,damage: int,from: Vector2=Vector2.INF) -> bo
 		var x:=float(o.x)
 		if x<low or x>high or bool(o.active):continue
 		if o.kind=="current" or o.kind=="updraft":continue
+		if o.kind=="turret":
+			if check_turrets:
+				var contact:=turret_contact(o,from if swept else p,p)
+				if contact.is_finite():
+					damage_turret(w,o,damage,contact)
+					return true
+			continue
 		var target:=Vector2(x,float(o.y)-35.)
 		var nearest:=Geometry2D.get_closest_point_to_segment(target,from,p) if swept else p
 		if nearest.distance_squared_to(target)>45.*45.:continue
@@ -319,7 +331,7 @@ static func hit_object(w,p: Vector2,damage: int,from: Vector2=Vector2.INF) -> bo
 			o.changed=0.
 			if str(o.secret)!="":
 				w.discovered[str(o.secret)]=true;w.award(str(o.secret),250);w.notice="arc_secret";w.notice_time=2.;w.pending_events.append("secret")
-			if o.kind in ["lamp","panel","relay","turret"] and not w.awarded.has(str(o.id)+":power"):
+			if o.kind in ["lamp","panel","relay"] and not w.awarded.has(str(o.id)+":power"):
 				w.buffs["power"]=maxf(6.,float(w.buffs.get("power",0.)));w.award(str(o.id)+":power",0)
 			if o.kind in ["surprise","planks","rock"]:w.pickups.append({"id":str(o.id)+":gift","x":o.x,"y":float(o.y)-35.,"kind":"points"})
 			if str(o.id)==RELAY_GRATE:release_relay_ammo(w)
@@ -329,8 +341,100 @@ static func hit_object(w,p: Vector2,damage: int,from: Vector2=Vector2.INF) -> bo
 		return true
 	return false
 
+static func turret_bounds(o: Dictionary) -> Rect2:
+	var hull:=TURRET_HULL
+	if int(o.get("facing",1))<0:hull.position.x=-hull.end.x
+	hull.position+=Vector2(float(o.x),float(o.y))
+	return hull
+
+static func projectile_rect_contact(from: Vector2,to: Vector2,rect: Rect2) -> Vector2:
+	var enter:=0.
+	var leave:=1.
+	var direction:=to-from
+	for axis in 2:
+		if is_zero_approx(direction[axis]):
+			if from[axis]<rect.position[axis] or from[axis]>rect.end[axis]:return Vector2.INF
+			continue
+		var a: float=(rect.position[axis]-from[axis])/direction[axis]
+		var b: float=(rect.end[axis]-from[axis])/direction[axis]
+		enter=maxf(enter,minf(a,b))
+		leave=minf(leave,maxf(a,b))
+		if enter>leave:return Vector2.INF
+	return from+direction*enter
+
+static func turret_contact(o: Dictionary,from: Vector2,to: Vector2,radius: float=0.) -> Vector2:
+	var hull:=turret_bounds(o)
+	var pivot:=Rect2(Vector2(float(o.x),float(o.y))+TURRET_PIVOT.position,TURRET_PIVOT.size)
+	var body:=projectile_rect_contact(from,to,hull.grow(radius))
+	var base:=projectile_rect_contact(from,to,pivot.grow(radius))
+	return body if from.distance_squared_to(body)<from.distance_squared_to(base) else base
+
+static func trace_turret(w,from: Vector2,to: Vector2,radius: float=0.) -> Dictionary:
+	var nearest:=Vector2.INF
+	var target: Dictionary={}
+	var left:=minf(from.x,to.x)-43.-radius
+	var right:=maxf(from.x,to.x)+43.+radius
+	for o in w.objects:
+		if o.kind!="turret" or bool(o.active) or float(o.x)<left or float(o.x)>right:continue
+		var contact:=turret_contact(o,from,to,radius)
+		if from.distance_squared_to(contact)<from.distance_squared_to(nearest):
+			nearest=contact
+			target=o
+	return {} if target.is_empty() else {"target":target,"point":nearest}
+
+static func turret_armour_point(o: Dictionary,point: Vector2) -> Vector2:
+	var hull:=turret_bounds(o)
+	var pivot:=Rect2(Vector2(float(o.x),float(o.y))+TURRET_PIVOT.position,TURRET_PIVOT.size)
+	var body:=point.clamp(hull.position,hull.end)
+	var base:=point.clamp(pivot.position,pivot.end)
+	return body if point.distance_squared_to(body)<=point.distance_squared_to(base) else base
+
+static func damage_turret(w,o: Dictionary,damage: int,contact: Vector2) -> void:
+	if bool(o.active) or damage<=0:return
+	o.impact=turret_armour_point(o,contact)
+	o.hp=maxi(0,int(o.hp)-damage)
+	if int(o.hp)>0:
+		o.hurt=TURRET_HIT_TIME
+		w.pending_events.append("turret_hit")
+		return
+	o.active=true
+	o.changed=0.
+	o.hurt=0.
+	o.recoil=0.
+	o.clock=0.
+	o.erase("warning_facing")
+	var id:=str(o.id)
+	w.activated[id]=true
+	if not w.awarded.has(id+":power"):
+		w.buffs["power"]=maxf(6.,float(w.buffs.get("power",0.)))
+		w.award(id+":power",0)
+	w.pending_events.append("turret_break")
+
+static func blast_turrets(w,point: Vector2,radius: float,damage: int) -> void:
+	for o in w.objects:
+		if o.kind!="turret" or bool(o.active) or absf(float(o.x)-point.x)>radius+43.:continue
+		var contact:=turret_armour_point(o,point)
+		if point.distance_squared_to(contact)>radius*radius:continue
+		if point!=contact and cover_contact(w,point,contact).is_finite():continue
+		damage_turret(w,o,damage,contact)
+
+static func restore_turrets(w) -> void:
+	for o in w.objects:
+		if o.kind!="turret":continue
+		o.erase("impact")
+		o.erase("hurt")
+		o.erase("recoil")
+		o.erase("warning_facing")
+		if bool(o.active) or w.activated.has(str(o.id)):
+			o.active=true
+			o.hp=0
+			o.clock=0.
+			o.changed=TURRET_WRECK_AGE
+		elif turret_warning(o):
+			o.clock=TURRET_CYCLE-TURRET_WARNING-.01
+
 static func turret_warning(o: Dictionary) -> bool:
-	return fposmod(float(o.get("clock",0.)),TURRET_CYCLE)>=TURRET_CYCLE-TURRET_WARNING
+	return not bool(o.active) and fposmod(float(o.get("clock",0.)),TURRET_CYCLE)>=TURRET_CYCLE-TURRET_WARNING
 
 static func turret_muzzle(o: Dictionary) -> Vector2:
 	# Barrel opening in the cannon's resting atlas cel, relative to its base.
@@ -352,18 +456,27 @@ static func step(w,dt: float) -> void:
 		if bool(o.active):o.changed=float(o.get("changed",9.))+dt
 		if active and o.kind=="cage":CampaignRoutes.step_cage(w,o)
 		if active and o.kind=="gate" and not bool(o.active) and w.player.y>float(o.y)-80. and w.player.x>float(o.x)-40. and w.player.x<float(o.x)+45.:w.player.x=float(o.x)-40.
-		if o.kind=="turret" and not bool(o.active):
+		if o.kind=="turret" and not bool(o.active) and (active or w.state=="continue_offer"):
+			o.hurt=maxf(0.,float(o.get("hurt",0.))-dt)
+			o.recoil=maxf(0.,float(o.get("recoil",0.))-dt)
 			var dx: float=w.player.x-float(o.x)
 			if absf(dx)<TURRET_SAFE_RANGE or absf(dx)>=TURRET_RANGE:
 				o.clock=0.
+				o.erase("warning_facing")
 			else:
-				o.facing=-1 if dx<0. else 1
+				var warned:=turret_warning(o)
+				o.facing=int(o.get("warning_facing",-1 if dx<0. else 1))
 				var clock:=fposmod(float(o.get("clock",0.)),TURRET_CYCLE)+dt
 				o.clock=fposmod(clock,TURRET_CYCLE)
+				if not warned and turret_warning(o):
+					o.warning_facing=o.facing
+					w.pending_events.append("turret_ready")
 				if clock>=TURRET_CYCLE:
 					var origin:=turret_muzzle(o)
-					w.bullets.append({"p":origin,"v":Vector2(float(o.facing)*200.,0.),"owner":"enemy","age":0.,"kind":"seed","damage":1,"pierce":0,"hit":[]})
-					w.pending_events.append("enemy_shot")
+					o.recoil=TURRET_RECOIL_TIME
+					o.erase("warning_facing")
+					w.bullets.append({"p":origin,"v":Vector2(float(o.get("facing",1))*200.,0.),"owner":"enemy","age":0.,"kind":"turret_round","damage":1,"pierce":0,"hit":[]})
+					w.pending_events.append("turret_fire")
 		if active and o.kind in ["current","updraft"] and absf(w.player.x-float(o.x))<110.:
 			if o.kind=="current":push_current(w,32.*dt)
 			elif o.kind=="updraft" and not w.grounded():w.velocity.y-=1000.*dt

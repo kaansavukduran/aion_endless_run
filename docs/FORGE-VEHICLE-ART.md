@@ -2,7 +2,9 @@
 
 `FORGE-VEHICLES-PROVENANCE.json` is derivative measurement metadata for existing art. It does not redraw, resample or replace `campaign-vehicles.png`, `arcade-machines.png` or their earlier registration files. The 84 registered drawings already existed and are **not new artwork**.
 
-The shell, wind and drill vehicles each have the existing six-frame neutral, cannon, hurt and collapse rows. The legacy skimmer has only six hover and six cannon drawings; absent wreck/hurt requests resolve to its existing hover row rather than inventing a new death sequence.
+The shell, wind and drill vehicles have six-frame neutral, cannon, hurt and collapse rows. The Quay skimmer uses its original intact art and a separate six-frame [break-up atlas](../assets/m1-skimmer-wreck.png) for the wreck. The lantern goes dark and the canopy and cannon settle as debris. [Atlas generator](../packaging/draw_m1_skimmer_wreck.py)
+
+Open seats have frame-specific lip anchors measured from the original vehicle cels. The approved pilot portrait uses its normal playing scale and is cropped at the actual near lip. Entering and exiting join the same seated anchor. The hull supports, colliders, cannon pivot and projectile origin use their existing registrations.
 
 The neutral anatomical support-to-top height is calibrated once per vehicle to twice the actual Aion gun-run body height: 2 × 73.2427184466 = 146.4854368932 world pixels. Every other phase uses that same source scale. Wings, muzzle flashes and collapsed debris never trigger per-frame size normalization.
 

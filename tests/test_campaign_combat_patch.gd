@@ -57,4 +57,19 @@ func run() -> void:
   if scale<0:scale=ratio
   check(is_equal_approx(ratio,scale),'Pirate has fixed scale through all cels')
   check(absf(pose.offset.y+pose.size.y-2.*ratio)<.01,'Pirate soles stay at actual ground')
+ var strike_atlas:=RunnerSourcePixels.sheet(CampaignMeleeArt.PATH)
+ var contact_inks: Dictionary={}
+ for hero in CampaignMeleeArt.HERO_ROWS:
+  var poses: Dictionary={}
+  var extent: Array[int]=[]
+  for frame in 6:
+   var cel:=strike_atlas.get_region(CampaignMeleeArt.source(hero,frame))
+   var bounds:=cel.get_used_rect()
+   extent.append(bounds.end.x)
+   poses[cel.get_data().hex_encode().sha256_text()]=true
+   check(cel.get_pixelv(Vector2i(CampaignMeleeArt.GRIP)).a>.9 and bounds.end.x<cel.get_width(),"The moving strike stays attached to its marked grip with an atlas gutter: "+hero)
+   if frame==CampaignMeleeArt.CONTACT_FRAME:contact_inks[cel.get_data().hex_encode().sha256_text()]=true
+  check(poses.size()==6 and extent[3]>extent[2] and extent[3]>extent[4],"The authored strike extends to contact and retracts in distinct cels: "+hero)
+ check(contact_inks.size()==6 and strike_atlas.get_format()==Image.FORMAT_RGBA8,"All six heroes show their own authored RGBA strike colouring")
+ check(CampaignMeleeArt.frame(.18,true)==2 and CampaignMeleeArt.frame(.14,true)==3 and CampaignMeleeArt.frame(.21,false)==3,"Visual reach peaks on the midpoint of the real strike, including reduced motion")
  print('RESULT: %d combat patch checks, %d failures'%[checks,failures]);quit(1 if failures else 0)
