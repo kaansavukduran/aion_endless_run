@@ -21,9 +21,14 @@ const BRANCH_WALKWAYS := {
 		Rect2(7940.,-125.,190.,18.),Rect2(8170.,-82.,155.,18.)],
 }
 const BRANCH_ZONES := {
-	"terrace":{"id":"terrace:garden-draft","kind":"updraft","x":7490.,"width":390.,"ceiling":-255.},
+	"terrace":{"id":"terrace:garden-draft","kind":"updraft","x":7490.,"width":430.,"ceiling":-326.},
 	"roots":{"id":"roots:hollow-shade","kind":"dark","x":7740.,"width":410.,"ground_only":true},
 }
+const BASIN_CURRENT := {"id":"water:basin-flow","kind":"current","x":5020.,"width":1330.,"speed":118.}
+const BASIN_SLUICE := {"id":"water:basin:sluice","kind":"sluice","x":6054.,"clock":0.,"phase":0.,"warn":false}
+const GARDEN_LIFT_DECK := Rect2(7825.,-279.,165.,18.)
+const GARDEN_LIFT_SUPPLY := {"id":"terrace:lift:beam","x":7970.,"y":-311.,"kind":"beam"}
+const BASIN_UPPER_AMMO := {"id":"water:basin:upper-ammo","x":6045.,"y":15.,"kind":"pistol_ammo"}
 const BRANCH_SUPPLIES := {
 	"water":{"id":"water:basin:points","x":6005.,"y":176.,"kind":"points"},
 	"terrace":{"id":"terrace:roof:grenade","x":8070.,"y":-231.,"kind":"grenade"},
@@ -212,7 +217,9 @@ static func restore_revision(w,revision: int) -> void:
 		for deck in ARENA_WALKWAYS:
 			if deck not in w.platforms:w.platforms.append(deck)
 		w.boss.y=w.floor_at(float(w.boss.x))
-	if revision>=REVISION:return
+	if revision>=REVISION:
+		install_branch_beats(w)
+		return
 	if w.section=="relay" and revision>=1 and revision<3:migrate_relay_support(w)
 	if revision>=1 and not (w.section=="relay" and revision<3):migrate_profile_support(w)
 	install_walkways(w)
@@ -236,11 +243,27 @@ static func install_walkways(w) -> void:
 			if RELAY_FRUIT.has(item.id):
 				var point: Vector2=RELAY_FRUIT[item.id]
 				item.x=point.x;item.y=point.y
-	var supply: Dictionary={"id":RELAY_AMMO,"x":4608.,"y":-177.,"kind":"pistol_ammo"} if w.section=="relay" else BRANCH_SUPPLIES[w.section]
-	CampaignRoutes.install_pickup(w,supply)
+	if w.section!="roots":
+		var supply: Dictionary={"id":RELAY_AMMO,"x":4608.,"y":-177.,"kind":"pistol_ammo"} if w.section=="relay" else BRANCH_SUPPLIES[w.section]
+		CampaignRoutes.install_pickup(w,supply)
+	install_branch_beats(w)
+
+static func install_branch_beats(w) -> void:
 	var zone: Dictionary=BRANCH_ZONES.get(w.section,{})
-	if not zone.is_empty() and not w.zones.any(func(existing):return existing.id==zone.id):
-		w.zones.append(zone.duplicate())
+	if not zone.is_empty():
+		var existing: int=w.zones.find_custom(func(candidate):return candidate.id==zone.id)
+		if existing<0:w.zones.append(zone.duplicate())
+		else:w.zones[existing].merge(zone,true)
+	match w.section:
+		"water":
+			if not w.zones.any(func(zone):return zone.id==BASIN_CURRENT.id):w.zones.append(BASIN_CURRENT.duplicate())
+			if not w.hazards.any(func(hazard):return hazard.id==BASIN_SLUICE.id):w.hazards.append(BASIN_SLUICE.duplicate())
+			CampaignRoutes.install_pickup(w,BASIN_UPPER_AMMO)
+		"terrace":
+			if GARDEN_LIFT_DECK not in w.platforms:w.platforms.append(GARDEN_LIFT_DECK)
+			CampaignRoutes.install_pickup(w,GARDEN_LIFT_SUPPLY)
+		"roots":
+			CampaignContent.install_root_cover(w,BRANCH_SUPPLIES.roots)
 
 static func saved_deck_support(w,x: float,y: float) -> bool:
 	for deck: Rect2 in w.platforms:

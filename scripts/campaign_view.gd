@@ -146,7 +146,7 @@ func _draw() -> void:
 	if world==null: return
 	# The camera can move the foreground floor to the bottom of the viewport.
 	# Frame the panorama once for the full height so that it never opens a seam.
-	if not CampaignEnvironmentView.background(self):landscape.panorama(self,world.biome(),camera_x,.05,1.,scene_h)
+	CampaignEnvironmentView.background(self)
 	var base_ground:=ground
 	ground-=camera_y
 	draw_world()
@@ -185,10 +185,11 @@ func draw_world() -> void:
 		if x<camera_x-80. or x>camera_x+scene_w+80.:continue
 		draw_flag(Vector2(x,world.floor_at(x)),.55)
 	CampaignRoutes.draw_landmarks(self)
+	CampaignRoutes.draw_approach_board(self)
 	draw_npcs(false)
 	CampaignRoutes.draw_cage_front(self)
 	CampaignWeapons.draw_spider_parade(self)
-	CampaignBossPressure.draw_supply(self)
+	M1FinaleForgeArt.draw_supply(self)
 	for crate in world.crates:
 		if float(crate.x)<camera_x-80. or float(crate.x)>camera_x+scene_w+80.:continue
 		if int(crate.hp)<=0: continue
@@ -363,26 +364,10 @@ func draw_world() -> void:
 	draw_npcs(true) # Keep the thank-you and bag visible in front of a contacted hull.
 	for b in world.bullets:
 		var p := at(b.p)
-		if b.kind=="honeycomb":
-			var outline:=PackedVector2Array([p+Vector2(-10,-5),p+Vector2(0,-11),p+Vector2(10,-5),p+Vector2(10,5),p+Vector2(0,11),p+Vector2(-10,5)])
-			draw_colored_polygon(outline,Color("603b2a"))
-			draw_colored_polygon(PackedVector2Array(Array(outline).map(func(v):return p+(v-p)*.76)),Color("e8a239"))
-			draw_rect(Rect2(p-Vector2(4,5),Vector2(7,5)),Color("ffdc7a"))
-			continue
-		if b.kind=="lob_seed":
-			draw_rect(Rect2(p-Vector2(5.,3.),Vector2(10.,6.)),Color("586644"))
-			draw_rect(Rect2(p-Vector2(3.,5.),Vector2(6.,10.)),Color("cde295"))
-			draw_rect(Rect2(p-Vector2(2.,3.),Vector2(4.,3.)),Color("fff0c2"))
-			continue
-		if b.kind=="scout_bolt":
-			var tail:=p-Vector2(b.v).normalized()*22.
-			draw_line(tail,p,Color("6c5039"),6.)
-			draw_line(tail,p,Color("f5c986"),3.)
-			draw_rect(Rect2(p-Vector2(3.,3.),Vector2(6.,6.)),Color("fff1bf"))
-			continue
 		var color := Color(str(b.get("colour","e1f5e7"))) if b.owner=="hero" else Color("eeb079")
-		if b.kind=="arc": color=Color("89dbec")
-		if b.kind=="wave":
+		if b.kind=="wave" and bool(b.get("boss_shot",false)):
+			M1FinaleForgeArt.draw_wave(self,b,p)
+		elif b.kind=="wave":
 			if bool(b.get("echo",false)):color=Color("ace6e5")
 			var crests: Array=[2,4,7,10,8,5,3,2]
 			for i in crests.size():
@@ -396,12 +381,7 @@ func draw_world() -> void:
 			draw_line(p,tail,Color("352d49"),8.);draw_line(p,tail,color,5.);draw_line(p,tail,Color("fff6d9"),2.)
 		elif b.kind=="frog_spit":MissionFrogSpitArt.projectile(self,b)
 		else:
-			CampaignProjectileArt.draw_flight(self,b,p)
-			var phase: int=posmod(int(float(b.age)*18.),2) if host.motion_enabled and not host.options.reduced_motion else 0
-			var shot: Dictionary=projectile_art.pose(str(b.kind),str(b.get("colour","e1f5e7")),phase)
-			draw_set_transform(p,Vector2(b.v).angle(),Vector2.ONE)
-			draw_texture(shot.texture,shot.offset)
-			draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
+			projectile_art.draw_round(self,b,p)
 	for bomb in world.bombs:
 		CampaignGrenadeArt.draw_bomb(self,bomb)
 	for blast in world.blasts:
@@ -412,7 +392,7 @@ func draw_world() -> void:
 			CampaignGrenadeArt.draw_blast(self,blast)
 			continue
 		if str(blast.get("kind",""))=="honeycomb":
-			draw_honey_splash(blast)
+			CampaignProjectileArt.draw_honey_splash(self,blast)
 			continue
 		var phase: float=float(blast.age)/.5
 		if str(blast.get("kind",""))=="rocket":
@@ -432,19 +412,6 @@ func draw_world() -> void:
 		var flag_x:=world.length()-140.
 		draw_flag(Vector2(flag_x,world.floor_at(flag_x)))
 
-func draw_honey_splash(blast: Dictionary) -> void:
-	var p:=at(blast.p)
-	var phase:=clampf(float(blast.age)/float(blast.life),0.,1.)
-	var spread: float=float(blast.radius)*smoothstep(0.,.35,phase)
-	var honey:=Color("e88b2c");honey.a=1.-phase
-	var bright:=Color("ffdc7a");bright.a=honey.a
-	draw_rect(Rect2(p.x-spread,p.y-5.,spread*2.,7.),honey)
-	draw_rect(Rect2(p.x-spread*.72,p.y-7.,spread*1.44,3.),bright)
-	for i in 7:
-		var x: float=float(i-3)*spread/3.5
-		var y: float=-sin(phase*PI)*float(19+i%3*11)
-		draw_rect(Rect2(p+Vector2(x,y),Vector2(5,4)),bright if i%2==0 else honey)
-
 func enemy_attacking(e: Dictionary) -> bool:
 	var recovering: bool=float(e.get("recover",0.))>0. and CampaignEnemies.active_time(e)<=0.
 	return float(e.windup)>0. or (not recovering and (float(e.get("flash",0.))>0. or CampaignEnemies.active_time(e)>0. or float(e.get("dash",0.))>0. or float(e.get("dive",0.))>0.))
@@ -457,24 +424,34 @@ func draw_crow_warning(e: Dictionary) -> void:
 	var blocked := roof.is_finite()
 	if blocked: target = roof
 	var mark := at(target)
-	var ink := Color("ffe9a7")
-	var shade := Color("403044")
-	# Sparse path marks remain visible when the bird is beyond the viewport.
-	for i in range(1, 6):
-		var dash := at(bird.lerp(target, float(i) / 6.))
-		if dash.x < -8. or dash.x > scene_w + 8.: continue
-		draw_rect(Rect2(dash - Vector2(4., 3.), Vector2(8., 6.)), shade)
-		draw_rect(Rect2(dash - Vector2(2., 1.), Vector2(4., 2.)), ink)
+	var ink := Color("ffe6a2") if not blocked else Color("bbefe1")
+	var shade := Color("322438")
+	var path_end := target-Vector2(0.,14.) if blocked else target
+	var length := bird.distance_to(path_end)
+	var forward := bird.direction_to(path_end)
+	var wide := forward.orthogonal()*4.
+	# Fixed spacing makes the direction legible even when the bird is offscreen.
+	for distance in range(14,floori(length)-12,30):
+		var dash := at(bird+forward*float(distance))
+		if dash.x < -10. or dash.x > scene_w + 10.: continue
+		var tip := dash+forward*6.
+		var arrow := PackedVector2Array([dash+wide,tip,dash-wide])
+		draw_polyline(arrow,shade,5.)
+		draw_polyline(arrow,ink,2.)
 	if mark.x < -42. or mark.x > scene_w + 42.: return
 	if blocked:
-		draw_rect(Rect2(mark - Vector2(13., 5.), Vector2(26., 7.)), shade)
-		draw_rect(Rect2(mark - Vector2(10., 4.), Vector2(20., 3.)), Color("c3e5bd"))
+		var guard := PackedVector2Array([mark+Vector2(-13.,-5.),mark+Vector2(0.,1.),mark+Vector2(13.,-5.)])
+		draw_polyline(guard,shade,7.)
+		draw_polyline(guard,ink,3.)
 		return
 	for side in [-1., 1.]:
-		var edge := mark + Vector2(side * CampaignEnemies.CROW_DIVE_RADIUS, 13.)
-		var corner := PackedVector2Array([edge - Vector2(0., 10.), edge, edge - Vector2(side * 13., 0.)])
+		var edge := mark + Vector2(side * CampaignEnemies.CROW_DIVE_RADIUS, 16.)
+		var corner := PackedVector2Array([edge+Vector2(-side*9.,-32.),edge+Vector2(0.,-24.),edge,edge+Vector2(-side*9.,8.)])
 		draw_polyline(corner, shade, 6.)
 		draw_polyline(corner, ink, 2.)
+	var target_tip := PackedVector2Array([mark+Vector2(-5.,-2.),mark+Vector2(0.,3.),mark+Vector2(5.,-2.)])
+	draw_polyline(target_tip,shade,5.)
+	draw_polyline(target_tip,ink,2.)
 
 func draw_combat_cues() -> void:
 	# Critical intent stays above smoke and impacts; FX never owns attack timing.
@@ -561,7 +538,11 @@ func draw_assists() -> void:
 	var animated: bool=host.motion_enabled and not host.options.reduced_motion
 	for a in world.assists:
 		if float(a.age)<18.:
-			draw_pose(CampaignAssistArt.pose(a,animated),Vector2(float(a.x),float(a.y)),int(a.facing))
+			var pose:=CampaignAssistArt.pose(a,animated)
+			if a.kind=="owl" and a.phase=="drop":
+				var grip:=CampaignAssistArt.owl_stone_origin(a,int(pose.source_frame))
+				draw_pose(support_art.pose('owl_stone'),grip)
+			draw_pose(pose,Vector2(float(a.x),float(a.y)),int(a.facing))
 		for rock in a.stones:draw_pose(support_art.pose('owl_stone'),Vector2(float(rock.x),float(rock.y)))
 
 

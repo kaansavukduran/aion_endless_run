@@ -27,6 +27,36 @@ class ExportContract(unittest.TestCase):
   self.assertEqual(info['index.html']['sha256'],hashlib.sha256((self.out/'index.html').read_bytes()).hexdigest())
  def test_engine_cannot_register_a_parallel_worker(self):
   web.prepare_web_export(self.root);s=(self.out/'index.html').read_text();self.assertIn('"serviceWorker":""',s);self.assertIn("addEventListener('aion-game-started',registerOffline,{once:true})",s)
+ @unittest.skipUnless(shutil.which('node'), 'Node is used for the isolated startup-language contract')
+ def test_startup_language_and_retry_follow_supported_locale(self):
+  boot=(ROOT/'packaging/web_boot.js').read_text().replace('__ASSETS__','{}')
+  script="""
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+async function check(locale, lang, label, retry) {
+  const controls = [];
+  const notice = {style:{},setAttribute(){},appendChild(button){controls.push(button);}};
+  const progress = {style:{},setAttribute(name,value){this[name]=value;}};
+  const title = {};
+  const elements = {'status-progress':progress,'status-notice':notice};
+  const document = {documentElement:{dataset:{}},getElementById(id){return elements[id];},
+    querySelector(){return title;},createElement(){return {style:{}};}};
+  const box = {window:{},document,navigator:{language:locale},console:{error(){}},
+    addEventListener(){},fetch:async()=>({ok:false})};
+  vm.runInNewContext(BOOT,box);
+  await box.window.AION_BOOT.failure(Error('fixture'));
+  assert.equal(document.documentElement.lang,lang);
+  assert.equal(title.textContent,label+'…');
+  assert.equal(progress['aria-label'],lang==='tr' ? 'Yükleme' : 'Loading');
+  assert.equal(controls[0].textContent,retry);
+}
+(async()=>{
+  await check('tr-TR','tr','Yükleniyor','Yeniden dene');
+  await check('en-US','en','Loading','Try again');
+  await check('cs-CZ','en','Loading','Try again');
+})().catch(error=>{console.error(error);process.exitCode=1;});
+  """.replace('BOOT',json.dumps(boot),1)
+  subprocess.run(['node','-e',script],check=True)
  @unittest.skipUnless(shutil.which('node'), 'Node is used only for the isolated browser-storage contract')
  def test_synchronous_recovery_copy_rejects_corruption_and_denied_storage(self):
   code=(ROOT/'packaging/web_storage.js').read_text()

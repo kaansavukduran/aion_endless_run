@@ -25,9 +25,13 @@ const RELAY_DRONE := "relay:enemy:312"
 const RELAY_SCOUT := "relay:enemy:313"
 const RELAY_GRATE := "relay:basin:grate"
 const RELAY_GRATE_AMMO := "relay:basin:ammo"
+const ROOT_COVER := "roots:hollow:cover"
+const ROOT_COVER_X := 7700.
 const RELAY_COVERS := [Rect2(4480.,60.,96.,36.),Rect2(4749.,-124.,96.,36.)]
 const QUAY_COVERS := [Rect2(8178.,-36.,96.,36.),Rect2(8580.,-36.,96.,36.)]
 const CAUSEWAY_COVERS := [Rect2(803.,34.,96.,36.),Rect2(2280.,-90.,96.,36.)]
+const WATER_COVERS := [Rect2(5930.,-4.,96.,36.)]
+const TERRACE_COVERS := [Rect2(7560.,-94.,96.,36.)]
 
 ## Handcrafted 8-encounter arcs per leaf route (0.31.0).
 ## Each beat pairs a clear cue -> player decision -> counterplay -> reward,
@@ -124,10 +128,24 @@ static func release_relay_ammo(w) -> void:
 	var x:=4644.
 	w.pickups.append({"id":RELAY_GRATE_AMMO,"kind":"pistol_ammo","x":x,"y":w.floor_at(x)-35.})
 
+static func install_root_cover(w,supply: Dictionary) -> void:
+	# Legacy visits could find the copy or take this ammo before a cover existed.
+	var opened: bool=w.activated.has(ROOT_COVER) or w.taken.has(supply.id) or w.discovered.has("story:roots_secret")
+	if opened:w.activated[ROOT_COVER]=true
+	if not w.objects.any(func(o):return o.id==ROOT_COVER):
+		w.objects.append({"id":ROOT_COVER,"kind":"copper_grate","x":ROOT_COVER_X,"y":w.floor_at(ROOT_COVER_X),
+			"hp":0 if opened else 2,"active":opened,"secret":""})
+	if opened:
+		CampaignRoutes.install_pickup(w,supply)
+	else:
+		w.pickups=w.pickups.filter(func(item):return item.id!=supply.id)
+
 static func field_covers(section: String) -> Array:
 	match section:
 		"quay":return QUAY_COVERS
 		"causeway":return CAUSEWAY_COVERS
+		"water":return WATER_COVERS
+		"terrace":return TERRACE_COVERS
 		"relay":return RELAY_COVERS
 	return []
 
@@ -304,7 +322,8 @@ static func hit_object(w,p: Vector2,damage: int,from: Vector2=Vector2.INF) -> bo
 			if o.kind in ["lamp","panel","relay","turret"] and not w.awarded.has(str(o.id)+":power"):
 				w.buffs["power"]=maxf(6.,float(w.buffs.get("power",0.)));w.award(str(o.id)+":power",0)
 			if o.kind in ["surprise","planks","rock"]:w.pickups.append({"id":str(o.id)+":gift","x":o.x,"y":float(o.y)-35.,"kind":"points"})
-			if o.kind=="copper_grate":release_relay_ammo(w)
+			if str(o.id)==RELAY_GRATE:release_relay_ammo(w)
+			if str(o.id)==ROOT_COVER:CampaignRoutes.install_pickup(w,CampaignGround.BRANCH_SUPPLIES.roots)
 			apply_surface(w,o)
 			if o.kind=="relay":w.notice="arc_maintenance";w.notice_time=3.
 		return true
@@ -371,7 +390,7 @@ static func step(w,dt: float) -> void:
 	var current_speed:=0.
 	for z in w.zones:
 		if not active or w.player.x<float(z.x) or w.player.x>float(z.x)+float(z.width):continue
-		if z.kind=="current":current_speed=maxf(current_speed,64. if str(z.id)=="water:flow" else 36.)
+		if z.kind=="current":current_speed=maxf(current_speed,float(z.get("speed",64. if str(z.id)=="water:flow" else 36.)))
 		if z.kind=="updraft" and w.player.y>float(z.get("ceiling",-INF)) and not w.grounded():
 			if str(z.id)!="terrace:garden-draft" or CampaignGround.garden_draft_active(w.time):w.velocity.y-=1100.*dt
 	if current_speed>0.:push_current(w,current_speed*dt)

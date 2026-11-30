@@ -59,6 +59,15 @@ func verify_field_story() -> void:
 		check(route.notice==key and CampaignStory.latest_note(route,"en")==CampaignStory.line("en",key),"Grounded route plate writes the correct map clue for "+section)
 
 func run() -> void:
+	var language_prefs := ConfigFile.new()
+	language_prefs.set_value("prefs", "language_mode_revision", 1)
+	language_prefs.set_value("prefs", "language_override", true)
+	language_prefs.set_value("prefs", "language", "tr")
+	check(GameText.overridden_language(language_prefs).is_empty(), "An old inferred preference leaves the loader and menu on the system language")
+	language_prefs.set_value("prefs", "language_mode_revision", 2)
+	check(GameText.overridden_language(language_prefs)=="tr", "An explicit Turkish preference applies before the menu loads")
+	language_prefs.set_value("prefs", "language", "cs")
+	check(GameText.overridden_language(language_prefs).is_empty() and GameText.language_for_locale("cs_CZ")=="en", "Unsupported stored and system languages cannot surface a third loader language")
 	var game=load("res://scripts/game.gd").new()
 	root.add_child(game)
 	await settle()

@@ -34,4 +34,55 @@ func run():
     if c.a>.9:colours[c.to_html()]=true
   check(colours.size()>=4,'Projectile has readable outline/core/material colours '+kind)
   check(shots.pose(kind,str(CampaignWeapons.SPECS[kind].colour),0).texture==p.texture,'Projectile art is cached, no per-frame pixel reconstruction')
+ var silhouettes:={}
+ for kind in CampaignProjectileArt.SHOTS:
+  var pose:=shots.pose(kind,'f1aa83')
+  var rendered: Image=pose.texture.get_image()
+  var box:=rendered.get_used_rect()
+  check(rendered.get_format()==Image.FORMAT_RGBA8,'Active projectile texture is 32-bit RGBA '+kind)
+  var mask:=PackedByteArray()
+  for row in rendered.get_height():
+   for column in rendered.get_width():
+    mask.append(1 if rendered.get_pixel(column,row).a>.5 else 0)
+  var signature:=[rendered.get_size(),mask]
+  check(not silhouettes.has(signature),'Distinct silhouette at flight scale '+kind)
+  silhouettes[signature]=true
+  if kind in CampaignProjectileArt.RADIAL_SHOTS:
+   check(absf(float(pose.offset.x)+float(box.get_center().x))<=1. and absf(float(pose.offset.y)+float(box.get_center().y))<=1.,'Radial body remains centred on the physics point '+kind)
+  else:
+   var nose: float=pose.offset.x+box.end.x
+   check(nose>=0. and nose<=2.,'The visible nose stays at the collision point '+kind)
+ var blast_hashes:={}
+ for phase in CampaignProjectileArt.BLAST_PIXELS.size():
+  var cel:=CampaignProjectileArt.rocket_blast_pose(phase)
+  var pixels:=cel.get_image()
+  blast_hashes[hash(pixels.get_data())]=true
+  check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.x>=19,'Full 32-bit hand-pixeled blast cel '+str(phase))
+  check(cel==CampaignProjectileArt.rocket_blast_pose(phase),'Blast cel is allocated only once '+str(phase))
+ check(blast_hashes.size()==4,'The impact uses four distinct pixel drawings')
+ for frame in 2:
+  var cel:=CampaignProjectileArt.honey_pose(frame)
+  var pixels:=cel.get_image()
+  check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.y>=7,'Grounded honey effect uses its own 32-bit puddle and drop cels')
+  check(cel==CampaignProjectileArt.honey_pose(frame),'Syrup effect keeps its cached cel')
+ var debris_hashes:={}
+ for material in CampaignEffectsArt.DEBRIS_PIXELS:
+  for variant in [0,1]:
+   var cel:=CampaignEffectsArt.debris_pose(material,variant)
+   var pixels:=cel.get_image()
+   debris_hashes[hash(pixels.get_data())]=true
+   check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.x>=5,'Distinct 32-bit material debris '+material)
+   check(cel==CampaignEffectsArt.debris_pose(material,variant),'Material debris stays in its bounded texture cache '+material)
+ check(debris_hashes.size()==6,'Two independently drawn fragments per material')
+ var bank_items:=ForgeItemBank.new()
+ var pickup_hashes:={}
+ for kind in bank_items.SUPPLY_CELLS:
+  var pose:=bank_items.pose(kind)
+  var cel: AtlasTexture=pose.texture
+  var pixels:=cel.atlas.get_image().get_region(Rect2i(cel.region))
+  var box:=pixels.get_used_rect()
+  pickup_hashes[hash(pixels.get_data())]=true
+  check(pixels.get_format()==Image.FORMAT_RGBA8 and box.position.x>=2 and box.end.x<=31,'Supply has a distinct 32-bit cel and safe atlas border '+kind)
+  check(Vector2(pose.offset)+Vector2(pose.size)*.5==Vector2.ZERO,'Restored collectible anchor stays at the pickup point '+kind)
+ check(pickup_hashes.size()==3,'Three distinguishable utility supply silhouettes')
  print('RESULT: %d campaign effects art checks, %d failures'%[checks,failures]);quit(1 if failures else 0)

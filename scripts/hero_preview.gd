@@ -112,7 +112,7 @@ func _process(dt: float) -> void:
 	if not is_visible_in_tree() or not animate or paused:return
 	if portrait_art and select_state not in ["select","launch"]:return
 	clock+=minf(dt,.10 if portrait_art else .05)
-	queue_redraw()
+	if not portrait_art or rendered_frame!=current_frame():queue_redraw()
 	if select_state=="launch" and not launch_complete:
 		var clip:=playback_spec()
 		if clock>=float(clip.frames)/float(clip.fps):

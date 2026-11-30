@@ -9,12 +9,11 @@
   if (!('serviceWorker' in navigator)) return;
   function uiLanguage() {
     const code = (document.getElementById('canvas')?.getAttribute('lang') || navigator.language || 'en').toLowerCase().split(/[-_]/)[0];
-    return ['tr','en','cs'].includes(code) ? code : 'en';
+    return code === 'tr' ? 'tr' : 'en';
   }
   const words = {
     tr: ['Yeni sürüm hazır · Güncelle', 'Kaydediliyor…', 'Güncelleme bekliyor · Tekrar dene'],
-    en: ['New version ready · Update', 'Saving…', 'Update pending · Try again'],
-    cs: ['Nová verze je připravena · Aktualizovat', 'Ukládání…', 'Aktualizace čeká · Zkusit znovu']
+    en: ['New version ready · Update', 'Saving…', 'Update pending · Try again']
   };
   let offer;
   let button;
@@ -52,8 +51,10 @@
     }
     button.hidden = !offer && !saving;
     button.disabled = saving;
-    button.textContent = saving ? words[uiLanguage()][1] :
-      retry ? words[uiLanguage()][2] : offer ? words[uiLanguage()][0] + ' v' + offer.version : '';
+    const lang = uiLanguage();
+    const copy = words[lang];
+    button.lang = lang;
+    button.textContent = saving ? copy[1] : retry ? copy[2] : offer ? copy[0] + ' v' + offer.version : '';
   }
 
   async function applyUpdate() {

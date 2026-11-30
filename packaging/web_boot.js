@@ -4,12 +4,13 @@
   const ASSETS = __ASSETS__;
   const CACHE = 'aion-offline-' + BUILD;
   const PACK_PATH = '/aion.pck';
-  const lang = (navigator.language || 'en').toLowerCase().split(/[-_]/)[0];
+  const locale = (navigator.language || 'en').toLowerCase().split(/[-_]/)[0];
+  const lang = locale === 'tr' ? 'tr' : 'en';
+  document.documentElement.lang = lang;
   const words = {
     tr: ['Oyun indiriliyor…','Oyun hazırlanıyor…','Oyun dosyası tam yüklenemedi. Bağlantını kontrol edip yeniden deneyebilirsin.','Yeniden dene','Güncel sürümü aç'],
-    en: ['Downloading the game…','Preparing the game…','The game file could not be loaded completely. Check your connection and try again.','Try again','Open current version'],
-    cs: ['Stahování hry…','Příprava hry…','Herní soubor se nepodařilo načíst celý. Zkontrolujte připojení a zkuste to znovu.','Zkusit znovu','Otevřít aktuální verzi']
-  }[['tr','en','cs'].includes(lang) ? lang : 'en'];
+    en: ['Downloading the game…','Preparing the game…','The game file could not be loaded completely. Check your connection and try again.','Try again','Open current version']
+  }[lang];
   const state = {phase:'waiting',attempts:0,error:''};
   function paintSegments(value) {
     const bar=document.querySelector('.fragaria-segments');
@@ -30,7 +31,9 @@
   }
   function notice(text) {
     const node = document.getElementById('status-notice');
-    const title=document.querySelector('.fragaria-loading-label');if(title)title.textContent=({tr:'Yükleniyor…',en:'Loading…',cs:'Načítání…'})[lang]||'Loading…';
+    const title = document.querySelector('.fragaria-loading-label');
+    if (title) title.textContent = lang === 'tr' ? 'Yükleniyor…' : 'Loading…';
+    document.getElementById('status-progress')?.setAttribute('aria-label', lang === 'tr' ? 'Yükleme' : 'Loading');
     if (node) {node.textContent = text; node.style.display = 'block'; node.setAttribute('role','status');}
   }
   async function forgetBadPack(url) {

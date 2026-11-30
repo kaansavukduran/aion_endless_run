@@ -372,6 +372,7 @@ func load_section(id: String) -> void:
 	CampaignRoutes.clear_open_route_locks(self)
 	CampaignGround.align_world(self)
 	CampaignGround.install_walkways(self)
+	CampaignRoutes.install_shelters(self)
 	CampaignWardens.install(self)
 	CampaignContent.install_relay_grate(self)
 	CampaignWeapons.populate_sidearm(self)

@@ -9,7 +9,7 @@ const RUNNER_DATA = preload("res://assets/FULL-RUNNER-PROVENANCE.json")
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.60.0"
+const GAME_VERSION = "0.61.0"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -252,11 +252,9 @@ func load_settings() -> void:
 	gamepad.load_from(cfg)
 	if loaded != OK:
 		return
-	language_override = int(cfg.get_value("prefs","language_mode_revision",0))>=2 and bool(cfg.get_value("prefs", "language_override",false))
-	if language_override:
-		var saved_language := str(cfg.get_value("prefs", "language", ""))
-		if saved_language in Words.LANGUAGES: language = saved_language
-		else: language_override = false
+	var saved_language := Words.overridden_language(cfg)
+	language_override = not saved_language.is_empty()
+	if language_override: language = saved_language
 	touch_tutorial_done = bool(cfg.get_value("prefs","touch_tutorial_done",false))
 	character = str(cfg.get_value("prefs", "character", "aion"))
 	if character not in FRIENDS:
