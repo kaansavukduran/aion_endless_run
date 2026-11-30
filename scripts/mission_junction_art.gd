@@ -4,6 +4,7 @@ extends RefCounted
 ## The original pixel atlas uses one source pixel per world unit. Sills crop
 ## to a collider rather than stretching. The lift uses the live riding deck.
 const PATH := "res://assets/m1-junction-materials.png"
+const PIER_PATH := "res://assets/m1-pier-house.png"
 const LIFT_ROOF := Rect2(0,0,148,40)
 const LIFT_DECK := Rect2(0,42,130,16)
 const GUIDE := Rect2(0,60,12,42)
@@ -15,11 +16,24 @@ const SILL_WIDTH := 36
 const SILL_Y := 106
 const CABLE_DARK := Color("273239")
 const CABLE_LIGHT := Color("89988b")
+const PIER_WALL := Rect2(0,0,400,230)
+const CANAL_POST := Rect2(407,0,38,88)
 static var atlas: Texture2D
+static var pier: Texture2D
 
 static func piece(v,source: Rect2,p: Vector2) -> void:
 	if atlas==null: atlas=load(PATH) as Texture2D
 	v.draw_texture_rect_region(atlas,Rect2(p.round(),source.size),source)
+
+static func pier_piece(v,source: Rect2,p: Vector2) -> void:
+	if pier==null:pier=load(PIER_PATH) as Texture2D
+	v.draw_texture_rect_region(pier,Rect2(p.round(),source.size),source)
+
+static func draw_pier_wall(v,p: Vector2) -> void:
+	pier_piece(v,PIER_WALL,p)
+
+static func draw_canal_post(v,foot: Vector2) -> void:
+	pier_piece(v,CANAL_POST,foot-Vector2(floorf(CANAL_POST.size.x*.5),CANAL_POST.size.y))
 
 static func upright(v,p: Vector2,height: int) -> void:
 	for dy in range(0,height,int(GUIDE.size.y)):

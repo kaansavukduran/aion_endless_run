@@ -375,6 +375,7 @@ func load_section(id: String) -> void:
 	CampaignRoutes.install_shelters(self)
 	CampaignWardens.install(self)
 	CampaignContent.install_relay_grate(self)
+	CampaignContent.restore_turrets(self)
 	CampaignWeapons.populate_sidearm(self)
 	state = "playing"
 	CampaignRecovery.enter(self)
@@ -642,7 +643,8 @@ func explode(bomb: Dictionary) -> void:
 	if bool(boss.active) and p.distance_to(CampaignBossPressure.body_point(self))<200.: damage_boss(8)
 	for crate in crates:
 		if p.distance_to(Vector2(float(crate.x),float(crate.y)-20.))<150.: open_crate(crate)
-	CampaignContent.hit_object(self,p,3)
+	CampaignContent.hit_object(self,p,3,Vector2.INF,false)
+	CampaignContent.blast_turrets(self,p,135.,3)
 	pending_events.append("blast")
 
 func open_crate(crate: Dictionary) -> void:
@@ -771,6 +773,7 @@ func step_boss(dt: float) -> void:
 	CampaignBossPressure.step(self,dt)
 
 func step_bullets(dt: float) -> void:
+	if bullets.is_empty():return
 	var continuing:=state=="continue_offer"
 	for b in bullets:
 		if float(b.age)>=float(b.get("life",3.)):continue
@@ -788,6 +791,11 @@ func step_bullets(dt: float) -> void:
 		if b.has("gravity"):b.v=Vector2(b.v)+Vector2(0,float(b.gravity)*dt)
 		b.age = float(b.age)+dt; b.p = Vector2(b.p)+Vector2(b.v)*dt
 		var rocket: bool=b.kind=="rocket" and b.owner=="hero"
+		var turret: Dictionary={}
+		if b.owner=="hero":
+			turret=CampaignContent.trace_turret(self,previous,b.p,float(b.get("hit_radius",0.)))
+			# Resolve cover or another target only along the part of the ray the shell actually travels.
+			if not turret.is_empty():b.p=turret.point
 		var cover:=CampaignContent.cover_contact(self,previous,b.p)
 		if cover.is_finite():
 			if rocket:CampaignWeapons.rocket_impact(self,b,cover)
@@ -853,7 +861,12 @@ func step_bullets(dt: float) -> void:
 				b.age=99.
 				break
 		if float(b.age)>=float(b.get("life",3.)):continue
-		if CampaignContent.hit_object(self,b.p,int(b.damage),previous) or CampaignRescue.hit_rope(self,previous,b.p):
+		if not turret.is_empty():
+			if rocket:CampaignWeapons.rocket_impact(self,b,turret.point)
+			else:CampaignContent.damage_turret(self,turret.target,int(b.damage),turret.point)
+			b.age=99.
+			continue
+		if CampaignContent.hit_object(self,b.p,int(b.damage),previous,false) or CampaignRescue.hit_rope(self,previous,b.p):
 			if rocket:CampaignWeapons.rocket_impact(self,b,b.p)
 			b.age=99.
 		if float(b.p.y)>=floor_at(float(b.p.x)) and float(b.v.y)>0.:b.age=99. # Downward shots collide with solid ground.
@@ -1120,5 +1133,6 @@ func restore(data: Dictionary) -> bool:
 		CampaignContent.install_relay_grate(self)
 		CampaignWeapons.populate_sidearm(self)
 		if hp>0:shield_charge=minf(float(data.get("shield_charge",0.)),CampaignLives.SHIELD_CHARGE_SECONDS)
+	CampaignContent.restore_turrets(self)
 	if completed: state = "complete"; checkpoint_ready = false; boss.active = false
 	return true

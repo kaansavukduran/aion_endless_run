@@ -185,8 +185,10 @@ func test_turret() -> void:
 	w.player=Vector2(x+235.,w.floor_at(x+235.))
 	clock(w,2.5)
 	check(CampaignContent.turret_warning(cannon) and w.bullets.is_empty(),"The rearmed cannon shows its windup before shooting")
+	check(w.pending_events.count("turret_ready")==1,"The charge plays one cue before any cannon shot")
 	clock(w,.52)
 	check(w.bullets.size()==1 and Vector2(w.bullets[0].p).distance_to(CampaignContent.turret_muzzle(cannon))<12. and w.hp==1,"The round leaves the visible muzzle with travel time")
+	check(not w.bullets.is_empty() and w.bullets[0].kind=="turret_round" and float(cannon.get("recoil",0.))>0. and w.pending_events.count("turret_fire")==1,"The shell, recoil and report begin on the same shot event")
 	clock(w,1.)
 	check(w.hp==1 and not w.shield_ready() and w.pending_events.count("shield_hit")==1,"The visible cannon round spends the charged shield")
 	clock(w,3.1)
@@ -194,6 +196,59 @@ func test_turret() -> void:
 	w.state="playing";w.hp=1;w.invulnerable=0.;w.bullets.clear();cannon.clock=2.99
 	w.player=Vector2(x-235.,w.floor_at(x-235.));w.step(.02)
 	check(int(cannon.facing)==-1 and w.bullets.size()==1 and float(w.bullets[0].v.x)<0. and float(w.bullets[0].p.x)<x-38.,"Left-facing cannon fires from its mirrored muzzle")
+
+func cannon_world(section: String="shore") -> AionCampaignWorld:
+	var w:=AionCampaignWorld.new()
+	w.begin("aion")
+	w.load_section(section)
+	var cannon: Dictionary=w.objects.filter(func(o):return o.kind=="turret").back()
+	w.objects.assign([cannon])
+	w.enemies.clear()
+	w.crates.clear()
+	w.pending_events.clear()
+	return w
+
+func cannon_shot(w: AionCampaignWorld,from: Vector2,to: Vector2,kind: String="pistol",damage: int=1) -> void:
+	w.bullets.assign([{"owner":"hero","kind":kind,"p":from,"start":from,"v":(to-from)*10.,"age":0.,"damage":damage,"colour":"ffd995","pierce":0,"hit":[],"hit_radius":12. if kind=="vehicle" else 0.}])
+	w.step_bullets(.1)
+
+func test_turret_destruction() -> void:
+	var w:=cannon_world()
+	var cannon: Dictionary=w.objects[0]
+	var base:=Vector2(float(cannon.x),float(cannon.y))
+	var approach:=base+Vector2(-210.,-50.)
+	var beyond:=base+Vector2(170.,-50.)
+	check(not CampaignContent.turret_contact(cannon,base+Vector2(-120.,-5.),base+Vector2(120.,-5.)).is_finite(),"The decorative stone footing cannot consume a direct shot")
+	cannon_shot(w,approach,beyond)
+	check(cannon.hp==1 and cannon.hurt>0. and w.pending_events.count("turret_hit")==1,"The first swept pistol hit damages and signals once")
+	check(Vector2(cannon.impact).is_equal_approx(base+Vector2(-38.,-50.)),"The visible impact is attached to the contacted armour face")
+	cannon.facing=-1
+	cannon_shot(w,beyond,approach,"vehicle")
+	check(cannon.active and cannon.hp==0 and w.pending_events.count("turret_break")==1 and cannon.changed==0.,"A vehicle shot from the other side destroys the same exposed machinery once")
+	check(not CampaignContent.turret_warning(cannon) and w.activated.has(str(cannon.id)),"A wreck clears its attack and restores by authored identity")
+	w.player=Vector2(base.x+240.,w.floor_at(base.x+240.))
+	clock(w,3.6)
+	check(w.bullets.is_empty() and w.pending_events.count("turret_break")==1,"A destroyed cannon never fires or repeats its break event")
+	var restored:=AionCampaignWorld.new()
+	check(restored.restore(w.snapshot()),"A real encounter save accepts the destroyed cannon")
+	var wreck: Dictionary=restored.objects.filter(func(o):return o.id==cannon.id)[0]
+	check(wreck.active and wreck.changed==CampaignContent.TURRET_WRECK_AGE and restored.pending_events.is_empty(),"Continue shows settled scrap without replaying the explosion")
+	for kind in ["rocket","grenade"]:
+		w=cannon_world()
+		cannon=w.objects[0]
+		base=Vector2(float(cannon.x),float(cannon.y))
+		if kind=="rocket":cannon_shot(w,base+Vector2(-200.,-58.),base+Vector2(160.,-58.),kind,4)
+		else:w.explode({"p":base+Vector2(-96.,-1.),"color":"ff8199"})
+		check(cannon.active and w.pending_events.count("turret_break")==1,kind+" damages the cannon once within the detonation")
+	w=cannon_world("quay")
+	cannon=w.objects[0]
+	cannon.x=8305.;cannon.y=12.
+	w.explode({"p":Vector2(8177.,-27.),"color":"ff8199"})
+	check(cannon.hp==2,"The existing stone shields the cannon from a blast on the other side")
+	cannon_shot(w,Vector2(8100.,-27.),Vector2(8500.,-27.))
+	check(cannon.hp==2 and not w.pending_events.has("turret_hit"),"Stone in front of the cannon cuts the shot without a fake impact")
+	cannon_shot(w,Vector2(8500.,-27.),Vector2(8100.,-27.))
+	check(cannon.hp==1,"A distant stone does not shield metal struck before it")
 
 func test_vehicles() -> void:
 	for type in CampaignVehicles.TYPES:
@@ -243,6 +298,7 @@ func run() -> void:
 	test_crow_reentry()
 	test_arena_port_rhythm()
 	test_turret()
+	test_turret_destruction()
 	test_vehicles()
 	test_clearance_and_support()
 	print("RESULT: %d arcade life and vehicle checks, %d failures"%[checks,failures])

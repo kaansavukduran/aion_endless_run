@@ -125,6 +125,11 @@ class PoseRegistry:
             order = override.get('order', list(range(clip['frames'])))
             return {('mission-hero-' + atlas, row, frame) for frame in order}
         if action in ('walk_back', 'crouch_walk_back', 'grenade_throw', 'crouch_grenade_throw'):
+            low_atlas = self.extra.get('low_action_atlases', {}).get(hero)
+            if low_atlas and action in ('crouch_walk_back', 'crouch_grenade_throw'):
+                row = ('crouch_walk_back', 'crouch_grenade_throw').index(action)
+                return {('m1-action-' + low_atlas, row, frame)
+                        for frame in range(len(self.extra['atlases'][low_atlas]['frames'][row]))}
             redraw = hero + '_redraw'
             if redraw in self.extra['atlases']:
                 row = self.extra['redraw_rows'][action]

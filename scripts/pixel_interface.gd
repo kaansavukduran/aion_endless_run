@@ -194,7 +194,8 @@ func main(column: VBoxContainer) -> Button:
 	var title: Label=h.label("AION",36,"f8d9b1")
 	title.name="ArcadeTitle"
 	title.add_theme_font_size_override("font_size",h.ui_size(34))
-	title.add_theme_font_override("font",h.FONT)
+	title.add_theme_font_override("font",h.title_font)
+	title.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(title)
 	var mission: Label=h.label(AionCampaignText.word(h.language,"title"),20,"f2d5a6")
@@ -266,7 +267,8 @@ func characters() -> void:
 	var height: float=h.view_h-top-24.
 	h.position_control(stage,Vector2((h.view_w-width)*.5,top),Vector2(width,height))
 	var heading: Label=h.label(RunnerFrontText.word(h.language,"pick_hero"),28,"ffe1b9")
-	heading.add_theme_font_override("font",h.FONT)
+	heading.add_theme_font_override("font",h.title_font)
+	heading.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_color_override("font_color",Color("fff0ce"))
 	heading.add_theme_color_override("font_outline_color",Color("23202b"))

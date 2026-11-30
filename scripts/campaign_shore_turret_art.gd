@@ -1,0 +1,56 @@
+class_name CampaignShoreTurretArt
+extends RefCounted
+
+## Six live poses per shell condition, two contact sparks, seven destruction poses.
+const ATLAS_PATH := "res://assets/m1-shore-turret.png"
+const CELL := Vector2(168., 114.)
+const ORIGIN := Vector2(84., 99.)
+const IMPACT_WINDOW := Rect2(-16., -14., 34., 25.)
+const DESTROYED_ROW := 2
+const WRECK_FRAME := 6
+const DESTRUCTION_CEL_SECONDS := .075
+static var atlas: Texture2D
+
+static func texture() -> Texture2D:
+	if atlas == null:
+		atlas = load(ATLAS_PATH) as Texture2D
+	return atlas
+
+static func frame(turret: Dictionary, animated: bool) -> Vector2i:
+	if bool(turret.active):
+		var cell := WRECK_FRAME
+		if animated:
+			cell = clampi(floori(float(turret.get("changed", 9.)) / DESTRUCTION_CEL_SECONDS), 0, WRECK_FRAME)
+		return Vector2i(cell, DESTROYED_ROW)
+	var row := 0 if int(turret.get("hp", 2)) > 1 else 1
+	var recoil := float(turret.get("recoil", 0.))
+	if recoil > 0.:
+		return Vector2i(4 if recoil > .15 or not animated else 5, row)
+	if CampaignContent.turret_warning(turret):
+		if not animated:
+			return Vector2i(3, row)
+		var warning_start := CampaignContent.TURRET_CYCLE - CampaignContent.TURRET_WARNING
+		var clock := fposmod(float(turret.get("clock", 0.)), CampaignContent.TURRET_CYCLE)
+		var progress := (clock - warning_start) / CampaignContent.TURRET_WARNING
+		return Vector2i(1 + clampi(floori(progress * 3.), 0, 2), row)
+	return Vector2i(0, row)
+
+static func draw(v, turret: Dictionary, animated: bool) -> void:
+	var foot := Vector2(float(turret.x), float(turret.y))
+	var source := Rect2(Vector2(frame(turret, animated)) * CELL, CELL)
+	var facing := -1. if int(turret.get("facing", 1)) < 0 else 1.
+	v.draw_set_transform(v.at(foot), 0., Vector2(facing, 1.))
+	v.draw_texture_rect_region(texture(), Rect2(-ORIGIN, CELL), source)
+	v.draw_set_transform(Vector2.ZERO)
+	var hurt := float(turret.get("hurt", 0.))
+	if bool(turret.active) or hurt <= 0.:
+		return
+	var impact: Variant = turret.get("impact", Vector2.INF)
+	if not impact is Vector2 or not impact.is_finite():
+		impact = foot + Vector2(0., -56.)
+	var direction := -1. if impact.x < foot.x else 1.
+	var spark_cell := Vector2(6., 0. if hurt > .10 or not animated else 1.)
+	var spark_source := Rect2(spark_cell * CELL + ORIGIN + IMPACT_WINDOW.position, IMPACT_WINDOW.size)
+	v.draw_set_transform(v.at(impact), 0., Vector2(direction, 1.))
+	v.draw_texture_rect_region(texture(), IMPACT_WINDOW, spark_source)
+	v.draw_set_transform(Vector2.ZERO)

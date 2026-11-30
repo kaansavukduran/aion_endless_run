@@ -9,7 +9,6 @@ var world: AionCampaignWorld
 var frames := RunnerFrameBank.new()
 var art := AionCampaignArt.new()
 var catalogue := CampaignCatalog.new()
-var landscape := RunnerLandscapeView.new()
 var terrain := RunnerTerrainView.new()
 var ground := 440.0
 var scene_w := 1152.0
@@ -166,12 +165,7 @@ func draw_world() -> void:
 	M1FinaleForgeArt.draw_lanterns(self)
 	for pit in world.pits:
 		if pit.y<camera_x or pit.x>camera_x+scene_w:continue
-		var left:=at(Vector2(pit.x,world.floor_at(pit.x)))
-		var right:=at(Vector2(pit.y,world.floor_at(pit.y)))
-		draw_colored_polygon(PackedVector2Array([left,right,Vector2(right.x,scene_h),Vector2(left.x,scene_h)]),Color("131d26"))
-		for side in [left-Vector2(8.,0.),right]:
-			for y in range(0,120,12):
-				draw_rect(Rect2(side+Vector2(0.,y),Vector2(8.,9.)),Color("536345"))
+		terrain.draw_campaign_pit(self,pit,world)
 	for platform in world.platforms:
 		if platform.end.x<camera_x-50. or platform.position.x>camera_x+scene_w+50.:continue
 		if world.disabled_platforms.has(platform.position.x):continue
@@ -269,13 +263,23 @@ func draw_world() -> void:
 		var type: String=CampaignVehicles.kind(world)
 		var phase: int=2 if CampaignVehicles.stunned(world) else (3 if int(world.mount.hp)<=0 else int(spec.phase))
 		if phase==3:frame=clampi(int(float(world.mount.get("wreck_age",0.))/.8*6.),0,5)
-		var machine: Dictionary=vehicle_art.hull_pose(type,phase,frame,hero_reference_height()*2.) if bool(world.mount.ridden) else vehicle_pose(type,phase,frame)
+		var machine: Dictionary
+		if type=="skimmer" and phase==3:machine=ForgeVehicleArt.skimmer_wreck_pose(frame,hero_reference_height()*2.)
+		elif bool(world.mount.ridden):machine=vehicle_art.hull_pose(type,phase,frame,hero_reference_height()*2.)
+		else:machine=vehicle_pose(type,phase,frame)
 		draw_pose(machine,p,vehicle_draw_facing(),float(machine.vehicle_growth))
 		if CampaignVehicles.stunned(world):
 			var spark: Vector2=at(p-Vector2(0.,70.))
 			for offset in [Vector2(-22,-21),Vector2(16,-31),Vector2(30,4)]:
 				draw_line(spark+offset*.7,spark+offset,Color("ffe0a2"),3.)
 		elif bool(world.mount.ridden):draw_vehicle_barrel(machine,p)
+		if bool(world.mount.ridden) and world.mount_transition.is_empty():
+			# The rotating rear cannon can pass behind the open skimmer seat.
+			var lip_offset:=ForgeVehicleArt.pilot_lip(type,phase,frame,hero_reference_height()*2.)
+			var lip:=p+lip_offset*Vector2(vehicle_draw_facing(),1.)
+			var pilot: Dictionary=m1_heroes.pose(world.character,"idle_fire",0)
+			var body:=lip+Vector2(0.,ForgeVehicleArt.pilot_body_y(pilot))
+			draw_vehicle_pilot(pilot,body,lip,int(vehicle_draw_facing()))
 		if bool(world.mount.ridden) and world.character=="sheep" and world.flock>1:
 			draw_set_transform(at(p),0.,Vector2(vehicle_draw_facing(),1.))
 			draw_rect(Rect2(-66,-30,59,5),Color("b89461"));draw_rect(Rect2(-66,-25,59,3),Color("634b3a"))
@@ -364,21 +368,12 @@ func draw_world() -> void:
 	draw_npcs(true) # Keep the thank-you and bag visible in front of a contacted hull.
 	for b in world.bullets:
 		var p := at(b.p)
-		var color := Color(str(b.get("colour","e1f5e7"))) if b.owner=="hero" else Color("eeb079")
 		if b.kind=="wave" and bool(b.get("boss_shot",false)):
 			M1FinaleForgeArt.draw_wave(self,b,p)
 		elif b.kind=="wave":
-			if bool(b.get("echo",false)):color=Color("ace6e5")
-			var crests: Array=[2,4,7,10,8,5,3,2]
-			for i in crests.size():
-				var h: float=crests[i]
-				var at_x: float=p.x+(i-4)*5.*signf(float(b.v.x))
-				draw_rect(Rect2(at_x,p.y-h,5.,h*2.),Color("352d49"))
-				draw_rect(Rect2(at_x+1.,p.y-h+2.,3.,maxf(1.,h*2.-4.)),color)
-				if h>4:draw_rect(Rect2(at_x+1.,p.y-h+2.,2.,2.),Color("fff1d6"))
+			CampaignProjectileArt.draw_wave(self,b,p)
 		elif b.kind=="beam":
-			var tail: Vector2=p-Vector2(b.v).normalized()*140.
-			draw_line(p,tail,Color("352d49"),8.);draw_line(p,tail,color,5.);draw_line(p,tail,Color("fff6d9"),2.)
+			CampaignProjectileArt.draw_beam(self,b,p)
 		elif b.kind=="frog_spit":MissionFrogSpitArt.projectile(self,b)
 		else:
 			projectile_art.draw_round(self,b,p)
@@ -394,16 +389,13 @@ func draw_world() -> void:
 		if str(blast.get("kind",""))=="honeycomb":
 			CampaignProjectileArt.draw_honey_splash(self,blast)
 			continue
-		var phase: float=float(blast.age)/.5
 		if str(blast.get("kind",""))=="rocket":
 			CampaignProjectileArt.draw_rocket_blast(self,blast)
 			continue
 		if str(blast.get("kind",""))=="armour_chip":
 			CampaignProjectileArt.draw_armour_chip(self,blast)
 			continue
-		var color := Color(str(blast.color));color.a=(1.-phase)*.8
-		draw_arc(at(blast.p),float(blast.radius)*phase,0,TAU,24,color,6.)
-		for i in 8: draw_rect(Rect2(at(blast.p)+Vector2.from_angle(i*TAU/8.)*float(blast.radius)*phase-Vector2(3,3),Vector2(6,6)),color)
+		CampaignEffectsArt.draw_energy_impact(self,blast)
 	for popup in world.score_popups:
 		caption(host.t("chain_bonus")%[int(popup.bonus),int(popup.chain)],at(Vector2(popup.p)-Vector2(0,float(popup.age)*24.)),13)
 	draw_assists()
@@ -512,7 +504,7 @@ func draw_hero_weapon(pose: Dictionary,tint: Color) -> void:
 		draw_rect(Rect2(-3,-2,6,5),Color("87583f"))
 		draw_polygon(PackedVector2Array([Vector2(1,-2),Vector2(20,-2),Vector2(24,0),Vector2(1,2)]),PackedColorArray([Color("d7e9e8")]))
 	elif world.melee_time>0.:
-		draw_rect(Rect2(0,-4,9,8),Color("f5d0bd"));draw_rect(Rect2(6,-3,4,6),Color("d99791"))
+		CampaignMeleeArt.draw(self,world.character,world.melee_time,host.motion_enabled and not host.options.reduced_motion)
 	elif CampaignWeapons.has_rounds(world) or world.muzzle_flashing():
 		var weapon: Dictionary=transform.weapon
 		draw_texture_rect(M1CombatArt.weapon_texture(item_bank,str(weapon.kind)),Rect2(Vector2(weapon.offset),Vector2(weapon.size)),false)
@@ -572,34 +564,34 @@ func draw_special_weapon() -> void:
 	draw_texture_rect(gun.texture,Rect2(Vector2(-dimensions.x,-dimensions.y*.5),dimensions),false)
 	draw_set_transform(Vector2.ZERO)
 
+func draw_vehicle_pilot(pose: Dictionary,body: Vector2,lip: Vector2,facing: int) -> void:
+	var anchor:=at(body)
+	var visible:=ForgeVehicleArt.pilot_slice(pose,at(lip).y-anchor.y)
+	var scale:=Vector2(pose.size)/Vector2(pose.texture.get_size())
+	draw_set_transform(anchor,0.,Vector2(facing,1.))
+	draw_texture_rect_region(pose.texture,Rect2(Vector2(pose.offset).round(),visible.size*scale),visible)
+	draw_set_transform(Vector2.ZERO)
+
 func draw_embark() -> void:
-	var progress: float=clampf(world.mount_transition_time/.45,0.,1.)
-	if world.mount_transition=="exit":progress=1.-progress
-	var frame: int=clampi(int(progress*6.),0,5)
-	var pose: Dictionary=m1_heroes.pose(world.character,"air_fire" if progress<.5 else "crouch_fire",frame)
-	var foot:=vehicle_draw_position()
-	# A deliberate climb into the roof hatch, not a physics offset to mask drift.
-	var visual: Vector2=world.player+Vector2(0.,-sin(progress*PI)*hero_reference_height()*.75)
-	if progress<.5:
-		var approach: float=world.mount_transition_from.x if world.mount_transition=="enter" else world.mount_transition_to.x
-		if world.state!="travel" and absf(approach-foot.x)<hero_reference_height()*1.3:
-			approach=foot.x-world.facing*hero_reference_height()*1.6
-		visual.x=lerpf(approach,foot.x,progress*2.)
-	if progress>.5:visual=foot+Vector2(0.,lerpf(-100.,-28.,inverse_lerp(.5,1.,progress)))
-	draw_pose(pose,visual,world.facing)
-	# Foreground lower hull occludes the legs/torso as they descend into the hatch.
-	var spec: Dictionary=world.vehicle_art_spec()
-	var machine: Dictionary=vehicle_pose(CampaignVehicles.kind(world),int(spec.phase),int(spec.frame))
-	var growth: float=machine.vehicle_growth
-	var dimensions: Vector2=machine.size*growth
-	var offset: Vector2=Vector2(machine.offset)*growth
-	var tex: Texture2D=machine.texture
-	var cut: float=.35
-	var top_left: Vector2=offset+Vector2(0.,dimensions.y*cut)
-	if progress>=.25:
-		draw_set_transform(at(foot),0.,Vector2(world.facing,1.))
-		draw_texture_rect_region(tex,Rect2(top_left,Vector2(dimensions.x,dimensions.y*(1.-cut))),Rect2(0.,tex.get_height()*cut,tex.get_width(),tex.get_height()*(1.-cut)))
-		draw_set_transform(Vector2.ZERO)
+	var exiting: bool=world.mount_transition=="exit"
+	var progress: float=clampf(world.mount_transition_time/world.mount_transition_duration,0.,1.)
+	if exiting:progress=1.-progress
+	var direction:=vehicle_draw_facing()
+	var kind:=CampaignVehicles.kind(world)
+	var lip:=vehicle_draw_position()+ForgeVehicleArt.pilot_lip(kind,0,0,hero_reference_height()*2.)*Vector2(direction,1.)
+	var outside: Vector2=world.mount_transition_to if exiting else world.mount_transition_from
+	var standing: Dictionary=m1_heroes.pose(world.character,"idle_fire",0)
+	var height:=float(standing.height)
+	var visual:=ForgeVehicleArt.embark_body(outside,lip,height,ForgeVehicleArt.pilot_body_y(standing),progress)
+	if progress>=ForgeVehicleArt.BOARD_OVER_LIP:
+		draw_vehicle_pilot(standing,visual,lip,direction)
+	elif progress>.025:
+		var frame:=clampi(int(progress/ForgeVehicleArt.BOARD_OVER_LIP*6.),0,5)
+		var climb: Dictionary=m1_heroes.pose(world.character,"air_fire",frame)
+		# The face stays on the same arc when the artwork changes to seated.
+		var correction:=Vector2(standing.face_local)-Vector2(climb.face_local)
+		draw_pose(climb,visual+correction*Vector2(direction,1.),direction)
+	else:draw_pose(standing,visual,direction)
 
 func caption(value: String,p: Vector2,size: int) -> void:
 	if font!=null: draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color("fff2d4"))

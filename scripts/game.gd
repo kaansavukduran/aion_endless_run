@@ -4,12 +4,13 @@ const World = preload("res://scripts/world.gd")
 const Words = preload("res://scripts/text.gd")
 const SHEET = preload("res://assets/aion-runner.png")
 const FONT = preload("res://assets/PixelifySans.ttf")
+var title_font: FontFile=FONT.duplicate()
 const RUNNER_SHEETS = {"owl":preload("res://assets/owl-runner.png")}
 const RUNNER_DATA = preload("res://assets/FULL-RUNNER-PROVENANCE.json")
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.61.0"
+const GAME_VERSION = "0.62.0"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -208,6 +209,7 @@ func _ready() -> void:
 	apply_fullscreen()
 	rebuild()
 	front.host=self
+	front.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	ui.add_child(front)
 	front.intro_active=false
 	front.refresh()
@@ -325,6 +327,7 @@ func box(bg: String, border: String = "886575", radius: int = 16) -> StyleBoxFla
 
 func build_theme() -> void:
 	ui_theme = interface_options.theme(FONT)
+	title_font.fallbacks=FONT.fallbacks
 	ui_theme.default_font_size=ui_size(22)
 	RenderingServer.set_default_clear_color(interface_options.color("background"))
 
@@ -412,6 +415,10 @@ func rebuild() -> void:
 	var scale_value := minf(usable.x/view_w,usable.y/view_h)
 	screen_transform = Transform2D(0,Vector2.ONE*scale_value,0,safe_origin+(usable-Vector2(view_w,view_h)*scale_value)*0.5)
 	canvas_layer.transform = screen_transform
+	ui.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR if interface_options.font_mode=="system" else CanvasItem.TEXTURE_FILTER_NEAREST
+	var ui_transform:=get_viewport().get_final_transform()*screen_transform
+	RunnerInterfaceOptions.match_ui_font_sampling(ui.theme.default_font,ui_transform)
+	RunnerInterfaceOptions.match_ui_font_sampling(title_font,ui_transform)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	ui.size = Vector2(view_w,view_h)
 	scene_zoom = 0.72 if portrait else 1.0

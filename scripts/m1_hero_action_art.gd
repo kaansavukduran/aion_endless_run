@@ -4,6 +4,7 @@ extends RefCounted
 ## Additional drawn cels. Approved base sheets remain immutable.
 const DATA=preload('res://assets/M1-HERO-ACTIONS.json')
 const ACTIONS := ['walk_back','crouch_walk_back','grenade_throw','crouch_grenade_throw']
+const LOW_ACTIONS := ['crouch_walk_back','crouch_grenade_throw']
 const TUNNEL_ACTIONS := ['tunnel_walk_back','tunnel_walk','tunnel_throw','tunnel_idle']
 const REACTION_ACTIONS := ['hurt','death']
 const CONTACT_ACTIONS := ['melee','rescue_cut']
@@ -22,15 +23,18 @@ static func clip_spec(_hero: String,action: String) -> Dictionary:
 static func _atlas_key(hero: String,action: String,frame: int) -> String:
  if action in TUNNEL_ACTIONS:return hero+'_tunnel'
  if action in CONTACT_ACTIONS:return hero+'_contact'
+ if action in LOW_ACTIONS:
+  var low_atlas: String=DATA.data.get('low_action_atlases',{}).get(hero,'')
+  if not low_atlas.is_empty():return low_atlas
  if DATA.data.atlases.has(hero+'_redraw'):return hero+'_redraw'
  if action=='grenade_throw' and frame in [1,2]:return hero+'_empty'
- return hero+'_crouch' if action in ['crouch_walk_back','crouch_grenade_throw'] else hero
+ return hero+'_crouch' if action in LOW_ACTIONS else hero
 
 static func _source_row(key: String,action: String) -> int:
  if action in TUNNEL_ACTIONS:return TUNNEL_ACTIONS.find(action)
  if action in CONTACT_ACTIONS:return CONTACT_ACTIONS.find(action)
  if key.ends_with('_redraw'):return int(DATA.data.redraw_rows[action])
- if action in ['crouch_walk_back','crouch_grenade_throw']:return 1 if action=='crouch_grenade_throw' else 0
+ if action in LOW_ACTIONS:return LOW_ACTIONS.find(action)
  return ACTIONS.find(action)
 
 static func metrics(hero: String,action: String,frame: int=0) -> Dictionary:

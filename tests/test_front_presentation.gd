@@ -73,6 +73,15 @@ func run() -> void:
 	await settle()
 	game.set_physics_process(false)
 	check(game.opening_guide and not game.front.intro_active and game.ui.find_child("OpeningGuide",true,false)!=null,"Fresh application exposes controls directly after loading")
+	var default_window:=root.size
+	root.size=Vector2i(393,873);await settle()
+	var mobile_font:=game.ui.theme.default_font as SystemFont
+	var mobile_transform: Transform2D=root.get_final_transform()*game.screen_transform
+	check(mobile_font!=null and is_equal_approx(mobile_font.oversampling,maxf(1.,mobile_transform.x.length())),"Small-screen system font raster matches the composed UI transform")
+	check(game.ui.texture_filter==CanvasItem.TEXTURE_FILTER_LINEAR and game.front.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,"Smooth system text retains crisp title artwork")
+	var arcade_title: Label=game.ui.find_child("ArcadeTitle",true,false)
+	check(arcade_title.get_theme_font("font")==game.title_font and game.title_font.oversampling>=1. and arcade_title.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,"The authored pixel heading also retains its glyph resolution")
+	root.size=default_window;await settle()
 	var event:=InputEventKey.new();event.keycode=KEY_Y;event.pressed=true
 	game._input(event)
 	await settle()

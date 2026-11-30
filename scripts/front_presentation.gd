@@ -125,8 +125,8 @@ func _draw() -> void:
 		if intro_time>1. or not host.decorative_motion():
 			var title: String="AIONIA"
 			var fs: int=host.ui_size(44)
-			var title_size: Vector2=host.FONT.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,fs)
-			draw_string(host.FONT,Vector2((width-title_size.x)*.5,height*.2),title,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color("ffcf8c"))
+			var title_size: Vector2=host.title_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,fs)
+			draw_string(host.title_font,Vector2((width-title_size.x)*.5,height*.2),title,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color("ffcf8c"))
 		if intro_time>2.2 or not host.decorative_motion():
 			var portrait: bool=height>width
 			for i in host.FRIENDS.size():

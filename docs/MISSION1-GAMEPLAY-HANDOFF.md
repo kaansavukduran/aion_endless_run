@@ -2,6 +2,14 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.62.0 · Eğilme, top ve görsel bütünlük
+
+- Aion’un 48 çömelme, geri adım, alçak bomba ve dar geçit karesi onaylı baş oranını kullanır. Ellerin silahla, ayakların basılan yüzeyle teması test edilir. Yeni alçak pafta ilk kullanımdan önce hazırlanır. İki eski pafta üretim girdisi olarak depoda durur.
+- Sabit topun hazırlık, geri tepme, ilk isabet, patlama ve enkaz görüntüsü vardır. Mermi görünen namludan çıkar. Taş kaide hasar almaz. Siper doğrudan mermiyi ve öteki taraftaki patlamayı keser. Tabanca, araç, roket ve bombanın imhası aynı kayıtlı enkaz durumunu üretir. Dört ses [bu kaynakla](../packaging/prepare_m1_turret_audio.py) üretilir.
+- Kıyı, İskele, Kavşak, bakım yolu, Bahçe, Su Kanalı, Kök Geçidi, Röle ve arenada oynanabilir kenarlar ile destekler görünür. Kavşak duvarı özgün atlasla çizilir, arazi parçaları birleştirilerek çizilir ve derinlik renkleri panorama dokusuna hazırlanır. Böylece her karede ayrı bir ekran örtüsü çizme maliyeti kalkar.
+- Araçtaki görünür sürücü gövdeyle hizalıdır. Skimmer hasar sonrasında zemine oturan enkaz bırakır. Arazi ikmalleri, ışın ve dalga görselleri oyun ölçeğinde okunur. Mobilde yazılar fiziksel çizim ölçeğine göre örneklenir. Sonuç ekranı saha puanı, bitirme ve kurtarma bonusunu ayrı gösterir.
+- Normal klavye ve fare girdileriyle Fener Kıyısı’ndaki ilk topun zırhı vuruldu. Aion top mermisinin altından eğilerek kaçtı, ikinci isabetten sonra enkazı gördü ve topun devre dışı durumu kayda geçti.
+
 ## 0.61.0 · Dikey oynanış ve 32-bit renk denetimi
 
 - Fener Kıyısı, Kırık İskele ve Bakır Röle levhaları üst ikmali ve alt siper yolunu gelişte tarif eder. İskele’nin son tabliyesi gerçek mermi siperi olarak çalışır. Karganın yön okuyla çatıya kesilen işareti aynı temas hesabına bağlıdır.

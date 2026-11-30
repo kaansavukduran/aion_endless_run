@@ -8,9 +8,13 @@ extends RefCounted
 ## session; frames already cut cost a dictionary lookup.
 static var effects: CampaignEffectsArt
 static var catalogue: CampaignCatalog
+static var heroes: M1HeroArt
 
 static func section(w) -> void:
-	if effects==null:effects=CampaignEffectsArt.new();catalogue=CampaignCatalog.new()
+	if effects==null:
+		effects=CampaignEffectsArt.new()
+		catalogue=CampaignCatalog.new()
+		heroes=M1HeroArt.new()
 	if w.section == "arena":M1FinaleForgeArt.prewarm()
 	var kinds:={}
 	for e in w.enemies:
@@ -27,6 +31,11 @@ static func section(w) -> void:
 		for frame in 12:catalogue.pose("rescue-npcs",variant,frame)
 	var actions: Array=M1HeroActionArt.CONTACT_ACTIONS.duplicate()
 	if str(w.section)=="fork_one":actions.append_array(M1HeroActionArt.TUNNEL_ACTIONS)
+	if w.character=="aion":
+		# Decode the shared low sheet during the travel fade, before the first duck.
+		for action in ["crouch_walk","crouch_fire"]:
+			for frame in int(M1HeroArt.clip_spec("aion",action).frames):heroes.pose("aion",action,frame)
+		actions.append_array(M1HeroActionArt.LOW_ACTIONS)
 	for action in actions:
 		if not M1HeroActionArt.supports(str(w.character),action):continue
 		for frame in int(M1HeroActionArt.clip_spec(str(w.character),action).frames):M1HeroActionArt.pose(str(w.character),action,frame)

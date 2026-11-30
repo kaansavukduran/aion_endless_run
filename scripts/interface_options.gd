@@ -51,12 +51,19 @@ func font_for(pixel_font: Font) -> Font:
  var campaign_cjk: Font = preload("res://assets/fonts/Campaign-CJK.otf")
  var latin: Font = preload("res://assets/fonts/NotoSans-Game.ttf")
  pixel_font.fallbacks=[latin,multilingual,campaign_cjk,ThemeDB.fallback_font]
- if font_mode=="pixel":body_font=pixel_font;return body_font
+ if font_mode=="pixel":body_font=pixel_font.duplicate();return body_font
  var system:=SystemFont.new()
  system.font_names=PackedStringArray(["system-ui","Segoe UI","Roboto","Helvetica Neue","Arial","sans-serif"])
  system.fallbacks=[latin,multilingual,campaign_cjk,ThemeDB.fallback_font]
  body_font=system
  return body_font
+
+static func match_ui_font_sampling(font: Font, transform: Transform2D) -> void:
+ if not (font is SystemFont or font is FontFile):return
+ # The UI's CanvasLayer compensates for the project viewport scale. Default
+ # font sampling sees only the latter, producing low-res glyphs on phones.
+ var sampling:=maxf(1.,transform.x.length())
+ if not is_equal_approx(float(font.get("oversampling")),sampling):font.set("oversampling",sampling)
 
 func color(key: String) -> Color:return Color(colors[key])
 func authored(value: String,role: String="text") -> Color:

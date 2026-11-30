@@ -24,7 +24,11 @@ const ENCOUNTER_SOUNDS := {
 	"boss_core_open":"res://assets/audio/m1-finale-forge-core.wav",
 	"boss_lantern":"res://assets/audio/m1-finale-forge-lantern.wav",
 	"hive_crash":"res://assets/audio/m1-hive-impact.wav",
-	"defeat_landing":"res://assets/audio/m1-defeat-landing.wav"
+	"defeat_landing":"res://assets/audio/m1-defeat-landing.wav",
+	"turret_ready":"res://assets/audio/m1-turret-ready.wav",
+	"turret_fire":"res://assets/audio/m1-turret-fire.wav",
+	"turret_hit":"res://assets/audio/m1-turret-hit.wav",
+	"turret_break":"res://assets/audio/m1-turret-break.wav"
 }
 const WEAPON_SOUNDS := {
 	"pistol":preload("res://assets/audio/fire-pistol.wav"),
@@ -274,6 +278,9 @@ func action(value: String,callback: Callable,primary: bool=false) -> Button:
 
 func build_ui() -> void:
 	ui.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR if options.font_mode=="system" else CanvasItem.TEXTURE_FILTER_NEAREST
+	var viewport_transform:=get_viewport().get_final_transform()
+	RunnerInterfaceOptions.match_ui_font_sampling(ui.theme.default_font,viewport_transform*screen_transform)
+	RunnerInterfaceOptions.match_ui_font_sampling(view.font,viewport_transform*view.transform)
 	ui_generation+=1
 	ui_ready=false
 	for child in ui.get_children():
@@ -326,7 +333,7 @@ func build_touch() -> void:
 	for key in points:
 		var item:=AionCampaignTouch.new();item.name="Campaign_"+key;item.action="shoot" if key=="attack" else key
 		item.caption={"jump":old("control_jump"),"attack":old("control_shoot"),"grenade":t("grenade")}.get(key,"")
-		item.font=options.font_for(FONT);item.palette=options.colors.duplicate();item.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		item.font=ui.theme.default_font;item.palette=options.colors.duplicate();item.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		if key=="grenade":item.palette.accent=AionCampaignWorld.COLORS[world.character]
 		ui.add_child(item);item.position=points[key];item.size=Vector2.ONE*(90. if key=="context" else 100.);actions[key]=item
 	var hint:=label(t("boost"),14);stick.add_child(hint);hint.position=Vector2(0,-29)
@@ -416,8 +423,7 @@ func build_menu() -> void:
 				rank.add_theme_color_override("font_color",options.color("success"))
 				column.add_child(rank)
 			if not compact:
-				var tally:=result_breakdown()
-				if not tally.is_empty():column.add_child(paragraph(tally,16))
+				add_result_tally()
 				column.add_child(paragraph(t("life_rescues")+" %d · "%rescues+t("elapsed")+" "+elapsed_time(world.time)+" · "+t("continue_count")+" %d"%world.continues_used,18))
 				if new_best:column.add_child(paragraph(t("new_best"),17))
 			column.add_child(paragraph(t("to_be_continued"),20))
@@ -481,11 +487,38 @@ func menu_back() -> bool:
 func elapsed_time(seconds: float) -> String:
 	return "%02d:%02d"%[int(seconds)/60,int(seconds)%60]
 
-func result_breakdown() -> String:
+func result_tally() -> Dictionary:
 	var rescue_points:=world.life_rescues()*AionCampaignWorld.KEEPER_BONUS
 	var tally_bonus:=AionCampaignWorld.CLEAR_BONUS+rescue_points
-	if not world.awarded.has("mission:1") or world.score<tally_bonus:return ""
-	return t("field_points")+" %d · "%(world.score-tally_bonus)+t("clear_bonus")+" %d · "%AionCampaignWorld.CLEAR_BONUS+t("rescue_bonus")+" %d"%rescue_points
+	if not world.awarded.has("mission:1") or world.score<tally_bonus:return {}
+	return {"field_points":world.score-tally_bonus,"clear_bonus":AionCampaignWorld.CLEAR_BONUS,"rescue_bonus":rescue_points}
+
+func result_breakdown() -> String:
+	var tally:=result_tally()
+	var values: Array[String]=[]
+	for key: String in tally:values.append(t(key)+" %d"%tally[key])
+	return " · ".join(values)
+
+func add_result_tally() -> void:
+	var tally:=result_tally()
+	if tally.is_empty():return
+	var panel:=PanelContainer.new()
+	panel.name="CampaignResultTally"
+	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override("panel",options.style("raised","border",9))
+	column.add_child(panel)
+	var row:=HBoxContainer.new()
+	row.add_theme_constant_override("separation",12)
+	panel.add_child(row)
+	for key: String in tally:
+		var cell:=VBoxContainer.new()
+		cell.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		cell.add_theme_constant_override("separation",2)
+		row.add_child(cell)
+		var caption:=paragraph(t(key),16)
+		caption.add_theme_color_override("font_color",options.color("muted"))
+		cell.add_child(caption)
+		cell.add_child(label(str(tally[key]),23))
 
 func report_lines() -> Array[String]:
 	var gun_names: Array=[]
@@ -1198,7 +1231,7 @@ func _process(dt: float) -> void:
 	if menu_kind=="" and fade<0.:CampaignStory.step(world)
 	var checkpoint_dirty:=false
 	for event in world.pending_events:
-		if event in ["checkpoint","rescue","rescue_gift","secret","story_clue","mechanism","life_changed","vehicle_impact","vehicle_wreck","shield_hit","boss_supply"]:
+		if event in ["checkpoint","rescue","rescue_gift","secret","story_clue","mechanism","life_changed","vehicle_impact","vehicle_wreck","shield_hit","boss_supply","turret_break"]:
 			checkpoint_dirty=true
 		if event=="enemy" and impact_cooldown<=0. and motion_enabled and not options.reduced_motion and world.state=="playing":impact_hold=.035;impact_cooldown=.18
 		if event in ["vehicle_impact","vehicle_wreck"]:
