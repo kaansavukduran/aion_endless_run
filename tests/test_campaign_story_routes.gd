@@ -222,7 +222,11 @@ func lower_copy() -> void:
 	w.velocity = Vector2.ZERO
 	var secrets := CampaignStory.secret_count(w)
 	CampaignStory.step(w)
-	check(w.grounded() and w.discovered.has("story:roots_secret"), "Entering the actual dark floor discovers the maintenance copy without a menu")
+	check(w.grounded() and not w.discovered.has("story:roots_secret"), "The closed cover conceals the floor clue")
+	var cover := Vector2(CampaignContent.ROOT_COVER_X, w.floor_at(CampaignContent.ROOT_COVER_X) - 35.)
+	CampaignContent.hit_object(w,cover,2)
+	CampaignStory.step(w)
+	check(w.grounded() and w.discovered.has("story:roots_secret"), "Opening the cover reveals the maintenance copy on the actual dark floor")
 	var note := CampaignStory.latest_note(w, "en")
 	check(note.contains("sealed later") and CampaignStory.latest_note(w, "tr").contains("sonradan"), "The map shows the actual lower discovery in both languages")
 	CampaignStory.step(w)

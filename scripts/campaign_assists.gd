@@ -5,6 +5,11 @@ const BITE_CONTACT := .15
 const BITE_DURATION := .36
 const BITE_REACH := 63.
 const DROP_POSE := .32
+const DROP_FRAME_SECONDS := DROP_POSE/6.
+const DROP_RELEASE_FRAME := 3
+const DROP_CONTACT := DROP_FRAME_SECONDS * DROP_RELEASE_FRAME
+# Registered lower edge of the foreground rock, measured from its center.
+const STONE_FOOT := 11.
 
 static func summon(w,kind: String) -> void:
 	var hero := "owl" if kind=="owl_feather" else "wolf"
@@ -60,10 +65,14 @@ static func move(w,a: Dictionary,destination: float,speed: float,dt: float,deadz
 
 static func step_stones(w,a: Dictionary,dt: float) -> void:
 	for rock in a.stones:
+		var previous_foot:=float(rock.y)+STONE_FOOT
 		rock.vy=float(rock.vy)+750.*dt;rock.y=float(rock.y)+float(rock.vy)*dt;rock.age=float(rock.age)+dt
 		var point:=Vector2(float(rock.x),float(rock.y))
+		var support: float=w.crossing_floor(point.x,previous_foot,point.y+STONE_FOOT,rock.vy,false)
+		var grounded:=CampaignGround.has_floor(support) and point.y+STONE_FOOT>=support
+		if grounded:point.y=support-STONE_FOOT
 		var hit: bool=w.enemies.any(func(e):return not bool(e.defeated) and not CampaignEnemies.hidden(e) and point.distance_to(Vector2(float(e.x),float(e.y)-25.))<30.)
-		if hit or float(rock.y)>=w.floor_at(float(rock.x))-6. or float(rock.age)>2.:
+		if hit or grounded or float(rock.age)>2.:
 			CampaignWeapons.blast(w,point,145.,4,"d7c7a8");rock.age=99.;w.assist_attacks+=1
 	a.stones=a.stones.filter(func(r):return float(r.age)<3.)
 
@@ -91,7 +100,12 @@ static func step(w,dt: float) -> void:
 		if a.phase in ["bite","bite_recover"]:
 			bite(w,a)
 			continue
-		if a.phase=="drop" and float(a.phase_age)<DROP_POSE:continue
+		if a.phase=="drop" and float(a.phase_age)>=DROP_CONTACT:
+			var origin:=CampaignAssistArt.owl_stone_origin(a,DROP_RELEASE_FRAME)
+			a.stones.append({"x":origin.x,"y":origin.y,"vy":50.,"age":0.})
+			a.remaining=int(a.remaining)-1;a.clock=1.;a.hit_ids.append(str(a.target));a.target=""
+			a.phase="drop_recover"
+		if a.phase in ["drop","drop_recover"] and float(a.phase_age)<DROP_POSE:continue
 		if int(a.remaining)<=0:
 			set_phase(a,"depart")
 			move(w,a,float(a.x)+float(a.facing)*250.,200.,dt)
@@ -111,8 +125,6 @@ static func step(w,dt: float) -> void:
 			move(w,a,float(e.x),500.,dt,12.)
 			a.y=move_toward(float(a.y),minf(w.player.y-160.,float(e.y)-180.),250.*dt)
 			if absf(dx)<20. and float(a.clock)<=0.:
-				a.stones.append({"x":float(a.x),"y":float(a.y)+20.,"vy":50.,"age":0.})
-				a.remaining=int(a.remaining)-1;a.clock=1.;a.hit_ids.append(str(e.id));a.target=""
 				set_phase(a,"drop")
 		elif absf(dx)<43. and float(a.clock)<=0. and absf(float(e.y)-float(a.y))<72.:
 			a.facing=1 if dx>=0. else -1

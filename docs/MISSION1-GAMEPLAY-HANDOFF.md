@@ -2,6 +2,16 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.61.0 · Dikey oynanış ve 32-bit renk denetimi
+
+- Fener Kıyısı, Kırık İskele ve Bakır Röle levhaları üst ikmali ve alt siper yolunu gelişte tarif eder. İskele’nin son tabliyesi gerçek mermi siperi olarak çalışır. Karganın yön okuyla çatıya kesilen işareti aynı temas hesabına bağlıdır.
+- Fener Kavşağı’nın asansörü, çatıları ve bakım tabliyeleri aynı bakır, ahşap ve patina paletini paylaşır. Tabliye dudakları ve destekler gerçek basma ve siper hatlarıyla hizalanır. Arka plan tonları oynanabilir katmanları öne çıkarır.
+- Su Kanalı’nın hızlı çanağı ve sakin üst yolu, Bahçe Terasları’nın esintiyle ulaşılan üst yolu ve siperli alt hattı, Kök Geçidi’nin açılabilir bakım kapağı ve üst kemeri farklı ikmaller sunar. Aynı röleye bağlanırlar. Alınan ikmaller ve daha önce okunan bakım kopyası kayıt geçişinde korunur.
+- Kök Motoru’nda kapalı ve açık çekirdek, kök sınırı, ardışık dalgalar ve hücum ayrı şekillerle görünür. Cephanesi azalan oyuncu ikmal hattını görebilir. Gövde gerçek zeminde çöker. Sonuç ekranı skoru, rütbeyi ve Devam edecek satırını gösterir. Rota ayrıntıları Ayrıntılar ekranındadır.
+- Atış, roket izi, patlayan petek, toplanabilir ikmal ve enkaz görselleri oyun ölçeğinde düzenlendi. Baykuş taşı pençenin açıldığı karede bırakır ve taş ilk fiziksel tabliyeye çarpar. Altı kahramanın havada ateş, araç ve bekçi yürüyüş kareleri ölçek, hizalama ve yön açısından denetlendi.
+- Dört opak PNG, görünür RGB değerleri korunarak RGBA8’e taşındı. [Kaynak envanteri](../packaging/inspect_visual_assets.py) paketleme sırasında 168 PNG’nin kanal derinliğini, [motor testi](../tests/test_source_pixels.gd) içe alınan pikseli, SVG rasterizasyonunu ve üretilen zemin dokusunu doğrular. Onaylı kahraman çizimleri ve portreler korunur.
+- Klavye ve fare girdileriyle ayrı dört tam koşu Su Kanalı, Orta Yol, Bahçe Terasları ve Kök Geçidi üzerinden sonuca ulaştı. Altı kahramanla yapılan arena denemeleri ayrıca boş cephane ile başlayıp pistol ikmalini ve üç evreyi doğruladı. Görsel inceleme için hazırlanan sahne durumları ayrı çizim testlerinde kullanıldı.
+
 ## 0.60.0 · Fener Kavşağı’nda üç farklı oynanış
 
 - Kırık İskele’nin son karşılaşmasında taş siperler merminin gerçek yolunu keser. Kavşakta yük asansörü normal bir zıplamayla binilebilen tek yönlü bir tabliyedir. Kayıt, hareketin evresini ve oyuncunun ayak konumunu korur. Üstteki çatı karga dalışını keser. Roketatar tek seferlik bir üst yol ödülüdür.

@@ -1,0 +1,68 @@
+class_name MissionJunctionArt
+extends RefCounted
+
+## The original pixel atlas uses one source pixel per world unit. Sills crop
+## to a collider rather than stretching. The lift uses the live riding deck.
+const PATH := "res://assets/m1-junction-materials.png"
+const LIFT_ROOF := Rect2(0,0,148,40)
+const LIFT_DECK := Rect2(0,42,130,16)
+const GUIDE := Rect2(0,60,12,42)
+const FOOT := Rect2(14,60,22,11)
+const BRACE := Rect2(38,60,28,22)
+const CLAMP := Rect2(68,60,15,18)
+const BRACE_RIGHT := Rect2(86,60,28,22)
+const SILL_WIDTH := 36
+const SILL_Y := 106
+const CABLE_DARK := Color("273239")
+const CABLE_LIGHT := Color("89988b")
+static var atlas: Texture2D
+
+static func piece(v,source: Rect2,p: Vector2) -> void:
+	if atlas==null: atlas=load(PATH) as Texture2D
+	v.draw_texture_rect_region(atlas,Rect2(p.round(),source.size),source)
+
+static func upright(v,p: Vector2,height: int) -> void:
+	for dy in range(0,height,int(GUIDE.size.y)):
+		var length := mini(int(GUIDE.size.y),height-dy)
+		piece(v,Rect2(GUIDE.position,Vector2(GUIDE.size.x,length)),p+Vector2(0,dy))
+	piece(v,FOOT,p+Vector2(-5,height-FOOT.size.y))
+
+static func draw_lift(v,deck: Rect2,canopy: Rect2,at_stop: bool) -> void:
+	var header: Vector2=v.at(canopy.position)
+	var platform: Vector2=v.at(deck.position)
+	for x in [0.,canopy.size.x-GUIDE.size.x]:
+		var track_x: float=canopy.position.x+x+GUIDE.size.x*.5
+		var base: float=v.world.floor_at(track_x)
+		upright(v,header+Vector2(x,0),roundi(base-canopy.position.y))
+	for x in [10.,deck.size.x-13.]:
+		var cable := Vector2(platform.x+x,header.y+8.)
+		var length := platform.y-cable.y
+		v.draw_rect(Rect2(cable,Vector2(3.,length)),CABLE_DARK)
+		v.draw_rect(Rect2(cable,Vector2(1.,length)),CABLE_LIGHT)
+	piece(v,LIFT_ROOF,header)
+	piece(v,LIFT_DECK,platform)
+	var housing := header+Vector2(72,30)
+	v.draw_rect(Rect2(housing,Vector2(5,2)),Color("ddcf8a") if at_stop else Color("84b39e"))
+
+static func draw_steel_deck(v,deck: Rect2,support_y: float=INF) -> void:
+	var surface: Vector2=v.at(deck.position)
+	var width := roundi(deck.size.x)
+	var height := roundi(deck.size.y)
+	for x in [12.,deck.size.x-24.]:
+		var support: float=support_y if is_finite(support_y) else v.world.floor_at(deck.position.x+x+GUIDE.size.x*.5)
+		if not CampaignGround.has_floor(support): continue
+		var length := roundi(support-deck.end.y)
+		if length<12: continue
+		upright(v,surface+Vector2(x,height),length)
+		if length>=BRACE.size.y:
+			var right: bool=x>width*.5
+			piece(v,BRACE_RIGHT if right else BRACE,surface+Vector2(x-20. if right else x+4.,height-1))
+	if height>18:
+		v.draw_rect(Rect2(surface+Vector2(0,18),Vector2(width,height-18)),CABLE_DARK)
+	for x in range(0,width,SILL_WIDTH):
+		var span := mini(SILL_WIDTH,width-x)
+		var version := int(x/float(SILL_WIDTH))%3
+		piece(v,Rect2(SILL_WIDTH*version,SILL_Y,span,mini(height,18)),surface+Vector2(x,0))
+	for x in [0.,deck.size.x-CLAMP.size.x]:
+		# Clamps sit below a continuous lit edge, exactly at the landing surface.
+		piece(v,Rect2(CLAMP.position+Vector2(0,1),Vector2(CLAMP.size.x,mini(height,18)-1)),surface+Vector2(x,1))

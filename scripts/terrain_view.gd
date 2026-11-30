@@ -36,11 +36,36 @@ func stroke(image: Image, from: Vector2i, to: Vector2i, color: Color) -> void:
 		patch(image, int(point.x), int(point.y), 1, 1, color)
 
 func stone(image: Image, x: int, y: int, width: int, height: int, colors: Array[Color], light: bool = true) -> void:
-	patch(image, x + 1, y + 1, width, height, colors[5])
-	patch(image, x + 1, y, width - 2, height, colors[8])
-	patch(image, x, y + 1, width, maxi(1, height - 2), colors[7])
-	patch(image, x + 2, y, maxi(1, width - 4), 1, colors[2] if light else colors[8])
-	if width > 9: patch(image, x + width - 3, y + 2, 2, maxi(1, height - 3), colors[8])
+	# Bright upper-left edges, dark recessed joints and a separate lower plane.
+	var seam := colors[5].darkened(.08)
+	var face := colors[8]
+	var illuminated := colors[7].lerp(colors[2],.35)
+	patch(image,x+2,y+1,width-2,height,seam)
+	patch(image,x+2,y,width-4,1,illuminated if light else face)
+	patch(image,x+1,y+1,width-2,1,colors[7])
+	patch(image,x,y+2,width-1,height-3,face)
+	patch(image,x+1,y+2,width >> 1,height-3,colors[7])
+	patch(image,x+2,y+height-2,width-4,1,seam)
+	if width>9:
+		patch(image,x+width-3,y+2,1,height-3,colors[4])
+		patch(image,x+3,y+3,3,1,illuminated if light else face)
+
+func path_edge(image: Image, kind: int, variant: int, c: Array[Color]) -> void:
+	var leafy := kind in [2,4]
+	for cluster in 43:
+		var x := cluster*24+posmod(cluster*17+variant*13,19)
+		var width := 5+posmod(cluster*11,12)
+		var canopy := c[0].lerp(c[1],.39)
+		patch(image,x,1,width,1,canopy)
+		patch(image,x+1,2,width-2,1,c[1].lerp(c[0],.17))
+		patch(image,x+2,4,width-4,1,c[2].darkened(.08))
+		if leafy:
+			patch(image,x+3,3,3,1,c[0])
+			patch(image,x+width-3,5,2,2,c[1])
+			patch(image,x+width-2,7,1,1,c[2])
+		elif cluster%3==0:
+			patch(image,x+width-4,1,3,1,c[2])
+			patch(image,x+width-2,2,2,1,c[2])
 
 func make_tile(kind: int, variant: int) -> Image:
 	var c := palette(kind)
@@ -67,7 +92,11 @@ func make_tile(kind: int, variant: int) -> Image:
 		var y: int = 17 + posmod(group * 11 + variant * 7, 18)
 		stone(image, x, y, 11 + group % 3 * 3, 5 + group % 3, c)
 		stone(image, x + 18, y + 6, 5, 3, c, false)
-		patch(image, x + 8, y + 11, 3, 2, c[4])
+		patch(image,x+8,y+11,3,2,c[4])
+		var talus := 49+posmod(group*19+variant*11,23)
+		stone(image,x-8,talus,8+group%4,4,c,false)
+		patch(image,x-3,talus+7,3,1,c[8].lerp(c[5],.45))
+		patch(image,x+15,talus+4,4,2,c[5])
 	for i in 55:
 		var x: int = i * 19 + variant * 17
 		patch(image, x, 3 + i % 3, 5 + i % 5, 1, c[0] if kind == 1 else c[1])
@@ -116,6 +145,7 @@ func make_tile(kind: int, variant: int) -> Image:
 				stroke(image, Vector2i(x + 7, 19), Vector2i(x + 20, 24), c[5])
 				stroke(image, Vector2i(x + 2, 12), Vector2i(x + 6, 18), Color("b17c67"))
 				patch(image, x + 8, 20, 4, 1, Color("c58d6a"))
+	path_edge(image,kind,variant,c)
 	return image
 
 func tile(kind: int, variant: int) -> Texture2D:

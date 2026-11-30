@@ -42,13 +42,28 @@ func check_attack_timing() -> void:
 	var cover_from:=Vector2(deck.get_center().x,deck.position.y-5.)
 	var cover_to:=Vector2(cover_from.x,deck.end.y+5.)
 	check(CampaignBossPressure.port_cover(world,{"owner":"enemy","kind":"seed","boss_shot":true},cover_from,cover_to) and not CampaignBossPressure.port_cover(world,{"owner":"enemy","kind":"wave","boss_shot":true},cover_from,cover_to),"Arena deck cover stops a port shot without eating the later floor wave")
+	var deck_contact:=Vector2(cover_from.x,deck.position.y)
+	check(CampaignBossPressure.port_preview_end(world,cover_from,Vector2.DOWN).is_equal_approx(deck_contact),"The fan preview stops at the same deck face that intercepts a shot")
 	var post_y:=deck.position.y+36.
+	var post_from:=Vector2(deck.position.x+6.,post_y)
+	var post_contact:=Vector2(deck.position.x+14.,post_y)
+	check(CampaignBossPressure.port_preview_end(world,post_from,Vector2.RIGHT).is_equal_approx(post_contact),"The same preview also stops at the physical post under a deck")
+	var floor_x:=2300.
+	var floor_y: float=world.floor_at(floor_x)
+	check(CampaignBossPressure.port_preview_end(world,Vector2(floor_x,floor_y-60.),Vector2.DOWN).is_equal_approx(Vector2(floor_x,floor_y)),"The fan cannot project through the arena grade")
 	world.bullets=[{"p":Vector2(deck.position.x+6.,post_y),"v":Vector2(265.,0.),"owner":"enemy","kind":"seed","damage":1,"pierce":0,"age":0.,"life":2.,"hit":[],"boss_shot":true}]
 	world.step_bullets(.06)
 	check(world.bullets.is_empty(),"A real Phase 1 projectile stops against the visible deck post")
 	check(CampaignBossPressure.core_exposed(world) and CampaignBossPressure.hud_cue(world)=="boss_core","The first recovery shows and teaches the real open core")
 	world.boss.wait=.4
 	check(not CampaignBossPressure.core_exposed(world) and CampaignBossPressure.vulnerable(world),"A closed first-phase core has no bonus, while body shots still count")
+	world.player=Vector2(2200.,world.floor_at(2200.))
+	CampaignBossPressure.arm_warning(world)
+	var locked_heading:=CampaignBossPressure.port_heading(world,near_port)
+	world.player.x-=180.
+	CampaignBossPressure.fire_port(world)
+	check(world.bullets.size()==CampaignBossPressure.PORT_SPREAD.size() and Vector2(world.bullets[2].v).normalized().is_equal_approx(locked_heading),"The volley uses the fan's committed center even if the player moves before the shot")
+	world.bullets.clear()
 	world.damage_boss(92)
 	check(world.boss.phase==2 and world.boss.ports==[0,0],"A burst cannot skip Phase 2 and the two attack sockets fail visibly")
 	var plate_health:=int(world.boss.hp)
@@ -58,6 +73,7 @@ func check_attack_timing() -> void:
 	world.player=Vector2(2240.,world.floor_at(2240.));world.invulnerable=0.;world.shield_charge=0.
 	world.step_boss(.01)
 	var marked_x:=float(world.boss.beam_x)
+	check(M1FinaleForgeArt.body_frame(world,false)==Vector2i(5,3),"The boss shows the root attack pose with a stable frame in reduced motion")
 	CampaignBossPressure.step_eruption(world,CampaignBossPressure.ERUPTION_WARNING-.01)
 	check(world.hp==1 and CampaignBossPressure.hud_cue(world)=="boss_beam_move","The marked ground cannot damage before the full warning")
 	var saved:=AionCampaignWorld.new()
@@ -126,6 +142,9 @@ func check_attack_timing() -> void:
 			if event in ["armour_hit","boss_core_open","blast"]:collapse_order.append(event)
 		if i==46:check(world.state=="victory","The report cannot interrupt the three-second world collapse")
 	check(collapse_order==["armour_hit","boss_core_open","blast"] and relights==3 and world.state=="complete","Armour, lens and hull fall separately, then the lanterns finish before the report")
+	var graded_x:=1930.
+	var seat:=M1FinaleForgeArt.support_height(world,graded_x,23.)
+	check(is_equal_approx(seat,world.floor_at(graded_x+23.)) and seat<world.floor_at(graded_x),"A wreck on the rising grade seats at its higher edge")
 
 func check_cue_audio() -> void:
 	game.audio_enabled=true

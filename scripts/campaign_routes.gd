@@ -52,9 +52,17 @@ const CAUSEWAY_REWARD_ID := "causeway:patrol-bonus"
 const CAUSEWAY_BONUS := 450
 const ROOF_DEFLECTION_SECONDS := .30
 const NOTICE_SECONDS := 2.8
+const SHORE_WATCH_FRUIT := {"id":"shore:watch:fruit","x":5350.,"y":-147.,"kind":"fruit_3"}
+const QUAY_DISPATCH_ROOF := Rect2(8536.,-139.,182.,18.)
+const QUAY_DISPATCH_AMMO := {"id":"quay:dispatch:ammo","x":8625.,"y":-170.,"kind":"pistol_ammo"}
+const APPROACH_BOARDS := {
+	"shore":[5080.,"shore_roof_route","shore_below_route"],
+	"quay":[8046.,"quay_roof_route","quay_below_route"],
+	"relay":[3928.,"relay_roof_route","relay_below_route"],
+}
 const SHELTERS := {
 	"shore":[Rect2(1010.,-106.,138.,18.),Rect2(2960.,-68.,180.,18.),Rect2(5220.,-116.,260.,18.)],
-	"quay":[Rect2(2890.,-134.,260.,18.)],
+	"quay":[Rect2(2890.,-134.,260.,18.),QUAY_DISPATCH_ROOF],
 	"fork_one":[LIFT_CANOPY,Rect2(850.,-286.,150.,17.)],
 	"canopy":[Rect2(1030.,-99.,180.,18.)],
 	"causeway":[Rect2(1515.,-204.,190.,18.)],
@@ -231,6 +239,8 @@ static func reward_causeway_patrol(w, defeated_id: String) -> void:
 static func install_shelters(w) -> void:
 	for deck in SHELTERS.get(w.section,[]):
 		if deck not in w.platforms:w.platforms.append(deck)
+	if w.section=="shore":install_pickup(w,SHORE_WATCH_FRUIT)
+	if w.section=="quay":install_pickup(w,QUAY_DISPATCH_AMMO)
 
 static func clear_open_route_locks(w) -> void:
 	# Kept in the encounter schema to read old saves, never restored as active locks.
@@ -276,13 +286,14 @@ static func crow_roof_hit(w,from: Vector2,to: Vector2) -> bool:
 
 static func crow_roof_contact(w,from: Vector2,to: Vector2) -> Vector2:
 	if to.y<=from.y:return Vector2.INF
+	var first := Vector2.INF
 	for roof: Rect2 in SHELTERS.get(w.section,[]):
 		var top:=roof.position.y-14.
-		if from.y>top or to.y<top:continue
+		if from.y>top or to.y<top or roof.position.y>=first.y:continue
 		var hit_x:=lerpf(from.x,to.x,inverse_lerp(from.y,to.y,top))
-		if hit_x>=roof.position.x and hit_x<=roof.end.x and not w.disabled_platforms.has(roof.position.x):
-			return Vector2(hit_x,roof.position.y)
-	return Vector2.INF
+		if hit_x>=roof.position.x and hit_x<=roof.end.x and not w.disabled_platforms.has(roof.position.x) and roof in w.platforms:
+			first=Vector2(hit_x,roof.position.y)
+	return first
 
 static func stop_crow_dive_at_roof(w,enemy: Dictionary,to: Vector2) -> bool:
 	var contact:=crow_roof_contact(w,Vector2(enemy.get("dive_last",enemy.dive_start)),to)
@@ -648,56 +659,18 @@ static func draw_platform(v,deck: Rect2) -> bool:
 	if v.world.section=="fork_one" and is_lift(deck):
 		draw_lift(v,deck)
 		return true
+	var first_fork: bool=v.world.section=="fork_one"
 	if is_shelter(str(v.world.section),deck):
-		CampaignTimberArt.walkway(v,deck)
-		var cap: Vector2=v.at(deck.position)
-		v.draw_rect(Rect2(cap,Vector2(deck.size.x,5.)),Color("535057"))
-		v.draw_rect(Rect2(cap+Vector2(0,1),Vector2(deck.size.x,1.)),Color("ac9874"))
-		for x in range(7,int(deck.size.x)-6,20):
-			v.draw_rect(Rect2(cap+Vector2(x,2),Vector2(8,2)),Color("b88d58"))
-			v.draw_rect(Rect2(cap+Vector2(x+3,15),Vector2(2,3)),Color("dfb977"))
+		# The upper shelter stands on the pier roof instead of the canal underneath.
+		MissionJunctionArt.draw_steel_deck(v,deck,UPPER_FLOOR if first_fork else INF)
 		return true
-	if v.world.section!="fork_one" or (deck not in MIDDLE_WALKWAYS and deck!=DRY_CACHE_DECK and deck!=DRY_RETURN_STEP):return false
-	var surface: Vector2=v.at(deck.position)
-	var width: float=deck.size.x
-	var slab: float=deck.size.y
-	v.draw_rect(Rect2(surface,deck.size),Color("33444b"))
-	v.draw_rect(Rect2(surface+Vector2(0,1),Vector2(width,3.)),Color("a6a384"))
-	for x in range(0,int(width),27):
-		var span: float=minf(27.,width-x)
-		var p: Vector2=surface+Vector2(x,4)
-		v.draw_rect(Rect2(p,Vector2(span-1.,slab-6.)),Color("62696b") if x%2==0 else Color("515f61"))
-		v.draw_rect(Rect2(p+Vector2(1,1),Vector2(maxf(1.,span-5.),1.)),Color("8b9290"))
-		if span>16.:v.draw_rect(Rect2(p+Vector2(9,5),Vector2(6,2)),Color("768180"))
-	for dx in [12.,width-23.]:
-		var base: float=floor_height(v.world,deck.position.x+dx)
-		var height: float=base-deck.position.y-slab
-		if height<=0.:continue
-		var post: Vector2=surface+Vector2(dx,slab)
-		v.draw_rect(Rect2(post,Vector2(11.,height)),Color("383e45"))
-		v.draw_rect(Rect2(post+Vector2(2,0),Vector2(3.,height)),Color("6c7473"))
-		v.draw_rect(Rect2(post+Vector2(-4,height-5.),Vector2(19,5)),Color("737974"))
+	if not first_fork or (deck not in MIDDLE_WALKWAYS and deck!=DRY_CACHE_DECK and deck!=DRY_RETURN_STEP):return false
+	MissionJunctionArt.draw_steel_deck(v,deck)
 	return true
 
 static func draw_lift(v,deck: Rect2) -> void:
-	var p: Vector2=v.at(deck.position)
-	var header: Vector2=v.at(LIFT_CANOPY.position)
-	var ground: Vector2=v.at(Vector2(deck.position.x,0.))
-	for x in [header.x,header.x+139.]:
-		v.draw_rect(Rect2(Vector2(x,header.y),Vector2(8.,ground.y-header.y)),Color("3b343b"))
-		v.draw_rect(Rect2(Vector2(x+2.,header.y),Vector2(2.,ground.y-header.y)),Color("9a7656"))
-		v.draw_rect(Rect2(Vector2(x-4.,ground.y-7.),Vector2(16.,7.)),Color("62574e"))
-	for x in [p.x+9.,p.x+121.]:
-		v.draw_line(Vector2(x,header.y+8.),Vector2(x,p.y),Color("252b34"),4.)
-		v.draw_line(Vector2(x-1.,header.y+8.),Vector2(x-1.,p.y),Color("85938a"),1.)
-	for x in range(0,int(LIFT_CANOPY.size.x),32):
-		CampaignTimberArt.piece(v,Rect2(48,0,mini(32,int(LIFT_CANOPY.size.x)-x),LIFT_CANOPY.size.y),header+Vector2(x,0.))
-	for x in range(0,int(deck.size.x),32):
-		CampaignTimberArt.piece(v,Rect2(48,0,mini(32,int(deck.size.x)-x),14),p+Vector2(x,0.))
-	for x in [p.x,p.x+deck.size.x-10.]:
-		v.draw_rect(Rect2(Vector2(x,p.y),Vector2(10.,16.)),Color("4a474a"))
-		v.draw_rect(Rect2(Vector2(x+2.,p.y+2.),Vector2(6.,3.)),Color("edc775"))
-		v.draw_rect(Rect2(Vector2(x+2.,p.y+8.),Vector2(3.,4.)),Color("a8b6aa"))
+	var at_stop := is_equal_approx(deck.position.y,LIFT_DOCK.position.y) or is_equal_approx(deck.position.y,LIFT_TOP)
+	MissionJunctionArt.draw_lift(v,deck,LIFT_CANOPY,at_stop)
 
 static func draw_part(v,p: Vector2) -> void:
 	var at: Vector2=v.at(p).round()
@@ -762,6 +735,7 @@ static func draw_junction_board(v) -> void:
 	const WIDTH := 400.
 	const ROW_HEIGHT := 33.
 	const TOP_ABOVE_DECK := 222.
+	if v.world.player.x>540. or v.world.player.y<LIFT_DOCK.position.y-44.:return
 	if LEFT+WIDTH<v.camera_x or LEFT>v.camera_x+v.scene_w:return
 	var p: Vector2=v.at(Vector2(LEFT,WALKWAYS[0].position.y-TOP_ABOVE_DECK)).round()
 	var post_top:=ROW_HEIGHT*3.-3.
@@ -784,6 +758,31 @@ static func draw_junction_board(v) -> void:
 		v.draw_line(tip-direction*5.+corner,tip,colors[i],2.)
 		v.draw_line(tip-direction*5.-corner,tip,colors[i],2.)
 		v.caption(CampaignFieldUI.text(v.host,labels[i]),row+Vector2(39,23),23)
+
+static func draw_approach_board(v) -> void:
+	const WIDTH := 288.
+	const TOP := -219.
+	var board: Variant=APPROACH_BOARDS.get(v.world.section)
+	if board==null:return
+	var x: float=board[0]
+	if absf(v.world.player.x-x)>440. or x+WIDTH<v.camera_x or x>v.camera_x+v.scene_w:return
+	var p: Vector2=v.at(Vector2(x,v.world.floor_at(x))).round()
+	for post in [18.,WIDTH-27.]:
+		var height: float=v.world.floor_at(x+post)-v.world.floor_at(x)-(TOP+55.)
+		v.draw_rect(Rect2(p+Vector2(post,TOP+55.),Vector2(9.,height)),Color("383036"))
+		v.draw_rect(Rect2(p+Vector2(post+2.,TOP+56.),Vector2(2.,height-2.)),Color("997452"))
+	for row in 2:
+		var top: Vector2=p+Vector2(0,TOP+row*33.)
+		var ink := Color("ffdb8d") if row==0 else Color("a1d8d3")
+		var dy := -1. if row==0 else 1.
+		v.draw_rect(Rect2(top,Vector2(WIDTH,34.)),Color("271f2a"))
+		v.draw_rect(Rect2(top+Vector2(2,2),Vector2(WIDTH-4.,30.)),Color("755645"))
+		v.draw_rect(Rect2(top+Vector2(4,4),Vector2(WIDTH-8.,26.)),Color("382f37"))
+		var tip := top+Vector2(19,16+dy*5.)
+		v.draw_line(tip,tip+Vector2(0,-dy*10.),ink,2.)
+		v.draw_line(tip+Vector2(-5,-dy*5.),tip,ink,2.)
+		v.draw_line(tip+Vector2(5,-dy*5.),tip,ink,2.)
+		v.caption(CampaignFieldUI.text(v.host,board[row+1]),top+Vector2(35,24),22)
 
 static func draw_cage_latches(v) -> void:
 	var w=v.world

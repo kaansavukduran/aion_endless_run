@@ -117,7 +117,10 @@ func authored_branch_routes() -> void:
 		var zone: Dictionary=CampaignGround.BRANCH_ZONES.get(stage,{})
 		check(decks.all(func(deck):return deck in w.platforms),"Every authored branch deck has collision support: "+stage)
 		var actual: Array=w.pickups.filter(func(item):return item.id==supply.id)
-		check(actual.size()==1 and actual[0].y==supply.y,"Branch reward is placed once at its authored height: "+stage)
+		if stage=="roots":
+			check(actual.is_empty(),"The hollow ammo stays behind the maintenance cover")
+		else:
+			check(actual.size()==1 and actual[0].y==supply.y,"Branch reward is placed once at its authored height: "+stage)
 		for index in range(1,decks.size()):
 			var a: Rect2=decks[index-1]
 			var b: Rect2=decks[index]
@@ -150,6 +153,63 @@ func authored_branch_routes() -> void:
 	check(CampaignContent.relay_opening_blocked(w,scout),"The other attack cannot start in the release window")
 	drone.flash=0.
 	check(not CampaignContent.relay_opening_blocked(w,scout),"Player gets an ordinary roof encounter after the release window")
+
+func signature_branch_beats() -> void:
+	var w:=fresh()
+	w.load_section("water")
+	w.enemies.clear()
+	w.player=Vector2(5035.,w.floor_at(5035.))
+	for frame in 30:w.step(1./60.)
+	check(is_equal_approx(w.player.x,5035.),"Releasing movement on the dry basin approach leaves the character still")
+	w.player=Vector2(5870.,32.)
+	for frame in 30:w.step(1./60.)
+	check(w.player==Vector2(5870.,32.),"The fast current leaves the upper aiming deck still")
+	walk_to(w,6050.)
+	check(w.taken.has(CampaignGround.BASIN_UPPER_AMMO.id) and not w.taken.has(CampaignGround.BRANCH_SUPPLIES.water.id),"The accessible upper ledge gives a different reward")
+	w.player=Vector2(5880.,w.floor_at(5880.));w.velocity=Vector2.ZERO
+	for frame in 75:w.step(1./60.)
+	check(w.player.x>6010. and w.grounded() and w.taken.has(CampaignGround.BRANCH_SUPPLIES.water.id),"The lower current carries the player to its own score reward")
+	var sluice: Dictionary=w.hazards.filter(func(h):return h.id==CampaignGround.BASIN_SLUICE.id)[0]
+	sluice.clock=2.65
+	w.step(1./60.)
+	check(bool(sluice.warn),"The basin sluice telegraphs before the lower-floor shove")
+	var restored:=AionCampaignWorld.new()
+	w.zones.filter(func(z):return z.id==CampaignGround.BASIN_CURRENT.id)[0].x=5020.
+	check(restored.restore(w.snapshot()) and restored.zones.count(CampaignGround.BASIN_CURRENT)==1 and not restored.pickups.any(func(p):return p.id==CampaignGround.BASIN_UPPER_AMMO.id),"Exact Continue keeps the basin current once and its upper ammo claimed")
+
+	for initial_height in [-58.,-117.]:
+		w=fresh()
+		w.load_section("terrace")
+		w.enemies.clear()
+		w.player=Vector2(7660.,initial_height)
+		for frame in 43:w.step(1./60.)
+		check(CampaignGround.garden_draft_active(w.time),"The terrace launch follows the already active pennant")
+		w.move_axis=Vector2.RIGHT
+		w.jump_press();w.jump_release()
+		var best:=w.player.y
+		for frame in 100:
+			w.step(1./60.)
+			best=minf(best,w.player.y)
+			if w.taken.has(CampaignGround.GARDEN_LIFT_SUPPLY.id) and w.grounded():break
+		check(best<CampaignGround.GARDEN_LIFT_DECK.position.y and w.player.y==CampaignGround.GARDEN_LIFT_DECK.position.y and w.weapon=="beam","The timed gust takes an ordinary jump from either approach to the beam deck")
+
+	w=fresh()
+	w.load_section("roots")
+	w.enemies.clear()
+	w.player=Vector2(7615.,w.floor_at(7615.))
+	w.attack_press()
+	for frame in 66:w.step(1./60.)
+	w.attack_release()
+	check(w.activated.has(CampaignContent.ROOT_COVER) and w.pickups.any(func(p):return p.id==CampaignGround.BRANCH_SUPPLIES.roots.id),"Ordinary fire opens the root cover and exposes live ammo")
+	w.move_axis=Vector2.RIGHT
+	for frame in 72:
+		w.step(1./60.)
+		CampaignStory.step(w)
+	check(w.taken.has(CampaignGround.BRANCH_SUPPLIES.roots.id) and w.discovered.has("story:roots_secret"),"The lower walk reads the copy and collects the root cache")
+	check(restored.restore(w.snapshot()) and restored.objects.filter(func(o):return o.id==CampaignContent.ROOT_COVER and o.active).size()==1 and not restored.pickups.any(func(p):return p.id==CampaignGround.BRANCH_SUPPLIES.roots.id),"Exact Continue retains a single open cover without refreshing used root ammo")
+	w.activated.erase(CampaignContent.ROOT_COVER)
+	w.objects.assign(w.objects.filter(func(o):return o.id!=CampaignContent.ROOT_COVER))
+	check(restored.restore(w.snapshot()) and restored.activated.has(CampaignContent.ROOT_COVER) and restored.discovered.has("story:roots_secret") and not restored.pickups.any(func(p):return p.id==CampaignGround.BRANCH_SUPPLIES.roots.id),"An old exact save with a read copy keeps its open access and spent ammo")
 
 func run() -> void:
 	var w:=fresh()
@@ -249,5 +309,6 @@ func run() -> void:
 	terrain_regressions()
 	relay_travel()
 	authored_branch_routes()
+	signature_branch_beats()
 	print("RESULT: %d campaign terrain checks, %d failures"%[checks,failures])
 	quit(1 if failures else 0)

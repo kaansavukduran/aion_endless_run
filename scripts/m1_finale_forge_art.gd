@@ -8,30 +8,31 @@ const EDGE := Color("e3a76b")
 const LIGHT := Color("fff0af")
 const EMBER := Color("d36951")
 const ASH := Color("625151")
+const ECHO_LIGHT := Color("b5e4e2")
+const SERVICE_LIGHT := Color("addcb3")
 const LANTERNS := [1780., 2055., 2340., 2640., 2850.]
 const LANTERN_ORDER := [0, 1, 2, 1, 2]
 
 const FITTINGS_PATH := "res://assets/m1-root-engine-fittings.png"
+const TELEMETRY_PATH := "res://assets/m1-root-engine-telemetry.png"
 const CELL := 64.
 const SHEET_COLUMNS := 5
+const SIGNAL_CELL := 32.
+const SIGNAL_COLUMNS := 4
+enum Cue {PORT_LOCK, ROOT_EDGE, CHARGE, WAVE, ECHO, RETURN, SUPPLY_READY, SUPPLY_SPENT,
+	COPPER_CHIP, STEEL_CHIP, DUST_IMPACT, DUST_DRIFT, ROOT_HOOK, ROOT_FORK, PORT_HIT, ROOT_FISSURE}
 const SHUTTER_CELS := [3,4,8]
 const CHARGE_RIG := [Vector2(-78.,-141.),Vector2(91.,-159.)]
 
 static var fittings: Texture2D
-static var root_rind := PackedVector2Array([
-	Vector2(-11,0),Vector2(-9,-.32),Vector2(-4,-.49),Vector2(-5,-.66),Vector2(2,-.81),
-	Vector2(6,-1),Vector2(10,-.84),Vector2(8,-.56),Vector2(12,-.34),Vector2(10,0)
-])
-static var root_fibre := PackedVector2Array([
-	Vector2(-7,0),Vector2(-5,-.45),Vector2(0,-.55),Vector2(-1,-.65),Vector2(6,-.94),
-	Vector2(5,-.56),Vector2(8,-.37),Vector2(6,0)
-])
+static var telemetry: Texture2D
 
 static func motion_enabled(view) -> bool:
 	return view.host.motion_enabled and not view.host.options.reduced_motion
 
 static func prewarm() -> void:
 	if fittings==null:fittings=load(FITTINGS_PATH)
+	if telemetry==null:telemetry=load(TELEMETRY_PATH)
 
 static func collapse_clock(w) -> float:
 	return CampaignBossPressure.VICTORY_SECONDS if w.state=="complete" else float(w.victory_time)
@@ -44,7 +45,8 @@ static func body_frame(w,moving: bool) -> Vector2i:
 		var progress:=inverse_lerp(CampaignBossPressure.COLLAPSE_BEATS[0],1.72,t)
 		return Vector2i(11,clampi(int(progress*6.),0,5))
 	var phase:=clampi(int(w.boss.phase)-1,0,2)
-	var attacking:=float(w.boss.windup)>0. or float(w.boss.get("dash",0.))>0. or float(w.boss.get("echo_wait",0.))>0. or float(w.boss.get("eruption",0.))>0.
+	var attacking:=float(w.boss.windup)>0. or float(w.boss.get("dash",0.))>0. or float(w.boss.get("echo_wait",0.))>0.
+	attacking=attacking or float(w.boss.get("beam_warning",0.))>0. or float(w.boss.get("eruption",0.))>0.
 	var recovering:=CampaignBossPressure.core_exposed(w) or float(w.boss.get("recover",0.))>0.
 	var row:=phase*4+(1 if attacking else (2 if recovering else 0))
 	var frame:=posmod(int(float(w.boss.clock)*8.),6) if moving else 3
@@ -156,6 +158,19 @@ static func draw_piece(view,origin: Vector2,cel: int,flip: float=1.,angle: float
 	view.draw_texture_rect_region(fittings,Rect2(Vector2.ONE*(-CELL*.5),Vector2.ONE*CELL),source,tint)
 	view.draw_set_transform(Vector2.ZERO)
 
+static func draw_signal(view,point: Vector2,cel: Cue,scale: Vector2=Vector2.ONE,tint: Color=Color.WHITE) -> void:
+	prewarm()
+	if telemetry==null:return
+	var source:=Rect2(Vector2(cel%SIGNAL_COLUMNS,floori(float(cel)/SIGNAL_COLUMNS))*SIGNAL_CELL,Vector2.ONE*SIGNAL_CELL)
+	view.draw_set_transform(point.round(),0.,scale)
+	view.draw_texture_rect_region(telemetry,Rect2(Vector2.ONE*(-SIGNAL_CELL*.5),Vector2.ONE*SIGNAL_CELL),source,tint)
+	view.draw_set_transform(Vector2.ZERO)
+
+static func support_height(w,x: float,half_span: float) -> float:
+	# Seat the underside on the high side of the local grade, even when a
+	# collapse ends between the flat shelves.
+	return minf(w.floor_at(x),minf(w.floor_at(x-half_span),w.floor_at(x+half_span)))
+
 static func draw_port_drop(view,index: int,moving: bool) -> void:
 	var w=view.world
 	var contact: Vector2=w.boss.get("port_drop_"+str(index),Vector2.INF)
@@ -164,7 +179,7 @@ static func draw_port_drop(view,index: int,moving: bool) -> void:
 	var side:=-1. if index==0 else 1.
 	var progress:=clampf(elapsed/.63,0.,1.) if moving else 1.
 	var x:=contact.x+side*42.*progress
-	var home_y: float=w.floor_at(x)-14.
+	var home_y:=support_height(w,x,17.)-11.*1.16
 	var point:=Vector2(x,lerpf(contact.y,home_y,progress*progress))
 	draw_piece(view,point,6,side,side*progress*.21*(1.-progress),Color("c6a99b"),1.16)
 
@@ -181,10 +196,11 @@ static func draw_collapse_parts(view,moving: bool) -> void:
 			var start_x:=absf(start.x)
 			var start_y:=start.y
 			var x: float=pivot.x+handed*lerpf(start_x,139.,phase)
-			var terrain: float=w.floor_at(x)-14.
+			var terrain:=support_height(w,x,23.)-11.*1.5
 			var y:=lerpf(pivot.y+start_y,terrain,phase*phase)-sin(phase*PI)*18.
-			draw_piece(view,Vector2(x,y),12 if phase<.7 else 6,handed,handed*sin(phase*PI)*.42,Color.WHITE,lerpf(1.14,1.5,phase))
+			draw_piece(view,Vector2(x,y),12 if phase<.9 else 6,handed,handed*sin(phase*PI)*.42,Color.WHITE,lerpf(1.14,1.5,phase))
 			if moving and phase<.42:draw_sparks(view,view.at(Vector2(x,y))-Vector2(handed*12.,7.))
+			if moving:draw_ground_impact(view,x,armour_time-.68,handed)
 	var core_time:=t-CampaignBossPressure.COLLAPSE_BEATS[1]
 	var shed_start:=CampaignBossPressure.core_point(w)+Vector2(0.,22.)
 	if moving and core_time<0.:
@@ -193,18 +209,34 @@ static func draw_collapse_parts(view,moving: bool) -> void:
 	if core_time>=0.:
 		var phase:=clampf(core_time/.76,0.,1.) if moving else 1.
 		var x:=pivot.x+80.*phase*float(CampaignBossPressure.sprite_facing(w))
-		var y: float=lerpf(shed_start.y,w.floor_at(x)-12.,phase*phase)
+		var y:=lerpf(shed_start.y,support_height(w,x,10.)-9.*CampaignBossPressure.BODY_SCALE,phase*phase)
 		var heat:=smoothstep(.6,1.25,core_time)
 		draw_piece(view,Vector2(x,y),7,1.,0.,Color.WHITE.lerp(Color("8d7771"),heat))
 		if moving and phase<.36:draw_sparks(view,view.at(Vector2(x,y))-Vector2(5.,14.))
+		if moving:draw_ground_impact(view,x,core_time-.65,-float(CampaignBossPressure.sprite_facing(w)))
 	var dust_time:=t-CampaignBossPressure.COLLAPSE_BEATS[2]
-	if moving and dust_time>=0. and dust_time<.48:
-		var spread:=dust_time/.48
-		for i in range(-4,5):
-			var x:=pivot.x+i*29.*spread
-			var from_floor: float=w.floor_at(x)-sin(spread*PI)*float(8+absi(i)*4)
-			var p: Vector2=view.at(Vector2(x,from_floor))
-			view.draw_rect(Rect2(p,Vector2(4.+absi(i),3.)),Color(.72,.57,.43,1.-spread))
+	if dust_time<0.:return
+	for i in [-2,-1,1,2]:
+		var progress:=clampf((dust_time-absf(i)*.035)/.35,0.,1.) if moving else 1.
+		if progress<=0.:continue
+		var x:=pivot.x+float(i)*(54.+31.*progress)
+		var scale:=.84 if absi(i)==1 else .72
+		var rise:=sin(progress*PI)*(18. if absi(i)==1 else 11.)
+		var y:=support_height(w,x,9.)-13.*scale-rise
+		draw_signal(view,view.at(Vector2(x,y)),Cue.COPPER_CHIP if absi(i)==2 else Cue.STEEL_CHIP,Vector2(signf(i)*scale,scale))
+	if moving:
+		for i in range(-2,3):
+			draw_ground_impact(view,pivot.x+float(i)*51.,dust_time-absf(i)*.055,signf(i) if i!=0 else 1.)
+
+static func draw_ground_impact(view,x: float,elapsed: float,direction: float) -> void:
+	if elapsed<0. or elapsed>.43:return
+	var drift:=elapsed/.43
+	var x_at:=x+direction*floorf(28.*drift)
+	var floor: float=view.world.floor_at(x_at)
+	if not CampaignGround.has_floor(floor):return
+	var scale:=1.+floorf(drift*3.)*.22
+	var p: Vector2=view.at(Vector2(x_at,floor-12.*scale-floorf(sin(PI*drift)*12.)))
+	draw_signal(view,p,Cue.DUST_IMPACT if drift<.32 else Cue.DUST_DRIFT,Vector2(direction*scale,scale),Color(1.,1.,1.,1.-drift*.9))
 
 static func draw_sparks(view,point: Vector2) -> void:
 	view.draw_rect(Rect2(point+Vector2(-3.,-3.),Vector2(6.,6.)),LIGHT)
@@ -216,35 +248,89 @@ static func draw_sparks(view,point: Vector2) -> void:
 static func draw_floor(view) -> void:
 	var w=view.world
 	if w.section!="arena" or not bool(w.boss.active) or not bool(w.boss.engaged):return
+	if CampaignBossPressure.supply_ready(w) and CampaignWeapons.sidearm_stock(w)<=CampaignBossPressure.SUPPLY_GUIDANCE:
+		draw_service_path(view)
+	if int(w.boss.phase)==1 and float(w.boss.windup)>0.:
+		draw_port_fan(view)
+		return
 	var warning:=float(w.boss.get("beam_warning",0.))
 	var eruption:=float(w.boss.get("eruption",0.))
-	if warning>0. or eruption>0.:draw_eruption(view,warning,eruption)
+	if warning>0. or eruption>0.:
+		draw_eruption(view,warning,eruption)
+		return
 	var echo:=float(w.boss.get("echo_wait",0.))>0.
-	var charge:=CampaignBossPressure.dash_warning(w)
+	var dash:=float(w.boss.get("dash",0.))
+	var charge:=dash>0. or CampaignBossPressure.dash_warning(w)
 	if not echo and not charge and not CampaignBossPressure.wave_warning(w):return
 	var direction:=float(w.boss.get("echo_direction",-1.)) if echo else CampaignBossPressure.lane_direction(w)
 	var start:=float(w.boss.x)+direction*CampaignBossPressure.WAVE_OFFSET
 	var finish:=start+direction*CampaignBossPressure.WAVE_SPEED*CampaignBossPressure.WAVE_LIFE
 	if charge:
 		start=float(w.boss.x)-direction*CampaignBossPressure.DASH_RADIUS
-		finish=CampaignBossPressure.dash_destination(w,direction)+direction*CampaignBossPressure.DASH_RADIUS
-	draw_lane(view,start,finish,direction,charge,echo)
+		finish=CampaignBossPressure.dash_destination(w,direction,dash if dash>0. else CampaignBossPressure.DASH_TIME)+direction*CampaignBossPressure.DASH_RADIUS
+	var signal_id:=Cue.CHARGE if charge else (Cue.ECHO if echo else Cue.WAVE)
+	draw_lane(view,start,finish,direction,signal_id,dash>0.)
 
-static func draw_lane(view,start: float,finish: float,direction: float,charge: bool,echo: bool) -> void:
+static func draw_port_fan(view) -> void:
+	var w=view.world
+	var side:=CampaignBossPressure.active_port(w)
+	if int(w.boss.get("ports",[3,3])[side])<=0:return
+	var origin:=CampaignBossPressure.port_point(w,side)
+	var bearing:=CampaignBossPressure.port_heading(w,origin)
+	var aim: Vector2=w.boss.get("port_aim",w.player_hit_center())
+	var live:=1.-float(w.boss.windup)/CampaignBossPressure.PORT_WINDUP
+	var brighten:=motion_enabled(view) and live>.58
+	for i in range(0,CampaignBossPressure.PORT_SPREAD.size(),2):
+		var middle:=i==2
+		var direction:=bearing.rotated(CampaignBossPressure.PORT_SPREAD[i])
+		var limit:=CampaignBossPressure.port_preview_end(w,origin,direction)
+		var distance:=origin.distance_to(limit)
+		var step:=22 if middle else 30
+		for offset in range(28,int(distance)-4,step):
+			var pos: Vector2=view.at(origin+direction*float(offset))
+			if pos.x<-8. or pos.x>view.scene_w+8. or pos.y<-8. or pos.y>view.scene_h+8.:continue
+			view.draw_line(pos-direction*5.,pos+direction*5.,VOID,4.)
+			view.draw_line(pos-direction*4.,pos+direction*4.,(LIGHT if brighten else EDGE) if middle else COPPER,2.)
+		if not middle:continue
+		if distance>=origin.distance_to(aim):
+			draw_signal(view,view.at(aim),Cue.PORT_LOCK)
+		elif distance<CampaignBossPressure.PORT_SPEED*CampaignBossPressure.PORT_LIFE-8.:
+			draw_signal(view,view.at(limit),Cue.PORT_HIT)
+
+static func draw_lane(view,start: float,finish: float,direction: float,signal_id: Cue,active: bool) -> void:
 	var left:=maxf(0.,maxf(minf(start,finish),view.camera_x))
 	var right:=minf(view.world.length(),minf(maxf(start,finish),view.camera_x+view.scene_w))
-	var step:=24 if charge else 28
+	var charge:=signal_id==Cue.CHARGE
+	var ink:=EMBER if charge else (ECHO_LIGHT if signal_id==Cue.ECHO else EDGE)
+	var step:=18 if charge else 24
 	for i in range(ceili(left/step),floori(right/step)+1):
 		var x:=float(i*step)
-		var point: Vector2=view.at(Vector2(x,view.world.floor_at(x)-5.)).round()
-		if charge:
-			view.draw_rect(Rect2(point+Vector2(-8.,0.),Vector2(16.,5.)),Color("5d3435"))
-			view.draw_rect(Rect2(point+Vector2(-5.*direction,-3.),Vector2(10.,3.)),EMBER)
-			view.draw_rect(Rect2(point+Vector2(4.*direction,-1.),Vector2(4.,5.)),EDGE)
-		else:
-			var ink:=Color("a9d6e6") if echo else EDGE
-			view.draw_rect(Rect2(point-Vector2(5.,3.),Vector2(10.,3.)),ink)
-			if echo:view.draw_rect(Rect2(point+Vector2(-3.,2.),Vector2(6.,2.)),ink)
+		var floor: float=view.world.floor_at(x)
+		if not CampaignGround.has_floor(floor):continue
+		var point: Vector2=view.at(Vector2(x,floor-3.))
+		var width:=16. if charge else 12.
+		view.draw_rect(Rect2(point-Vector2(width*.5,1.),Vector2(width,6.)),VOID)
+		view.draw_rect(Rect2(point-Vector2(width*.5,0.),Vector2(width,2.)),ink.lightened(.24) if active else ink)
+		if i%4==0:draw_signal(view,point-Vector2(0.,15.),signal_id,Vector2(direction,1.))
+	if charge:
+		for x in [start,finish]:
+			if x<left or x>right:continue
+			var point: Vector2=view.at(Vector2(x,view.world.floor_at(x)))
+			view.draw_rect(Rect2(point-Vector2(3.,16.),Vector2(6.,18.)),VOID)
+			view.draw_rect(Rect2(point-Vector2(1.,14.),Vector2(2.,14.)),LIGHT)
+
+static func draw_wave(view,shot: Dictionary,point: Vector2) -> void:
+	var direction:=signf(float(shot.v.x))
+	var echo:=bool(shot.get("echo",false))
+	var signal_id:=Cue.ECHO if echo else Cue.WAVE
+	# The leading crest stays on the actual projectile center. The two echo
+	# ripples have a separate silhouette even when colors look alike.
+	draw_signal(view,point+Vector2(0.,-1.),signal_id,Vector2(direction*1.35,1.15))
+	if motion_enabled(view):
+		var frame:=posmod(int(float(shot.age)*20.),4)
+		for i in 3:
+			var trail:=point+Vector2(-direction*(16.+float(i)*5.),9.-float((frame+i)%4)*3.)
+			view.draw_rect(Rect2(trail.round(),Vector2(3.+float(i%2),2.)),ECHO_LIGHT if echo else EDGE)
 
 static func draw_eruption(view,warning: float,eruption: float) -> void:
 	var x:=float(view.world.boss.beam_x)
@@ -252,25 +338,61 @@ static func draw_eruption(view,warning: float,eruption: float) -> void:
 	if x+radius<view.camera_x or x-radius>view.camera_x+view.scene_w:return
 	var progress:=1.-warning/maxf(.1,float(view.world.boss.get("beam_duration",CampaignBossPressure.ERUPTION_WARNING)))
 	var moving:=motion_enabled(view)
-	for i in range(-8,9):
-		var root_x:=x+i*radius/8.
-		var point: Vector2=view.at(Vector2(root_x,view.world.floor_at(root_x))).round()
-		var edge:=absi(i)==8
-		view.draw_rect(Rect2(point+Vector2(-5.,-5.),Vector2(11.,10.)),VOID)
-		view.draw_rect(Rect2(point+Vector2(-5.,-7.),Vector2(11.,4.)),EDGE if edge or progress>=float(absi(i))/8. else EMBER)
-		if edge:
-			view.draw_rect(Rect2(point+Vector2(-3.,-22.),Vector2(6.,17.)),VOID)
-			view.draw_rect(Rect2(point+Vector2(-1.,-19.),Vector2(3.,14.)),LIGHT)
-		if eruption<=0. or edge or posmod(i,2)==1:continue
-		var height:=CampaignBossPressure.ERUPTION_HEIGHT*(.87+float(posmod(i,3))*.065)
-		if moving and eruption<.09:height*=.9
-		var lean:=-1. if posmod(i,4)==0 else 1.
-		view.draw_set_transform(point+Vector2(0.,1.),0.,Vector2(lean,roundf(height)))
-		view.draw_colored_polygon(root_rind,VOID)
-		view.draw_colored_polygon(root_fibre,EMBER)
-		view.draw_rect(Rect2(1.,-.64,3.,.34),EDGE)
-		view.draw_set_transform(Vector2.ZERO)
-		if eruption>.12:draw_sparks(view,point+Vector2(lean*13.,-height*.83).round())
+	for side in [-1.,1.]:
+		var edge_x: float=x+side*radius
+		var edge: Vector2=view.at(Vector2(edge_x,view.world.floor_at(edge_x)))
+		draw_signal(view,edge-Vector2(0.,15.),Cue.ROOT_EDGE)
+		for height in [43.,66.,89.,CampaignBossPressure.ERUPTION_HEIGHT]:
+			view.draw_rect(Rect2(edge-Vector2(2.,height),Vector2(4.,8. if height<100. else 4.)),VOID)
+			view.draw_rect(Rect2(edge-Vector2(0.,height),Vector2(2.,6. if height<100. else 2.)),EDGE)
+	for i in range(-4,5):
+		var root_x:=x+i*radius/4.5
+		var point: Vector2=view.at(Vector2(root_x,view.world.floor_at(root_x)))
+		if eruption<=0.:
+			var hot:=not moving or progress>=float(absi(i))/5.
+			draw_signal(view,point-Vector2(0.,5.),Cue.ROOT_FISSURE,Vector2(.82,1.),Color.WHITE if hot else Color("a99691"))
+			continue
+		var height:=CampaignBossPressure.ERUPTION_HEIGHT*(1. if i==0 else .78+float(posmod(i,3))*.06)
+		var lean:=-1. if posmod(i,2)==0 else 1.
+		draw_signal(view,point-Vector2(0.,roundf(height*.5)),Cue.ROOT_HOOK if i%2==0 else Cue.ROOT_FORK,Vector2(lean*.89,height/SIGNAL_CELL))
+		if moving and eruption>.12 and i%3==0:draw_sparks(view,point+Vector2(lean*8.,-height*.88).round())
+
+static func draw_service_path(view) -> void:
+	var w=view.world
+	var station: float=CampaignBossPressure.SUPPLY_X
+	if w.player.x<station+85.:return
+	var step:=150
+	var left:=maxf(station+85.,view.camera_x+24.)
+	var right:=minf(view.camera_x+view.scene_w-24.,w.player.x+110.)
+	for i in range(ceili(left/step),floori(right/step)+1):
+		var x:=float(i*step)
+		var floor: float=w.floor_at(x)
+		if CampaignGround.has_floor(floor):draw_signal(view,view.at(Vector2(x,floor+16.)),Cue.RETURN)
+	if station<view.camera_x-30. and w.player.x>view.camera_x:
+		var x: float=view.camera_x+22.
+		var floor: float=w.floor_at(x)
+		if CampaignGround.has_floor(floor):draw_signal(view,view.at(Vector2(x,floor+16.)),Cue.RETURN,Vector2(1.2,1.2))
+
+static func draw_supply(view) -> void:
+	var w=view.world
+	var x:=CampaignBossPressure.SUPPLY_X
+	if w.section!="arena" or not bool(w.boss.active) or x<view.camera_x-40. or x>view.camera_x+view.scene_w+40.:
+		return
+	var foot: Vector2=view.at(CampaignBossPressure.supply_point(w))
+	var ready:=CampaignBossPressure.supply_ready(w)
+	var recharge:=float(w.boss.get("supply_cooldown",0.))
+	draw_signal(view,foot-Vector2(0.,31.),Cue.SUPPLY_READY if ready else Cue.SUPPLY_SPENT,Vector2(2.,2.))
+	if recharge>0.:
+		var interval: float=CampaignBossPressure.SUPPLY_RECHARGE[clampi(int(w.boss.phase)-1,0,2)]
+		var charged:=1.-clampf(recharge/interval,0.,1.)
+		view.draw_rect(Rect2(foot+Vector2(-18.,-8.),Vector2(floorf(34.*charged),2.)),SERVICE_LIGHT)
+	if ready and absf(w.player.x-x)<210. and view.font!=null:
+		var label: String=view.host.t("boss_supply_ready")
+		var width: float=ceilf(view.font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x)
+		var label_pos:=foot+Vector2(-roundf(width*.5),-60.)
+		view.draw_rect(Rect2(label_pos-Vector2(5.,13.),Vector2(width+10.,17.)),Color("181b28ef"))
+		view.draw_rect(Rect2(label_pos-Vector2(5.,14.),Vector2(width+10.,1.)),SERVICE_LIGHT)
+		view.draw_string(view.font,label_pos,label,HORIZONTAL_ALIGNMENT_LEFT,-1,14,SERVICE_LIGHT)
 
 static func draw_lanterns(view) -> void:
 	var w=view.world

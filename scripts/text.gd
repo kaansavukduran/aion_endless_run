@@ -755,6 +755,12 @@ static func language_for_locale(locale: String) -> String:
 	var primary := locale.to_lower().replace("_", "-").split("-")[0]
 	return primary if primary in LANGUAGES else "en"
 
+static func overridden_language(config: ConfigFile) -> String:
+	if int(config.get_value("prefs", "language_mode_revision", 0)) < 2 or not bool(config.get_value("prefs", "language_override", false)):
+		return ""
+	var stored := str(config.get_value("prefs", "language", ""))
+	return stored if stored in LANGUAGES else ""
+
 # Current playable roster copy; archived translations are not selectable.
 const CURRENT := {
  "tr":{"power_owl_feather":"Ömer’in Tüyü","power_wolf_charm":"Melun’un Tılsımı","desc_owl_feather":"Ömer gökten iki kez kaya atar; patlama yakındaki düşmanlara etkilidir.","desc_wolf_charm":"Melun en fazla iki düşmana koşup ısırır.","discoveries":"KEŞFEDİLEN GÜÇLER %d","characters":"Kahramanlar","name_rabbit":"Ayça","pad_remap_help":"Aion: çift sıçrama. Ayça ve Eren: zıplamayı tut, bırakınca yüksel. Ömer'in tüyü ve Melun'un mührü yardımcı güçlerdir.","motion_help":"Sol/sağ tık veya F: ateş · Space: zıpla · ↓: takla · Esc: duraklat · 15 aktif saniye = 1 seviye. Ayça ve Eren: tut, bırak ve sıçra.","charge_glide_help":"Ayça ve Eren: zıplamayı tutarak güç biriktir, bırakınca yüksel. Ömer ve Melun artık toplanabilir yardımcı güçlerdir."},

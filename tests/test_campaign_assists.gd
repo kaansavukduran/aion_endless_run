@@ -92,11 +92,24 @@ func run() -> void:
  var rock_victim:=enemy(w,1180.,1)
  for tick in 300:
   w.step(.01)
+  if owl.phase=='drop':break
+ var hover:=Vector2(float(owl.x),float(owl.y));var flight_face:=int(owl.facing)
+ check(owl.phase=='drop' and owl.stones.is_empty() and int(owl.remaining)==2,'Owl holds its stone and charge during talon windup')
+ for tick in 30:
+  w.step(.01)
   if not owl.stones.is_empty():break
  check(not owl.stones.is_empty(),'Refresh fixture contains an already falling owl stone')
- var hover:=Vector2(float(owl.x),float(owl.y));var flight_face:=int(owl.facing)
+ var release_art:=CampaignAssistArt.pose(owl,true)
+ var release_origin:=CampaignAssistArt.owl_stone_origin(owl,CampaignAssists.DROP_RELEASE_FRAME)
+ check(owl.phase=='drop_recover' and release_art.source_row==1 and release_art.source_frame==CampaignAssists.DROP_RELEASE_FRAME,'The stone first appears on the open-talon cel')
+ check(owl.stones.size()==1 and Vector2(float(owl.stones[0].x),float(owl.stones[0].y)).is_equal_approx(release_origin),'The stone starts exactly at the visible talon grip')
+ var mirrored:=owl.duplicate();mirrored.facing=-flight_face
+ var grip:=CampaignAssistArt.owl_stone_origin(owl,1)-hover
+ var mirror_grip:=CampaignAssistArt.owl_stone_origin(mirrored,1)-hover
+ check(is_equal_approx(grip.x,-mirror_grip.x) and is_equal_approx(grip.y,mirror_grip.y),'The carried stone mirrors with the talons without changing height')
+ check(CampaignAssistArt.pose(owl,false).source_frame==CampaignAssists.DROP_RELEASE_FRAME,'Reduced-motion release uses a fixed grip at the actual launch point')
  advance(w,.12)
- check(Vector2(float(owl.x),float(owl.y))==hover and int(owl.facing)==flight_face and CampaignAssistArt.pose(owl,true).source_row==1,'Owl holds a stable release anchor and draws a separate talon-opening animation')
+ check(Vector2(float(owl.x),float(owl.y))==hover and int(owl.facing)==flight_face and CampaignAssistArt.pose(owl,true).source_row==1 and owl.stones.size()==1,'Owl holds a stable release anchor and releases exactly one stone during the separate animation')
  collect(w,'owl_feather','owl:refresh:2')
  check(w.assists.any(func(a):return not a.stones.is_empty()),'Refreshing an owl preserves its already released falling stone')
  owl=w.assists[0]
@@ -110,7 +123,7 @@ func run() -> void:
  w=clean();collect(w,'owl_feather','owl:late');owl=w.assists[0]
  var late_target:=enemy(w,900.,1);late_target.y=-700.;late_target.home=Vector2(900,-700.)
  enemy(w,1000.,2);owl.age=17.5;owl.x=900.;owl.y=-900.;owl.clock=0.
- w.step(.01)
+ advance(w,.2)
  check(not owl.stones.is_empty() and int(owl.remaining)==1,'Late-life fixture launches one physical stone before expiry')
  w.damage_enemy(late_target,10)
  advance(w,1.05)
@@ -118,6 +131,15 @@ func run() -> void:
  check(not owl.stones.is_empty() and w.assist_attacks==0,'At expiry a previously released high-altitude stone continues its physical fall')
  advance(w,1.1)
  check(w.assist_attacks==1 and w.assists.is_empty(),'The last pre-expiry stone impacts once and the expired helper then leaves')
+ # A running player may drop through a deck while the falling rock strikes it.
+ w=clean();collect(w,'owl_feather','owl:deck');owl=w.assists[0]
+ w.platforms.append(Rect2(970.,-100.,90.,8.));w.drop_through_time=.3
+ owl.stones.append({'x':1000.,'y':-150.,'vy':250.,'age':0.})
+ for tick in 30:
+  CampaignAssists.step_stones(w,owl,.01)
+  if owl.stones.is_empty():break
+ var impact:=Vector2(1000.,-100.-CampaignAssists.STONE_FOOT)
+ check(owl.stones.is_empty() and w.assist_attacks==1 and w.blasts.any(func(b):return b.p.is_equal_approx(impact)),'Falling stone strikes the raised deck exactly even while the player can drop through it')
  # Section transition is a position reset, not an invented extra charge.
  for key in ['owl_feather','wolf_charm']:
   w=clean();collect(w,key,'transition:'+key);var a: Dictionary=w.assists[0];a.remaining=1;a.x=6000.;a.y=-900.;a.age=10.
@@ -138,5 +160,8 @@ func run() -> void:
   check(M1SupportArt.DATA.data.frames.has(key+':0'),'The actual helper/prop key has explicitly registered artwork: '+key)
   var pose: Dictionary=art.pose(key)
   check(str(pose.source_row)==key and pose.texture.get_width()>8 and pose.texture.get_height()>8,'The renderer loads the requested named support artwork: '+key)
+ var stone: Dictionary=M1SupportArt.DATA.data.frames['owl_stone:0']
+ var foot: float=(float(stone.bounds[3])-float(stone.origin[1]))*float(stone.scale)
+ check(absf(CampaignAssists.STONE_FOOT-foot)<.5,'The registered lower edge is the actual stone contact point')
  check(not M1SupportArt.DATA.data.frames.has('unknown_support:0'),'Unknown support art has no registered fallback alias')
  print('RESULT: ',checks,' campaign assist checks, ',failures,' failures');quit(1 if failures else 0)

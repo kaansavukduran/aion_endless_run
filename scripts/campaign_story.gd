@@ -24,10 +24,10 @@ const WORDS := {
 	"story_gardener": ["Bahçıvan · Fenerler önce yukarıdan aşağı söndü. Üst hatta bak.", "Gardener · The upper lanterns went dark first. Check that line."],
 	"story_observer": ["Gözcü · Su kapısı fenerlerden hemen sonra kapandı.", "Observer · The floodgate closed right after the lanterns went dark."],
 	"story_archivist": ["Arşivci · Emrin mührü doğru görünüyor. İmza kayıtlarda yok.", "Archivist · The order has a seal. Its signature is missing from the records."],
-	"story_water": ["Bakım levhası · Alt kanal, Bakır Röle’ye bağlı.", "Service plate · The lower channel leads to Copper Relay."],
+	"story_water": ["Bakım levhası · Röleye giderken altta akıntıyı, üstte iskeleyi kullan.", "Service plate · Ride the current below or take the decks above to reach the relay."],
 	"story_top": ["Üst iskeledeki bakır kablolar röleye uzanıyor.", "The upper deck’s copper wires run to the relay."],
-	"story_terrace": ["Teras levhası · Üst bakım iskelesinde ikmal bırakılmış.", "Terrace plate · Supplies were left on the upper service deck."],
-	"story_roots": ["Ana kök hattı röleye gider. Eski bakım yolu çukurda kalmış.", "The main root line leads to the relay. The old service lane is in the hollow."],
+	"story_terrace": ["Teras levhası · Flama yükselince sıçra. Rüzgâr üst ikmale taşır.", "Terrace plate · Jump as the pennant rises. The gust takes you to the upper supply."],
+	"story_roots": ["Röleye kemerden git. Bakım emrinin kopyası çukurda, kapağın altında.", "Take the arch to the relay. A copy of the maintenance order is under the cover in the hollow."],
 	"story_roots_secret": ["Bakım kopyası · Emrin mührü sonradan basılmış. Burada yedek cephane var.", "Maintenance copy · The order was sealed later. Spare rounds are here."],
 	"won_text": ["Fenerler yeniden yanıyor. Sahte bakım emri, donmuş gözlemevinin çağrı kodunu taşıyor.", "The lanterns burn again. The forged maintenance order carries the frozen observatory’s call sign."]
 }
@@ -118,7 +118,7 @@ static func step(w) -> void:
 				return
 		if opening_slot and w.player.x >= 515. and w.player.x < 1050. and record(w, "story_lantern"):
 			return
-	if section == "roots" and w.player.x >= float(CampaignGround.BRANCH_ZONES.roots.x) and reads_ground_plate(w, ROOT_COPY_X, 68.) and record(w, "story_roots_secret"):
+	if section == "roots" and w.activated.has(CampaignContent.ROOT_COVER) and w.player.x >= float(CampaignGround.BRANCH_ZONES.roots.x) and reads_ground_plate(w, ROOT_COPY_X, 68.) and record(w, "story_roots_secret"):
 		return
 	var route_clue: Array = ROUTE_CLUES.get(section, [])
 	if not route_clue.is_empty() and reads_ground_plate(w, PLATE_X, 130.):
@@ -139,7 +139,7 @@ static func draw(v) -> void:
 	elif ROUTE_CLUES.has(w.section):
 		var route: Array = ROUTE_CLUES[w.section]
 		draw_plate(v, PLATE_X, route[0], route[1])
-		if w.section == "roots":
+		if w.section == "roots" and w.activated.has(CampaignContent.ROOT_COVER):
 			draw_plate(v, ROOT_COPY_X, "story_roots_secret", "route_root_secret")
 
 static func draw_plate(v, x: float, clue: String, art: String) -> void:

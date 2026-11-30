@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.61.0 · Siperler, bakım yolları ve Kök Motoru
+
+Kıyı ve İskele’de üst ikmal yoluna sıçra veya zemindeki siperlerden geç. Su Kanalı’nda akıntıyı kullan, Bahçe Terasları’nda rüzgârın açılmasını bekle, Kök Geçidi’nde bakım kapağını bul. Kök Motoru’nda dalga, kök çıkışı ve hücum farklı zemin işaretleriyle okunur. Mission 1’in piksel paftaları RGBA8 veya üzeri kaynak derinliğiyle denetlenir. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
 ## 0.60.0 · Kırık İskele ve Fener Kavşağı
 
 Üst yolda yük asansörüyle roketatara çık. Bakım yolunda siperlerin arasından sıyrıl veya kabuklu böceği kafese çek. Alt kanalda akıntıyla ilerleyip pompayı çalıştırarak bir bekçiyi ve bakım basamaklarını aç. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

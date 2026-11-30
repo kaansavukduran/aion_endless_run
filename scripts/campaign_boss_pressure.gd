@@ -17,6 +17,9 @@ const DASH_CLEARANCE := 80.
 const DASH_MIN_X := 1890.
 const CORE_RECOVERY := 1.25
 const PORT_WINDUP := .80
+const PORT_SPEED := 265.
+const PORT_LIFE := 2.
+const PORT_SPREAD := [-.24,-.12,0.,.12,.24]
 const ECHO_DELAY := .77
 const WAVE_SPEED := 320.
 const WAVE_OFFSET := 101.
@@ -35,6 +38,7 @@ const LANTERN_BEATS := [1.76, 2.10, 2.48]
 # every hero. The station refills only the low sidearm, never premium ammo.
 const SUPPLY_X := 1740.
 const SUPPLY_LOW := 14
+const SUPPLY_GUIDANCE := 5
 const SUPPLY_ROUNDS := 32
 const SUPPLY_RECHARGE := [2.2, 2.6, 3.]
 
@@ -139,24 +143,58 @@ static func fire_port(w) -> void:
 	if int(w.boss.get("ports",[3,3])[side])<=0:return
 	w.pending_events.append("boss_port")
 	var origin:=port_point(w,side)
-	var heading: Vector2=(Vector2(w.boss.get("port_aim",w.player_hit_center()))-origin).normalized()
-	for angle in [-.24,-.12,0.,.12,.24]:
-		w.bullets.append({"p":origin,"v":heading.rotated(angle)*265.,"owner":"enemy","age":0.,"kind":"seed","damage":1,"pierce":0,"hit":[],"boss_shot":true,"life":2.0})
+	var heading:=port_heading(w,origin)
+	for angle in PORT_SPREAD:
+		w.bullets.append({"p":origin,"v":heading.rotated(angle)*PORT_SPEED,"owner":"enemy","age":0.,"kind":"seed","damage":1,"pierce":0,"hit":[],"boss_shot":true,"life":PORT_LIFE})
+
+static func port_heading(w,origin: Vector2) -> Vector2:
+	return (Vector2(w.boss.get("port_aim",w.player_hit_center()))-origin).normalized()
 
 static func port_cover(w,shot: Dictionary,from: Vector2,to: Vector2) -> bool:
 	if w.section!="arena" or shot.owner!="enemy" or shot.kind!="seed" or not shot.get("boss_shot",false):return false
+	return arena_cover_contact(w,from,to).is_finite()
+
+static func cover_contact(from: Vector2,to: Vector2,rect: Rect2) -> Vector2:
+	if maxf(from.x,to.x)<rect.position.x or minf(from.x,to.x)>rect.end.x or maxf(from.y,to.y)<rect.position.y or minf(from.y,to.y)>rect.end.y:return Vector2.INF
+	if rect.has_point(from):return from
+	var best:=Vector2.INF
+	var previous:=Vector2(rect.position.x,rect.end.y)
+	for corner: Vector2 in [rect.position,Vector2(rect.end.x,rect.position.y),rect.end,previous]:
+		var hit: Variant=Geometry2D.segment_intersects_segment(from,to,previous,corner)
+		if hit is Vector2 and from.distance_squared_to(hit)<from.distance_squared_to(best):best=hit
+		previous=corner
+	return best
+
+static func arena_cover_contact(w,from: Vector2,to: Vector2) -> Vector2:
+	var best:=Vector2.INF
 	for deck: Rect2 in CampaignGround.ARENA_WALKWAYS:
 		if deck not in w.platforms or w.disabled_platforms.has(deck.position.x):continue
 		if maxf(from.x,to.x)<deck.position.x or minf(from.x,to.x)>deck.end.x:continue
-		if CampaignRescue.crosses_rect(from,to,Rect2(deck.position,Vector2(deck.size.x,24.))):return true
+		var hit:=cover_contact(from,to,Rect2(deck.position,Vector2(deck.size.x,24.)))
+		if from.distance_squared_to(hit)<from.distance_squared_to(best):best=hit
 		# Match CampaignTimberArt's two actual posts on these short decks.
 		for dx in [14.,deck.size.x-26.]:
 			var left: float=deck.position.x+dx
 			var floor: float=w.floor_at(left+6.)
 			if not CampaignGround.has_floor(floor) or floor-deck.position.y<=24.:continue
 			var post:=Rect2(left,deck.position.y+16.,12.,floor-deck.position.y-22.)
-			if CampaignRescue.crosses_rect(from,to,post):return true
-	return false
+			hit=cover_contact(from,to,post)
+			if from.distance_squared_to(hit)<from.distance_squared_to(best):best=hit
+	return best
+
+static func port_preview_end(w,origin: Vector2,direction: Vector2) -> Vector2:
+	var limit:=origin+direction*PORT_SPEED*PORT_LIFE
+	var contact:=arena_cover_contact(w,origin,limit)
+	if contact.is_finite():limit=contact
+	# The preview is drawn in small pixel dashes. End at the first terrain
+	# contact rather than projecting the fan through an intervening slope.
+	var count:=maxi(1,ceili(origin.distance_to(limit)/8.))
+	for i in range(1,count+1):
+		var point:=origin.lerp(limit,float(i)/count)
+		var floor: float=w.floor_at(point.x,point.y)
+		if CampaignGround.has_floor(floor) and point.y>=floor:
+			return Vector2(point.x,floor)
+	return limit
 
 static func step_roots(w,dt: float) -> void:
 	var boss: Dictionary=w.boss
@@ -231,37 +269,6 @@ static func step_supply(w,dt: float) -> void:
 	w.notice_time=1.65
 	w.pending_events.append("pickup")
 	w.pending_events.append("boss_supply")
-
-static func draw_supply(view) -> void:
-	var w=view.world
-	if w.section!="arena" or not bool(w.boss.active) or SUPPLY_X<view.camera_x-36. or SUPPLY_X>view.camera_x+view.scene_w+36.:
-		return
-	var foot: Vector2=view.at(supply_point(w)).round()
-	var ready:=supply_ready(w)
-	var recharge:=float(w.boss.get("supply_cooldown",0.))
-	var copper:=Color("cf9862")
-	var frame:=Color("253242")
-	var lamp:=Color("bce6ae") if ready else Color("987351")
-	view.draw_rect(Rect2(foot+Vector2(-26.,-38.),Vector2(52.,38.)),Color("161d2a"))
-	view.draw_rect(Rect2(foot+Vector2(-22.,-34.),Vector2(44.,29.)),frame)
-	view.draw_rect(Rect2(foot+Vector2(-18.,-39.),Vector2(36.,5.)),copper)
-	view.draw_rect(Rect2(foot+Vector2(-17.,-25.),Vector2(34.,15.)),Color("111b26"))
-	for i in 3:
-		var tab:=foot+Vector2(-10.+i*8.,-23.)
-		view.draw_rect(Rect2(tab,Vector2(4.,10.)),lamp)
-		view.draw_rect(Rect2(tab+Vector2(1.,-2.),Vector2(2.,2.)),Color("f4cf91") if ready else frame)
-	for side in [-1.,1.]:
-		view.draw_rect(Rect2(foot+Vector2(side*19.-2.,-30.),Vector2(4.,4.)),copper)
-		view.draw_rect(Rect2(foot+Vector2(side*20.-6.,-5.),Vector2(12.,5.)),Color("655566"))
-	if recharge>0.:
-		var interval: float=SUPPLY_RECHARGE[clampi(int(w.boss.phase)-1,0,2)]
-		view.draw_rect(Rect2(foot+Vector2(-17.,-8.),Vector2(floorf(34.*(1.-clampf(recharge/interval,0.,1.))),2.)),copper)
-	if ready and absf(w.player.x-SUPPLY_X)<210. and view.font!=null:
-		var label: String=view.host.t("boss_supply_ready")
-		var width: float=ceilf(view.font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x)
-		var label_pos:=foot+Vector2(-roundf(width*.5),-49.)
-		view.draw_rect(Rect2(label_pos-Vector2(4.,13.),Vector2(width+8.,17.)),Color("181b28e8"))
-		view.caption(label,label_pos,14)
 
 static func floor_pivot(w) -> Vector2:
 	return Vector2(float(w.boss.x),float(w.boss.y))

@@ -406,19 +406,21 @@ func build_menu() -> void:
 			if compact:
 				column.add_theme_constant_override("separation",6)
 				menu.add_theme_stylebox_override("panel",options.style("surface","border",12))
-			result_score=paragraph("",28)
+			result_score=paragraph("",28 if compact else 34)
+			result_score.add_theme_color_override("font_color",options.color("accent"))
 			result_score.name="CampaignResultScore";column.add_child(result_score)
 			update_result_score(0.)
 			var rescues:=world.life_rescues()
-			if world.losses==0 and rescues>=3:column.add_child(paragraph(t("rank_perfect" if rescues>=6 else "rank_great"),21))
+			if world.losses==0 and rescues>=3:
+				var rank:=paragraph(t("rank_perfect" if rescues>=6 else "rank_great"),21)
+				rank.add_theme_color_override("font_color",options.color("success"))
+				column.add_child(rank)
 			if not compact:
 				var tally:=result_breakdown()
 				if not tally.is_empty():column.add_child(paragraph(tally,16))
 				column.add_child(paragraph(t("life_rescues")+" %d · "%rescues+t("elapsed")+" "+elapsed_time(world.time)+" · "+t("continue_count")+" %d"%world.continues_used,18))
-				if not world.route.is_empty() and options.text_scale<=1.5:
-					column.add_child(paragraph(t("route")+": "+" → ".join(world.route.map(func(s):return t(s))),16))
 				if new_best:column.add_child(paragraph(t("new_best"),17))
-			column.add_child(paragraph(t("to_be_continued"),18))
+			column.add_child(paragraph(t("to_be_continued"),20))
 			var replay:=action(t("restart"),begin_new,true);replay.name="CampaignReplay"
 			var details:=action(t("details"),func():detail_page=0;menu_kind="result_details";build_ui());details.name="CampaignReportDetails"
 			var back:=action(t("back"),return_main);back.name="CampaignReportMain"
@@ -1240,7 +1242,7 @@ func update_hud() -> void:
 		var boss_cue:= "" if cue.is_empty() else " · "+t(cue)
 		objective=t("arena")+" · "+t("phase")+" "+str(world.boss.phase)+boss_cue
 		if world.notice=="boss_supply_taken" and world.notice_time>0.:objective+="\n"+t(world.notice)
-		elif CampaignBossPressure.supply_ready(world) and world.ammunition<=5 and world.player.x>CampaignBossPressure.SUPPLY_X+160.:
+		elif CampaignBossPressure.supply_ready(world) and CampaignWeapons.sidearm_stock(world)<=CampaignBossPressure.SUPPLY_GUIDANCE and world.player.x>CampaignBossPressure.SUPPLY_X+160.:
 			objective+="\n← "+t("boss_supply_ready")
 	if subtitle.text!=objective:
 		var objective_width:=0.

@@ -70,30 +70,56 @@ static func defeat_position(w, enemy: Dictionary, point: Vector2) -> Vector2:
 			point.y += minf(0., float(DATA.data.references[kind].foot) + age * age * 700.)
 	return point
 
+# Impact debris shares the registered fall anchor while keeping each material
+# readable at native scale. Two mirrored silhouettes per material are enough.
+const DEBRIS_PIXELS := {
+	"metal": [
+		["   00", "  0330", " 032320", "03222110", " 012110", "  0100", "   0"],
+		[" 0000", "032230", "033210", "01210", " 010"],
+	],
+	"feather": [
+		["      00", "    0030", "  003320", "00333220", "0332210", " 01200", "  00"],
+		["  00", " 0320", "033220", " 03220", " 012210", "  0110", "   00"],
+	],
+	"dust": [
+		["   000", " 0032200", "033223220", "032222210", " 0111110", "   000"],
+		["  000", " 03320", "03222200", "032222210", " 0111110"],
+	],
+}
+const DEBRIS_INK := {
+	"metal":{"0":Color("423341"), "1":Color("875857"), "2":Color("c98563"), "3":Color("f4d38b")},
+	"feather":{"0":Color("493b56"), "1":Color("6c6584"), "2":Color("a691bd"), "3":Color("d8c6e0")},
+	"dust":{"0":Color("534450"), "1":Color("796b6e"), "2":Color("a9947f"), "3":Color("d3bf9d")},
+}
+static var debris_cels: Dictionary = {}
+
+static func debris_pose(material: String, index: int) -> Texture2D:
+	var variant := posmod(index, 2)
+	var key := "%s:%d" % [material, variant]
+	if not debris_cels.has(key):
+		debris_cels[key] = CampaignProjectileArt.texture(DEBRIS_PIXELS[material][variant], DEBRIS_INK[material])
+	return debris_cels[key]
+
 static func draw_defeat_burst(view, effect: Dictionary) -> void:
 	var point: Vector2 = view.at(effect.p)
 	var in_motion: bool = view.host.motion_enabled and not view.host.options.reduced_motion
-	var progress := clampf(float(effect.age) / float(effect.life), 0., 1.) if in_motion else .28
+	var age := clampf(float(effect.age) / float(effect.life), 0., 1.)
+	var progress := age if in_motion else .28
+	var fade := 1. - smoothstep(.30, 1., age)
 	var material: String = effect.material
-	var shade := Color("372c3f")
-	var ink := Color("efbd81") if material == "metal" else (Color("c7b3dd") if material == "feather" else Color("ad9b81"))
-	var core := Color("fff0b3") if material == "metal" else ink.lightened(.22)
-	shade.a = 1. - progress
-	ink.a = shade.a
-	core.a = shade.a
-	for i in (5 if in_motion else 2):
+	for i in range(5 if in_motion else 2):
 		var side := -1. if i % 2 == 0 else 1.
-		var spread := (8. + float(i) * 6.) * (.55 + progress)
-		var lift := float(12 + 5 * (i % 3))
-		if material == "metal": lift *= 1.65
-		var y := -sin(progress * PI) * lift
-		var p := (point + Vector2(side * spread * float(effect.facing), y)).round()
-		var size := Vector2(5., 3.)
+		var spread := (5. + float(i) * 5.) * (.55 + progress)
+		var peak := float(9 + 6 * (i % 3))
+		if material == "metal":
+			peak *= 1.55
+		var y := -sin(progress * PI) * peak
 		if material == "feather":
-			p.y -= float(i % 3) * 5.
-			size = Vector2(7., 3.) if i % 2 == 0 else Vector2(3., 7.)
-		elif material == "dust":
-			size = Vector2(7. + float(i % 3) * 2., 4.)
-		view.draw_rect(Rect2(p - Vector2(1., 1.), size + Vector2(2., 2.)), shade)
-		view.draw_rect(Rect2(p, size), ink)
-		view.draw_rect(Rect2(p, Vector2(minf(3., size.x), 1.)), core)
+			y -= float(i % 3) * 4.
+		var cent := (point + Vector2(side * spread * float(effect.facing), y)).round()
+		var cel := debris_pose(material, i)
+		var size := cel.get_size() * (1.35 if material == "dust" else 1.2)
+		view.draw_texture_rect(cel, Rect2((cent - size * .5).round(), size.round()), false, Color(1., 1., 1., fade))
+		if material == "metal" and in_motion and age < .65:
+			var tip := cent + Vector2(side * float(effect.facing) * 7., -3.)
+			view.draw_line(cent, tip, Color(Color("f8cb86"), fade), 1.)

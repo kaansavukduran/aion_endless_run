@@ -22,6 +22,7 @@ jobs:
       - name: Web loader packaging contracts
         run: |
           python3 -m pip install Pillow==12.0.0
+          python3 packaging/inspect_visual_assets.py --json build/test-results/visual-assets.json
           python3 tests/test_web_packaging.py
           python3 -m unittest discover -s tests -p 'test_android_*.py'
           python3 -m unittest discover -s tests -p test_macos_dmg.py

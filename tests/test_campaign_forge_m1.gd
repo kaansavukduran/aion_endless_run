@@ -22,9 +22,11 @@ func run() -> void:
 		check(w.encounters.all(func(e):return not str(e.get("role","")).is_empty()),"Every leaf encounter has an authored role: "+leaf)
 		var zone_ids:=w.zones.map(func(zone):return str(zone.id))
 		var expected: Array=[leaf+":flow",leaf+":flow:late"]
+		if leaf=="water":expected.append(CampaignGround.BASIN_CURRENT.id)
 		if leaf=="terrace":expected.append("terrace:garden-draft")
 		if leaf=="roots":expected.append("roots:hollow-shade")
-		check(zone_ids==expected and w.hazards.size()==3,"Leaf route keeps the original effects and its authored alternate-lane zone: "+leaf)
+		var hazards:=4 if leaf=="water" else 3
+		check(zone_ids==expected and w.hazards.size()==hazards,"Leaf route keeps the original effects and its authored alternate-lane zone: "+leaf)
 		check(w.rooms.size()==2,"Leaf route keeps 2 optional secret rooms: "+leaf)
 
 	# 2. Authored MAIN_PLANS & shore bridge preservation

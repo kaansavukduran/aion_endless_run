@@ -131,6 +131,30 @@ func open_quay() -> void:
 	restored.move_axis=Vector2.RIGHT;frames(restored,100)
 	check(restored.player.x>x+45.,"Normal walking can pass the old scenery gate after Continue")
 
+func field_approaches() -> void:
+	var shore := stage("shore")
+	var shore_roof: Rect2 = CampaignRoutes.SHELTERS.shore[2]
+	var fruit: Dictionary = CampaignRoutes.SHORE_WATCH_FRUIT
+	check(shore.pickups.has(fruit) and shore_roof.has_point(Vector2(fruit.x,fruit.y+31.)), "Shore promise puts fruit on the shelter roof")
+	var top := shore_roof.position.y
+	var screen_x: float=fruit.x
+	check(CampaignRoutes.crow_roof_contact(shore,Vector2(screen_x,top-90.),Vector2(screen_x,0.))==Vector2(screen_x,top), "Crow and the warning share the visible roof stop")
+	shore.platforms.erase(shore_roof)
+	check(not CampaignRoutes.crow_roof_contact(shore,Vector2(screen_x,top-90.),Vector2(screen_x,0.)).is_finite(), "No roof intercept remains when the slab is missing")
+	var quay := stage("quay")
+	var roof := CampaignRoutes.QUAY_DISPATCH_ROOF
+	var cache := CampaignRoutes.QUAY_DISPATCH_AMMO
+	var ledge:=Rect2(8305.,-132.,170.,18.)
+	check(ledge in quay.platforms and roof in quay.platforms and roof.position.x-ledge.end.x<72., "Quay high cache follows a normal jump from the preceding deck")
+	check(quay.pickups.has(cache) and quay.floor_at(cache.x,0.)>roof.end.y+CampaignRoutes.STAND_HEIGHT, "Quay cache sits above an open ground lane")
+	quay.platforms.erase(roof)
+	quay.pickups.erase(cache)
+	quay.ammunition=7
+	var restored:=AionCampaignWorld.new()
+	check(restored.restore(quay.snapshot()) and restored.ammunition==7 and roof in restored.platforms and restored.pickups.has(cache), "An old exact quay checkpoint acquires the new shelter and leaves ammunition intact")
+	quay.taken[cache.id]=true
+	check(restored.restore(quay.snapshot()) and not restored.pickups.has(cache), "A claimed quay cache cannot reappear after Continue")
+
 func open_encounters() -> void:
 	var w := stage("shore")
 	for section: String in AionCampaignWorld.STAGES:
@@ -259,6 +283,6 @@ func verify_peek() -> void:
 	check(standard.hp==0, "The actual shot can reach the marked long-range lane")
 
 func run() -> void:
-	lower_lane();roof_lane();flow_and_respawn();open_quay();open_encounters();defeat_contacts();verify_peek()
+	lower_lane();roof_lane();flow_and_respawn();open_quay();field_approaches();open_encounters();defeat_contacts();verify_peek()
 	print("RESULT: %d Forge Relay checks, %d failures"%[checks,failures])
 	quit(1 if failures>0 else 0)
