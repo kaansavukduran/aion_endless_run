@@ -36,6 +36,8 @@ const DRY_CACHE_ID := "fork_one:pump:maintenance-cache"
 const LIFT_DOCK := Rect2(142.,-24.,130.,16.)
 const LIFT_TOP := -138.
 const LIFT_PERIOD := 5.2
+const LIFT_CANOPY := Rect2(133.,LIFT_TOP-105.,148.,12.)
+const UPPER_CROW_APPROACH := 420.
 const QUAY_CURRENT := Vector2(DROP_X,1188.)
 const UPPER_CROW_INDEX := 803
 const UPPER_LAUNCHER := {"id":"fork_one:lift:launcher","x":1042.,"y":UPPER_FLOOR-32.,"kind":"rocket"}
@@ -53,7 +55,7 @@ const NOTICE_SECONDS := 2.8
 const SHELTERS := {
 	"shore":[Rect2(1010.,-106.,138.,18.),Rect2(2960.,-68.,180.,18.),Rect2(5220.,-116.,260.,18.)],
 	"quay":[Rect2(2890.,-134.,260.,18.)],
-	"fork_one":[Rect2(850.,-286.,150.,17.)],
+	"fork_one":[LIFT_CANOPY,Rect2(850.,-286.,150.,17.)],
 	"canopy":[Rect2(1030.,-99.,180.,18.)],
 	"causeway":[Rect2(1515.,-204.,190.,18.)],
 	"roots":[Rect2(7240.,-108.,180.,18.)],
@@ -642,6 +644,7 @@ static func exit_flag_positions(w) -> Array[Vector2]:
 	return positions
 
 static func draw_platform(v,deck: Rect2) -> bool:
+	if v.world.section=="fork_one" and deck==LIFT_CANOPY:return true # The lift rig draws its shared roof.
 	if v.world.section=="fork_one" and is_lift(deck):
 		draw_lift(v,deck)
 		return true
@@ -678,7 +681,7 @@ static func draw_platform(v,deck: Rect2) -> bool:
 
 static func draw_lift(v,deck: Rect2) -> void:
 	var p: Vector2=v.at(deck.position)
-	var header: Vector2=v.at(Vector2(deck.position.x-9.,LIFT_TOP-105.))
+	var header: Vector2=v.at(LIFT_CANOPY.position)
 	var ground: Vector2=v.at(Vector2(deck.position.x,0.))
 	for x in [header.x,header.x+139.]:
 		v.draw_rect(Rect2(Vector2(x,header.y),Vector2(8.,ground.y-header.y)),Color("3b343b"))
@@ -687,8 +690,8 @@ static func draw_lift(v,deck: Rect2) -> void:
 	for x in [p.x+9.,p.x+121.]:
 		v.draw_line(Vector2(x,header.y+8.),Vector2(x,p.y),Color("252b34"),4.)
 		v.draw_line(Vector2(x-1.,header.y+8.),Vector2(x-1.,p.y),Color("85938a"),1.)
-	for x in range(0,148,32):
-		CampaignTimberArt.piece(v,Rect2(48,0,mini(32,148-x),12),header+Vector2(x,0.))
+	for x in range(0,int(LIFT_CANOPY.size.x),32):
+		CampaignTimberArt.piece(v,Rect2(48,0,mini(32,int(LIFT_CANOPY.size.x)-x),LIFT_CANOPY.size.y),header+Vector2(x,0.))
 	for x in range(0,int(deck.size.x),32):
 		CampaignTimberArt.piece(v,Rect2(48,0,mini(32,int(deck.size.x)-x),14),p+Vector2(x,0.))
 	for x in [p.x,p.x+deck.size.x-10.]:

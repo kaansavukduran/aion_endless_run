@@ -33,6 +33,7 @@ func run() -> void:
 				check(not w.hero_skill.is_empty(),"real E handler begins Frog tongue before movement")
 				key(KEY_D if move>0 else KEY_A,true)
 				var observed: Dictionary={};var phases: Dictionary={};var root_start: Vector2=w.player
+				var expected_speed:=float(move)*235.*(.42 if low else 1.)+(54. if low else 0.)
 				for tick in 66:
 					game.update_arcade_aim(1./60.);w.step(1./60.)
 					if not MissionHeroAbilities.active(w):continue
@@ -47,7 +48,7 @@ func run() -> void:
 					check(Vector2(w.hero_skill.direction)==Vector2(face,0.),"movement never changes this tongue launch direction")
 					# World reports realised dx/dt from float32 positions. At x1500,
 					# 60Hz rounding is .0025px/s; .01 still rejects any speed change.
-					check(absf(absf(w.velocity.x)-235.*(.42 if low else 1.))<.01,"tongue art does not lock or slow ordinary movement")
+					check(absf(w.velocity.x-expected_speed)<.01,"tongue art preserves ordinary movement relative to the current")
 					var pose:=MissionHeroArt.metrics("frog",str(spec.action),int(spec.frame))
 					var expected_mouth: Vector2=w.player+Vector2(pose.face_local)*Vector2(spec.mirror,1.)
 					check(MissionHeroAbilities.mouth(w).distance_to(expected_mouth)<.001,"rendered current gait mouth and tongue collision origin are identical")
@@ -56,7 +57,7 @@ func run() -> void:
 					if low:check(w.player.y+Vector2(pose.offset).y+2.*float(pose.source_scale)>=CampaignRoutes.CRAWL_CEILING,"open-mouth moving body fits actual pier roof")
 				check(observed.size()>=2,"real moving E attack changes feet instead of sliding one planted cel")
 				check(phases.has("windup") and phases.has("extend") and phases.has("retract") and phases.has("recover"),"new art preserves full existing skill phase sequence")
-				check(absf(w.player.x-root_start.x)>100.,"actual World movement continues through attack and recovery")
+				check(absf(w.player.x-root_start.x-expected_speed*66./60.)<.02,"actual World movement continues against or with the current through recovery")
 				key(KEY_D if move>0 else KEY_A,false);key(KEY_S,false)
 
 	stage();var w=game.world;w.aim_direction=Vector2.RIGHT

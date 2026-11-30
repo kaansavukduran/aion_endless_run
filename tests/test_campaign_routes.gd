@@ -309,6 +309,17 @@ func lift_and_channel() -> void:
 		resumed.enemies.clear()
 		w.step(1./60.);resumed.step(1./60.)
 		check(resumed.player.is_equal_approx(w.player),"Restored lift resumes without a position jump: "+hero)
+	var boarding:=fresh();boarding.player=Vector2(210.,0.);boarding.invulnerable=0.
+	var crow: Dictionary=boarding.enemies.filter(func(e):return e.kind=="crow")[0]
+	boarding.jump_press();boarding.jump_release()
+	for frame in 372:boarding.step(1./60.)
+	check(boarding.hp==1 and crow.attacks==0,"The first crow leaves a complete lift cycle open for boarding and disembarking")
+	check(CampaignRoutes.LIFT_CANOPY in boarding.platforms and CampaignRoutes.crow_roof_hit(boarding,Vector2(210.,-325.),Vector2(210.,-155.)),"The actual visible lift roof stops a diving crow before it reaches the deck")
+	boarding.player=Vector2(520.,-130.);boarding.velocity=Vector2.ZERO
+	for frame in 160:
+		boarding.step(1./60.)
+		if crow.windup>0.:break
+	check(crow.windup>0.,"The crow still telegraphs a dive after the player enters the upper route")
 	var legacy:=fresh()
 	legacy.platforms.assign(legacy.platforms.filter(func(deck):return not CampaignRoutes.is_lift(deck) and not CampaignRoutes.is_shelter("fork_one",deck)))
 	legacy.pickups.assign(legacy.pickups.filter(func(item):return item.id!=CampaignRoutes.UPPER_LAUNCHER.id))
