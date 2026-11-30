@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 
 
 CELL = (46, 22)
-POSES = [(0, 0), (-2, -2), (6, -2), (18, 0), (10, 3), (2, 1)]
+POSES = [(0, 0), (-2, -1), (3, -2), (8, -1), (5, 2), (1, 1)]
 # Outline, sleeve shade, sleeve light, paw shade, paw light, knuckle
 HEROES = [
     ("aion", ("#522e4a", "#a5b3df", "#eef4ff", "#cc5b84", "#f895a9", "#ffd0c7")),
@@ -14,22 +14,22 @@ HEROES = [
     ("rabbit", ("#4a2c39", "#c0a694", "#faf0d4", "#96604d", "#d79866", "#f7cb93")),
     ("eren", ("#3d252c", "#26464b", "#548178", "#915137", "#ca8454", "#ffc894")),
     ("armadillo", ("#472932", "#a47b55", "#e6b881", "#804a36", "#b57143", "#efa867")),
-    ("frog", ("#263324", "#65533c", "#ceb777", "#50642f", "#8ca143", "#c7ce6d")),
+    ("frog", ("#263324", "#566338", "#9ca653", "#50642f", "#8ca143", "#c7ce6d")),
 ]
 
 
 def cel(hero, colors, pose):
     ink, sleeve_shadow, sleeve_light, shade, paw, highlight = colors
     reach, rise = pose
-    x = 15 + reach
+    x = 11 + reach
     y = 10 + rise
     image = Image.new("RGBA", CELL)
     d = ImageDraw.Draw(image)
-    d.polygon([(5, 8), (8, 6), (x-6, y-4), (x-1, y-3), (x, y+3),
-               (x-6, y+6), (9, 15), (5, 13)], fill=ink)
-    d.polygon([(6, 9), (9, 7), (x-5, y-3), (x-2, y), (x-6, y+5),
-               (9, 14), (6, 12)], fill=sleeve_shadow)
-    d.line([(7, 9), (10, 8), (x-5, y-2)], fill=sleeve_light)
+    d.polygon([(2, 8), (6, 6), (x-3, y-4), (x-1, y-3), (x, y+3),
+               (x-3, y+6), (7, 16), (3, 13)], fill=ink)
+    d.polygon([(4, 9), (6, 7), (x-3, y-3), (x-2, y), (x-3, y+5),
+               (7, 15), (4, 12)], fill=sleeve_shadow)
+    d.line([(5, 9), (7, 8), (x-4, y-2)], fill=sleeve_light)
     d.polygon([(x-3, y-5), (x+1, y-7), (x+5, y-7), (x+9, y-4),
                (x+10, y+1), (x+7, y+5), (x+1, y+5), (x-3, y+2)], fill=ink)
     d.polygon([(x-2, y-4), (x+1, y-6), (x+5, y-6), (x+8, y-4),
