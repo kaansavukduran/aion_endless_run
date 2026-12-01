@@ -114,7 +114,7 @@ static func body_spec(w) -> Dictionary:
 		# Shared action clocks own the interaction phase, including stationary
 		# firing bodies. Locomotion/idle time must never replace a knife/cut cel.
 		action="crouch_fire" if w.crouching() else "idle_fire"
-		frame=clampi(int((.6-w.rescue_time)/.6*6.),0,5) if w.rescue_time>0. else clampi(int((.28-w.melee_time)/.28*6.),0,5)
+		frame=CampaignRescue.cut_frame(w.rescue_time) if w.rescue_time>0. else clampi(int((.28-w.melee_time)/.28*6.),0,5)
 	elif w.crouching() or w.charging:
 		if w.charging:
 			action="crouch_fire";frame=clampi(int(w.charge_ratio()*6.),0,5)

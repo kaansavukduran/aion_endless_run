@@ -9,6 +9,15 @@ const REGIONAL_ROLES := {"shore":["keeper","technician","courier"],"quay":["tech
 const GIFTS := ["heavy","repair","beam","shield","scatter","points","arc","grenade","seeker","haste","power","reveal","magnet","disc","harpoon","spore","rocket","nova"]
 const CUT_SECONDS := .6
 const CONTACT := .3
+const CUT_SWING := [-.20, -.56, -.30, 0., .42, .28]
+const CUT_BLADE := [Vector2(1,-2),Vector2(21,-2),Vector2(25,0),Vector2(1,2)]
+## The belt ropes in both bound cels, relative to each registered atlas origin.
+const ROPE_BANDS := [
+	Rect2(-32,-41,50,10), Rect2(-25,-41,43,8),
+	Rect2(-26,-39,51,8), Rect2(-27,-38,48,8),
+	Rect2(-21,-37,44,8), Rect2(-22,-39,45,8),
+	Rect2(-18,-36,43,8), Rect2(-21,-39,46,8),
+]
 const WALK_STEP := 13.
 const PRESENT_GIFT := .45
 const DROP_GIFT := .90
@@ -70,17 +79,63 @@ static func populate(w) -> void:
 			var n: Dictionary=candidates[0];o.x=n.x;o.y=n.y;n.cage=str(o.id)
 			if bool(n.freed):o.active=true
 
+static func cut_frame(remaining: float) -> int:
+	# Preserve the contact cel when substeps land on the boundary of a frame.
+	return clampi(int((CUT_SECONDS-remaining+.000001)*10.),0,5)
+
+static func knife_reachable_state(w) -> bool:
+	return w.state=="playing" and w.grounded() and not w.crouching() and not bool(w.mount.ridden) \
+		and w.mount_transition=="" and w.hurt_time<=0. and not MissionHeroAbilities.active(w) and w.grenade_throw.is_empty()
+
+static func rope_band(n: Dictionary) -> Rect2:
+	var row:=int(n.get("variant",0))
+	var atlas: Dictionary=CampaignCatalog.DATA.data.atlases["rescue-npcs"]
+	var body: Array=atlas.frames[row][6].body_bounds
+	var ratio:=1.6 if n.get("gift","")=="relay_part" else 1.75
+	var scale:=float(M1HeroArt.metrics("aion","idle_fire",0).height)*ratio/float(body[3]-body[1])
+	var band: Rect2=ROPE_BANDS[row]
+	return Rect2(Vector2(float(n.x),float(n.y))+band.position*scale,band.size*scale)
+
+static func bound_rope_available(w,n: Dictionary) -> bool:
+	if bool(n.freed) or (str(n.secret)!="" and not w.discovered.has(str(n.secret))):return false
+	return not w.objects.any(func(o):return str(o.id)==str(n.get("cage","")) and not bool(o.active))
+
+static func blade_pose(w,body: Dictionary,n: Dictionary,swing: float) -> Dictionary:
+	var face:=int(body.mirror)
+	var pose:=M1HeroArt.metrics(str(body.hero),str(body.action),int(body.frame))
+	var origin: Vector2=w.player+Vector2(pose.grip_local)*Vector2(face,1)
+	var angle:=swing
+	if not n.is_empty() and (float(n.x)-w.player.x)*face>=0.:
+		var band:=rope_band(n)
+		# The tip reaches the first visible strand ahead of the wrist from
+		# either side. Keep a little blade in front when silhouettes overlap.
+		var target_x:=clampf(origin.x+face*6.,band.position.x+2.,band.end.x-2.)
+		var cut:=Vector2((target_x-origin.x)*face,band.get_center().y-origin.y)
+		angle+=clampf(cut.angle(),-1.25,1.25)
+	var direction:=Vector2(face,0).rotated(angle*face)
+	return {"origin":origin,"angle":angle*face,"mirror":face,"root":origin+direction,"tip":origin+direction*CUT_BLADE[2].x}
+
+static func cut_blade(w,body: Dictionary) -> Dictionary:
+	for n in w.npcs:
+		if str(n.id)==w.rescue_target:
+			return blade_pose(w,body,n,CUT_SWING[int(body.frame)] if w.pose_motion_enabled else 0.)
+	return blade_pose(w,body,{},CUT_SWING[int(body.frame)] if w.pose_motion_enabled else 0.)
+
+static func blade_reaches(blade: Dictionary,n: Dictionary) -> bool:
+	return crosses_rect(blade.root,blade.tip,rope_band(n))
+
 static func nearest(w) -> Dictionary:
-	if w.state!="playing" or not w.grounded() or w.crouching() or bool(w.mount.ridden):return {}
+	if not knife_reachable_state(w):return {}
 	var closest: Dictionary={}
 	var distance:=INF
+	var face:=M1CombatArt.body_facing(w)
+	var action: String="rescue_cut" if M1HeroActionArt.supports(w.character,"rescue_cut") else "idle_fire"
+	var body: Dictionary={"hero":w.character,"action":action,"frame":3 if w.pose_motion_enabled else 0,"mirror":face}
 	for n in w.npcs:
-		if bool(n.freed) or (str(n.secret)!="" and not w.discovered.has(str(n.secret))):continue
-		if w.objects.any(func(o):return str(o.id)==str(n.get("cage","")) and not bool(o.active)):continue
-		var dx: float=(float(n.x)-w.player.x)*w.facing
-		if dx>=-10. and dx<100. and absf(float(n.y)-w.player.y)<25. and absf(dx)<distance:
-			closest=n
-			distance=absf(dx)
+		var dx: float=(float(n.x)-w.player.x)*face
+		if dx<0. or dx>=minf(distance,90.) or absf(float(n.y)-w.player.y)>=25.:continue
+		if not bound_rope_available(w,n) or not blade_reaches(blade_pose(w,body,n,0.),n):continue
+		closest=n;distance=dx
 	return closest
 
 static func cut_target(w) -> Dictionary:
@@ -190,10 +245,13 @@ static func walk_to(w,n: Dictionary,x: float,facing: int) -> void:
 static func step(w,dt: float) -> void:
 	if w.rescue_time>0.:
 		w.rescue_time=maxf(0.,w.rescue_time-dt)
-		if not w.rescue_contact and w.rescue_time<=CUT_SECONDS-CONTACT:
+		if not w.rescue_contact and w.rescue_time<=CUT_SECONDS-CONTACT+.000001:
 			w.rescue_contact=true
 			for n in w.npcs:
-				if str(n.id)==w.rescue_target and absf(w.player.x-float(n.x))<110. and absf(w.player.y-float(n.y))<25.:w.rescue(n)
+				if str(n.id)!=w.rescue_target or not knife_reachable_state(w) or not bound_rope_available(w,n):continue
+				var body:=M1CombatArt.body_spec(w)
+				if (float(n.x)-w.player.x)*int(body.mirror)>=0. and blade_reaches(cut_blade(w,body),n):w.rescue(n)
+				break
 	for n in w.npcs:
 		if not bool(n.freed):continue
 		n.free_age=float(n.free_age)+dt

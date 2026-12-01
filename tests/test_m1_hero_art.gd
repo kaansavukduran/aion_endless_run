@@ -100,7 +100,7 @@ func run():
   for tick in 9:w.step(1./60.)
   check(M1CombatArt.body_spec(w).frame==3 and w.enemies[-1].defeated,'The authored strike cel coincides with real close damage: '+hero)
   w.enemies.clear()
-  w.npcs=[{'id':'cut-sprite-test','x':w.player.x+72.,'y':w.player.y,'freed':false,'secret':'','variant':0}]
+  w.npcs=[{'id':'cut-sprite-test','x':w.player.x+48.,'home_x':w.player.x+48.,'y':w.player.y,'freed':false,'secret':'','variant':0,'role':'keeper','gift':'heavy'}]
   w.attack_press();w.attack_release()
   check(M1CombatArt.body_spec(w).action=='rescue_cut' and not w.npcs[0].freed,'The normal rescue input selects the dedicated reach: '+hero)
   for tick in 19:w.step(1./60.)

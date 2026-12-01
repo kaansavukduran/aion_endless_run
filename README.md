@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.63.0 · Ölümsüz Dede’nin Atölyesi
+
+İlk açılışta altı kahramandan birini seç. Ölümsüz Dede’nin karakalem atölyesinde hareketi, çatışmayı, bekçi kurtarmayı ve seçtiğin kahramanın becerisini dene. **Göreve geç** doğrudan Fener Kıyısı’nı açar. Talime, görevde **Duraklat → Kontroller → Atölyede dene** yoluyla dönebilirsin. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
 ## 0.62.0 · Aion’un alçak hareketleri ve Fener Kıyısı topu
 
 Aion çömelirken ve dar geçitten geçerken başının oranını korur. Sabit top hazırlanır, isabeti belli eder ve imha edilince zeminde enkaz bırakır. Mission 1’in zeminleri, iskeleleri, araçları ve ikmal görselleri sahne ölçeğinde elden geçirildi. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

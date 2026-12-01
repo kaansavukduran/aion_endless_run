@@ -137,11 +137,9 @@ func run() -> void:
 	var game=load("res://scripts/game.gd").new();root.add_child(game);current_scene=game
 	await settle();game.front.skip_intro();game.front.stop_demo();game.motion=true;game.interface_options.reduced_motion=false;game.rebuild();await settle()
 	check(game.FRIENDS==["aion","sheep","rabbit","eren","armadillo","frog"],"The current roster keeps the original four identities followed by the two new heroes")
-	var start: Button=game.menu_layer.find_child("StartCampaign",true,false)
-	check(game.ui.find_child("OpeningGuide",true,false)!=null,"Fresh install exposes the guide before the six portraits")
+	var start: Button
+	check(game.page=="characters","Fresh install opens directly on the six portraits")
 	check(game.ui.find_child("StartRun",true,false)==null,"Arcade entrance exposes no retired game mode")
-	click(start);await settle()
-	check(game.page=="characters","The guide action opens character selection first")
 	check(game.menu_layer.find_children("Select_*","Button",true,false).size()==6,"All six portraits are visible at once")
 	for hero in game.FRIENDS:
 		var choice: Button=game.menu_layer.find_child("Select_"+hero,true,false)
@@ -163,10 +161,14 @@ func run() -> void:
 	pointer(other.get_global_transform_with_canvas()*(other.size*.5));await settle()
 	check(other.has_focus() and game.character==selected,"Hover and focus keep the current hero selection")
 	click(game.menu_layer.find_child("ConfirmHero",true,false))
-	check(current_scene!=game and current_scene.get("selected_hero")==selected,"A normal Play click changes directly to the selected hero's mission")
+	check(current_scene!=game and current_scene.get("selected_hero")==selected,"A normal Play click opens the selected hero's first workshop")
 	if current_scene==game:
 		game.free();quit(1);return
-	check(current_scene.world.state=="playing" and current_scene.menu_kind=="" and current_scene.presentation_stage=="","The first mission frame is playable")
+	check(current_scene.world.state=="playing" and current_scene.world.section==CampaignWorkshop.SECTION,"The first workshop frame is playable")
+	check(not FileAccess.file_exists("user://campaign.json"),"The first workshop does not write a campaign checkpoint")
+	await settle()
+	click(current_scene.ui.find_child("WorkshopGo",true,false))
+	check(current_scene.world.state=="playing" and current_scene.world.section=="shore" and current_scene.menu_kind=="","Start mission enters the first playable shore frame")
 	check(current_scene.world.notice=="story_hero_"+selected,"The chosen hero's opening line is shown during playable Mission 1")
 	for _i in 3:key(KEY_ENTER);key(KEY_ENTER,false)
 	await settle()

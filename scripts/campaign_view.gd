@@ -145,13 +145,14 @@ func _draw() -> void:
 	if world==null: return
 	# The camera can move the foreground floor to the bottom of the viewport.
 	# Frame the panorama once for the full height so that it never opens a seam.
-	CampaignEnvironmentView.background(self)
+	if world.workshop_mode:WorkshopArt.background(self)
+	else:CampaignEnvironmentView.background(self)
 	var base_ground:=ground
 	ground-=camera_y
 	draw_world()
 	ground=base_ground
 
-func draw_world() -> void:
+func draw_scenery() -> void:
 	terrain.draw_campaign_bank(self,world.biome(),world,camera_x)
 	# Ground props share the exact collision groundline. They are decorative,
 	# never platforms or invisible obstacles.
@@ -180,6 +181,10 @@ func draw_world() -> void:
 		draw_flag(Vector2(x,world.floor_at(x)),.55)
 	CampaignRoutes.draw_landmarks(self)
 	CampaignRoutes.draw_approach_board(self)
+
+func draw_world() -> void:
+	if world.workshop_mode:WorkshopArt.draw(self,host.workshop)
+	else:draw_scenery()
 	draw_npcs(false)
 	CampaignRoutes.draw_cage_front(self)
 	CampaignWeapons.draw_spider_parade(self)
@@ -212,6 +217,9 @@ func draw_world() -> void:
 	for e in world.enemies:
 		if float(e.x)<camera_x-210. or float(e.x)>camera_x+scene_w+210.:continue
 		if bool(e.get("swallowed",false)) or bool(e.get("trapped",false)):continue
+		if bool(e.get("practice",false)) and str(e.get("practice_style",""))!="swallow":
+			WorkshopArt.target(self,e)
+			continue
 		var p := Vector2(float(e.x),float(e.y))
 		if e.kind==CampaignHive.KIND:
 			if not bool(e.defeated) or CampaignHive.death_visible(e):CampaignHive.draw_hive(self,e,p)
@@ -493,17 +501,17 @@ func draw_hero_weapon(pose: Dictionary,tint: Color) -> void:
 	if not hero_weapon_visible():return
 	var body := M1CombatArt.body_spec(world)
 	if body.action=="melee":return # The fist/hoof is drawn in the actual cel.
+	if world.rescue_time>0.:
+		var blade:=CampaignRescue.cut_blade(world,body)
+		draw_set_transform(at(blade.origin),blade.angle,Vector2(blade.mirror,1))
+		draw_rect(Rect2(-3,-2,6,5),Color("87583f"))
+		draw_polygon(PackedVector2Array(CampaignRescue.CUT_BLADE),PackedColorArray([Color("d7e9e8")]))
+		draw_set_transform(Vector2.ZERO)
+		return
 	var transform: Dictionary=M1CombatArt.placement(world)
 	var point: Vector2=world.player+Vector2(transform.grip)
-	if body.action=="rescue_cut":
-		var cut_angle: float=[-.24,-.52,-.1,.64,.38,0.][int(body.frame)]
-		draw_set_transform(at(point),cut_angle*int(body.mirror),Vector2(int(body.mirror),1))
-	else:
-		draw_set_transform(at(point),float(transform.angle),Vector2(1,int(transform.mirror_y)))
-	if world.rescue_time>0.:
-		draw_rect(Rect2(-3,-2,6,5),Color("87583f"))
-		draw_polygon(PackedVector2Array([Vector2(1,-2),Vector2(20,-2),Vector2(24,0),Vector2(1,2)]),PackedColorArray([Color("d7e9e8")]))
-	elif world.melee_time>0.:
+	draw_set_transform(at(point),float(transform.angle),Vector2(1,int(transform.mirror_y)))
+	if world.melee_time>0.:
 		CampaignMeleeArt.draw(self,world.character,world.melee_time,host.motion_enabled and not host.options.reduced_motion)
 	elif CampaignWeapons.has_rounds(world) or world.muzzle_flashing():
 		var weapon: Dictionary=transform.weapon

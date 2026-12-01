@@ -1,0 +1,177 @@
+class_name CampaignWorkshop
+extends RefCounted
+
+const REVISION := 1
+const SECTION := "workshop"
+const LENGTH := 4490.
+const PLATFORM := Rect2(270., -72., 175., 18.)
+const BEAM := Rect2(540., -126., 100., 70.)
+const WORKBENCH := 3395.
+const EXIT := 4290.
+const KEEPER := "workshop:keeper"
+const STOPS := ["jump", "crawl", "dash", "aim", "high", "punch", "bomb", "rescue", "gift", "hero", "exit"]
+const POSITIONS := {
+	"jump": Vector2(355., -72.), "crawl": Vector2(600., -8.), "dash": Vector2(780., -4.),
+	"aim": Vector2(1210., -30.), "high": Vector2(1440., -145.), "punch": Vector2(1650., -30.),
+	"bomb": Vector2(1980., -30.), "rescue": Vector2(2200., -32.), "gift": Vector2(2200., 0.),
+	"hero": Vector2(2670., -35.), "exit": Vector2(EXIT, -24.), "board": Vector2(3490., -40.),
+	"drive": Vector2(3700., 0.), "dismount": Vector2(3720., -38.), "equip": Vector2(3850., -28.),
+	"last_round": Vector2(4010., -30.), "empty": Vector2(4140., -30.),
+}
+const COPY := {
+	"title": ["Ölümsüz Dede’nin Atölyesi", "Immortal Elder’s Workshop"],
+	"go": ["Göreve geç", "Start mission"], "return": ["Göreve dön", "Return to mission"],
+	"open": ["Atölyede dene", "Practice in the workshop"],
+	"retry": ["Atölyeyi baştan al", "Restart practice"],
+	"advanced": ["İleri talim", "Advanced practice"], "map": ["Rota levhası", "Route board"],
+	"map_route": ["Fener Kıyısı → Kırık İskele → Fener Kavşağı → Bakır Röle", "Lantern Shore → Broken Quay → Lantern Junction → Copper Relay"],
+	"map_here": ["Buradasın · Atölye", "You are here · Workshop"],
+	"map_hint": ["Sahadaki bayraklar kontrol noktasını kaydeder. Harita izlediğin yolu gösterir.", "Flags save checkpoints in the field. The map shows the route you took."],
+	"jump": ["Platforma çık", "Jump onto the platform"],
+	"jump_tap": ["Zıplamaya kısa basıp bırak ve platforma çık", "Tap and release Jump to reach the platform"],
+	"welcome": ["Dede · Ayağın tahtaya değsin. Sonra kıyıya ineriz.", "Elder · Land on the plank. Then we'll head to the shore."],
+	"crawl": ["Kirişin altından eğilerek geç", "Crouch under the beam"],
+	"dash": ["Çizgiyi deparla geç", "Sprint across the line"],
+	"aim": ["Öndeki hedefe uzaktan ateş et", "Shoot the target ahead from a distance"],
+	"high": ["Yukarı nişan al ve hedefi vur", "Aim high and hit the target"],
+	"punch": ["Kuklaya yaklaş ve yumrukla vur", "Get close and punch the dummy"],
+	"bomb": ["Çizgiden işaretli alana bomba at", "Throw a grenade from the line into the marked area"],
+	"rescue": ["İpi kes veya ipi uzaktan vur", "Cut the rope or shoot it from a distance"],
+	"gift": ["Bekçiye yaklaş, hediyesini al", "Approach the keeper and collect the gift"],
+	"aion": ["Havada iki kez daha zıpla", "Jump twice more in midair"],
+	"sheep": ["Yedek koyunla işaretli yere ilerle", "Lead your spare sheep to the marker"],
+	"rabbit": ["Zıplamayı basılı tutup bırak, sonra alevli deparla hedefe vur", "Hold and release Jump, then hit the target with a flame sprint"],
+	"armadillo": ["Kabuğa girip kuklaya çarp", "Roll into the dummy"],
+	"frog_jump": ["Yüksek sıçramak için zıplamayı basılı tutup bırak", "Hold and release Jump for a higher leap"],
+	"frog": ["Küçük kuklayı yut, aynı tuşla fırlat", "Swallow the small dummy, then press again to spit"],
+	"exit": ["Çıkış fenerine ilerle", "Walk to the exit lantern"],
+	"board": ["Skimmer’a bin", "Board the skimmer"],
+	"drive": ["Skimmer’la ilerle", "Drive the skimmer forward"],
+	"dismount": ["Araçtan in", "Dismount"],
+	"equip": ["Yerdeki silahı al", "Pick up the weapon"],
+	"last_round": ["Son mermini ateşle", "Fire your last round"],
+	"empty": ["Cephanen bitti. Yaklaş ve yumruk at", "Out of ammo. Get close and punch"],
+}
+
+var lesson := "jump"
+var marker := Vector2(355., -72.)
+var crawled := false
+var charged := false
+var swallowed := false
+var advanced := false
+var advanced_finished := false
+
+static func word(language: String, key: String) -> String:
+	return str(COPY[key][1 if language == "en" else 0])
+
+static func set_up(world) -> void:
+	world.section = SECTION
+	world.player = Vector2(140., 0.)
+	world.stop_inputs()
+	world.platforms.append(PLATFORM)
+	world.platforms.append(Rect2(BEAM.position, Vector2(BEAM.size.x, 18.)))
+	world.boss = CampaignBossPressure.initial_state(LENGTH + 400.)
+	world.mount = {"available":false, "ridden":false, "x":0., "hp":CampaignVehicles.MAX_HP}
+	world.checkpoint_ready = false
+	world.state = "playing"
+
+static func target(world, id: String, x: float, y: float, style: String) -> void:
+	world.spawn_enemy("gnome", x, y, world.enemies.size())
+	var enemy: Dictionary = world.enemies.back()
+	enemy.id = "workshop:" + id
+	enemy.practice = true
+	enemy.practice_style = style
+
+static func defeated(world, id: String) -> bool:
+	return world.awarded.has("workshop:" + id)
+
+func set_lesson(world, next: String) -> void:
+	lesson = next
+	marker = POSITIONS[next]
+	match next:
+		"aim", "high": target(world, next, marker.x, marker.y + 30., "")
+		"punch", "empty": target(world, next, marker.x, 0., "melee")
+		"bomb": target(world, next, marker.x, 0., "practice_grenade")
+		"rescue":
+			world.npcs.append({"id":KEEPER, "x":marker.x, "home_x":marker.x, "y":0., "freed":false, "variant":0, "role":"keeper", "gift":"grenade", "free_age":0., "phase":"bound", "thank_age":0., "facing":-1, "roam_clock":0., "secret":""})
+		"hero":
+			match world.character:
+				"rabbit", "eren": target(world, "hero", marker.x, 0., "flame_dash")
+				"armadillo": target(world, "hero", marker.x, 0., "roll")
+				"frog": target(world, "hero", marker.x, 0., "swallow")
+		"board":
+			world.mount = {"available":true, "ridden":false, "type":"skimmer", "x":marker.x, "floor_y":0., "hp":CampaignVehicles.MAX_HP}
+		"equip": world.pickups.append({"id":"workshop:weapon", "kind":"scatter", "x":marker.x, "y":marker.y})
+		"last_round":
+			world.ammunition = 1
+			world.pistol_reserve = 0
+			world.bullets.clear()
+
+func start_advanced(world) -> void:
+	advanced = true
+	set_lesson(world, "board")
+
+func at_bench(world) -> bool:
+	return lesson == "exit" and absf(world.player.x - WORKBENCH) < 175.
+
+func step(world) -> void:
+	if lesson not in ["last_round", "empty"] and not CampaignWeapons.has_rounds(world):
+		world.ammunition = 8
+	if lesson == "bomb" and world.grenades == 0 and world.bombs.is_empty() and world.grenade_throw.is_empty():
+		world.grenades = 3
+	var x: float = world.player.x
+	match lesson:
+		"jump":
+			if world.grounded() and is_equal_approx(world.player.y, PLATFORM.position.y) and x >= PLATFORM.position.x and x <= PLATFORM.end.x: set_lesson(world, "crawl")
+		"crawl":
+			if BEAM.has_point(Vector2(x, -65.)) and world.crouching(): crawled = true
+			if crawled and x >= BEAM.end.x + 12.: set_lesson(world, "dash")
+		"dash":
+			if x >= 730. and world.velocity.x > 315.: set_lesson(world, "aim")
+		"aim", "high", "punch", "bomb":
+			if defeated(world, lesson): set_lesson(world, STOPS[STOPS.find(lesson) + 1])
+		"rescue":
+			if world.rescued.has(KEEPER): set_lesson(world, "gift")
+		"gift":
+			for item in world.pickups:
+				if str(item.get("rescue_id", "")) == KEEPER: marker = Vector2(item.x, item.y)
+			if world.taken.has(KEEPER + ":supply"): set_lesson(world, "hero")
+		"hero":
+			if hero_practised(world): set_lesson(world, "exit")
+		"board":
+			if world.mount.ridden and world.mount_transition.is_empty(): set_lesson(world, "drive")
+		"drive":
+			if world.mount.ridden and x >= marker.x: set_lesson(world, "dismount")
+		"dismount":
+			if not world.mount.ridden and world.mount_transition.is_empty(): set_lesson(world, "equip")
+		"equip":
+			if world.taken.has("workshop:weapon"): set_lesson(world, "last_round")
+		"last_round":
+			if not CampaignWeapons.has_rounds(world): set_lesson(world, "empty")
+		"empty":
+			if defeated(world, lesson):
+				advanced_finished = true
+				set_lesson(world, "exit")
+
+func hero_practised(world) -> bool:
+	if absf(world.player.x - POSITIONS.hero.x) > 420.: return false
+	if world.player.y < -235. and world.jumps == 1: charged = true
+	match world.character:
+		"aion": return world.jumps >= 3
+		"sheep": return world.flock == 2 and world.player.x >= marker.x
+		"rabbit", "eren":
+			if not defeated(world, "hero"): return false
+			return charged
+		"armadillo": return defeated(world, "hero")
+		"frog":
+			if not world.frog_meal.is_empty(): swallowed = true
+			return charged and swallowed and world.frog_meal.is_empty()
+	return false
+
+func hint_key(world) -> String:
+	if lesson == "jump" and world.character in world.CHARGE_HEROES: return "jump_tap"
+	if lesson == "hero":
+		if world.character == "eren": return "rabbit"
+		if world.character == "frog" and not charged: return "frog_jump"
+		return world.character
+	return lesson

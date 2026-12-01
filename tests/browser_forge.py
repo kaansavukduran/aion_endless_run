@@ -222,10 +222,13 @@ with sync_playwright() as playwright:
         page.wait_for_function("document.querySelector('canvas')?.dataset.front", timeout=150000)
         if args.scenario in ['front', 'all']:
             ready()
-            check(front()['guide'] and 'StartRun' not in {b['name'] for b in front_buttons()},'The branded loader is followed by the guide and only Arcade entry')
-            fit('Desktop opening guide')
+            check(raw()['page'] == 'characters' and 'StartRun' not in {b['name'] for b in front_buttons()},
+                  'The branded loader opens the Arcade roster directly')
+            fit('Desktop opening roster')
             check(raw()['theme'] == 'dark' and raw()['fontMode'] == 'system', 'Fresh UI uses dark theme and system body font')
+            page.screenshot(path=str(args.evidence/'opening-roster.png'))
             if args.large_text:
+                tap('CharacterBack')
                 tap('OpenSettings')
                 tap('Option_text_size_2_0')
                 page.wait_for_selector('canvas[data-text-scale="2.0"][data-ui-ready="true"]')
@@ -233,8 +236,7 @@ with sync_playwright() as playwright:
                 ready()
                 check(raw()['textScale'] == '2.0', 'Actual settings apply 200% text without changing the selected font')
                 fit('Desktop 200% main')
-            page.screenshot(path=str(args.evidence/'opening-guide.png'))
-            tap('StartCampaign' if front().get('guide') else 'ChooseHero')
+                tap('ChooseHero')
             roster = ['aion', 'sheep', 'rabbit', 'eren', 'armadillo', 'frog']
             names = {b['name'] for b in front_buttons()}
             check({b for b in names if b.startswith('Select_')} == {'Select_'+hero for hero in roster},'The first selection screen contains all six portraits together')
@@ -273,15 +275,36 @@ with sync_playwright() as playwright:
             skip_opening()
 
         if args.scenario in ['campaign', 'all']:
-            tap('StartCampaign' if front().get('guide') else 'ChooseHero')
+            if raw()['page'] != 'characters':
+                tap('ChooseHero')
             tap('Select_aion')
             page.wait_for_selector('canvas[data-page="characters"][data-ui-ready="true"]')
-            check(True, 'Play opens the hero picker before entering Mission 1')
             tap('ConfirmHero')
             page.wait_for_function("document.querySelector('canvas')?.dataset.campaign", timeout=45000)
             campaign_ready()
+            check(campaign()['section'] == 'workshop' and campaign()['character'] == 'aion' and
+                  campaign()['state'] == 'playing' and 'WorkshopGo' in campaign()['buttons'],
+                  'Starting with the selected hero opens playable practice with the mission exit in view')
+            page.screenshot(path=str(args.evidence/'workshop-entry.png'))
+            page.set_viewport_size({'width': 393, 'height': 873})
+            page.wait_for_function("""() => {
+                const d = JSON.parse(document.querySelector('canvas').dataset.campaign);
+                return d.ui_ready && d.section === 'workshop' && d.view[1] > d.view[0];
+            }""", timeout=15000)
+            fit('Portrait workshop', True)
+            jump = campaign()['actions']['jump']
+            page.touchscreen.tap(*coords(jump[0]+jump[2]/2, jump[1]+jump[3]/2, True))
+            page.wait_for_function("JSON.parse(document.querySelector('canvas').dataset.campaign).player[1] < -15")
+            check(True, 'The real portrait touch jump controls the hero inside the workshop')
+            page.set_viewport_size({'width': 1280, 'height': 720})
+            page.wait_for_function("""() => {
+                const d = JSON.parse(document.querySelector('canvas').dataset.campaign);
+                return d.ui_ready && d.section === 'workshop' && d.view[0] > d.view[1];
+            }""", timeout=15000)
+            tap('WorkshopGo', in_campaign=True)
+            check(campaign()['section'] == 'shore', 'The workshop exit opens the coastal mission')
             check(campaign()['menu'] == '' and not campaign()['presentation'],
-                  'Play opens the active mission with no intervening panel or cinematic')
+                  'Mission entry opens play with no intervening panel or cinematic')
             page.wait_for_function("JSON.parse(document.querySelector('canvas').dataset.campaign).state==='playing'", timeout=15000)
             check(True, 'Actual selected hero enters playable Mission 1')
             canvas.focus()

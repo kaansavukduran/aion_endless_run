@@ -36,7 +36,7 @@ static func body_spec(w) -> Dictionary:
  elif w.shot_flash>0.:
   frame=clampi(int((.18-w.shot_flash)/.18*6.),0,5)
  if w.rescue_time>0. or (w.melee_time>0. and absf(w.velocity.x)<=1. and w.grounded()):
-  action='crouch_fire' if crouched else 'idle_fire';frame=clampi(int((CampaignRescue.CUT_SECONDS-w.rescue_time)/CampaignRescue.CUT_SECONDS*6.),0,5) if w.rescue_time>0. else clampi(int((.28-w.melee_time)/.28*6.),0,5)
+  action='crouch_fire' if crouched else 'idle_fire';frame=CampaignRescue.cut_frame(w.rescue_time) if w.rescue_time>0. else clampi(int((.28-w.melee_time)/.28*6.),0,5)
  if not crouched and w.grounded():
   if w.rescue_time>0. and M1HeroActionArt.supports(w.character,'rescue_cut'):
    action='rescue_cut'

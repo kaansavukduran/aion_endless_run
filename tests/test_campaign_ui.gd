@@ -157,7 +157,7 @@ func run() -> void:
 	game.auto_walk=false;game.touch_mode=true
 	for hero in AionCampaignWorld.HEROES:
 		game.world.begin(hero);game.world.state="playing";game.world.enemies.clear();game.world.gates.clear();game.world.objects.clear();game.world.hazards.clear();game.world.pickups.clear();game.world.crates.clear()
-		var npc: Dictionary=game.world.npcs[0];game.world.player=Vector2(float(npc.x)-65.,float(npc.y));game.world.velocity=Vector2.ZERO;game.world.facing=1
+		var npc: Dictionary=game.world.npcs[0];game.world.player=Vector2(float(npc.x)-48.,float(npc.y));game.world.velocity=Vector2.ZERO;game.world.facing=1
 		game.close_menu();game.update_hud()
 		check(game.actions.attack.action=="cut","Contextual button visibly changes to Cut: "+hero)
 		var attack_rect: Rect2=game.actions.attack.get_global_rect();touch.index=6;touch.position=game.screen_transform*attack_rect.get_center();touch.pressed=true;touch.canceled=false;game._input(touch)
@@ -165,7 +165,7 @@ func run() -> void:
 		touch.pressed=false;game._input(touch)
 		for frame in 36:game.world.step(.01)
 		check(npc.freed and game.world.rescued.has(str(npc.id)),"Touch release does not cancel the one valid knife cut: "+hero)
-		game.release_all();game.world.load_section(game.world.checkpoint);game.world.enemies.clear();var approach_x: float=float(game.world.npcs[1].x)-65.
+		game.release_all();game.world.load_section(game.world.checkpoint);game.world.enemies.clear();var approach_x: float=float(game.world.npcs[1].x)-48.
 		game.world.player=Vector2(approach_x,game.world.floor_at(approach_x));game.world.facing=1
 		game._input(event(game.pad.bindings.shoot));check(game.world.rescue_time>0.,"Saved gamepad fire mapping uses the same knife action: "+hero);game._input(event(game.pad.bindings.shoot,false))
 	game.audio_enabled=true;game.world.load_section("water");game.world.state="playing";game.menu_kind="";game.update_ambient()
