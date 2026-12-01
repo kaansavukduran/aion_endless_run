@@ -1,8 +1,8 @@
 class_name WorkshopArt
 extends RefCounted
 
-const PAPER := preload("res://assets/workshop-paper.png")
-const ELDER := preload("res://assets/workshop-elder.png")
+static var paper: Texture2D
+static var elder: Texture2D
 const SHEET_STEP := Vector2(384, 256)
 const ELDER_ANCHOR := Vector2(67, 0)
 const CHALK := Color("cfdfdf")
@@ -17,12 +17,13 @@ const PANELS := [
 ]
 
 static func background(view) -> void:
+	if paper==null: paper=load("res://assets/workshop-paper.png")
 	var width := float(view.scene_w)
 	var height := float(view.scene_h)
 	var shift := fposmod(float(view.camera_x) * .22, SHEET_STEP.x)
 	for y in range(0, ceili(height), int(SHEET_STEP.y)):
 		for x in range(-roundi(shift), ceili(width), int(SHEET_STEP.x)):
-			view.draw_texture(PAPER, Vector2(x, y))
+			view.draw_texture(paper, Vector2(x, y))
 	# A paired drafting ruler gives the paper a frame without becoming HUD.
 	var ruler_y := 126.
 	view.draw_line(Vector2(0, ruler_y), Vector2(width, ruler_y), Color("86a9bf", .2))
@@ -92,6 +93,7 @@ static func draw_platform(view, rect: Rect2, beam: bool) -> void:
 		for x in [-28., 0., 28.]: arrow(view, bottom + Vector2(x, -12.), bottom + Vector2(x, 0.), CHALK)
 
 static func draw_elder(view, greeting: bool) -> void:
+	if elder==null: elder=load("res://assets/workshop-elder.png")
 	var ground: Vector2 = view.at(ELDER_ANCHOR)
 	var cell := 0
 	if view.host.motion_enabled and not view.host.options.reduced_motion:
@@ -102,7 +104,7 @@ static func draw_elder(view, greeting: bool) -> void:
 	view.draw_rect(Rect2(ground + Vector2(-45, -4), Vector2(86, 2)), Color("112538"))
 	view.draw_rect(Rect2(ground + Vector2(-34, -6), Vector2(68, 2)), Color("112538"))
 	view.draw_set_transform(ground)
-	view.draw_texture_rect_region(ELDER, body, Rect2(cell * 80, 0, 80, 80))
+	view.draw_texture_rect_region(elder, body, Rect2(cell * 80, 0, 80, 80))
 	view.draw_set_transform(Vector2.ZERO)
 
 static func draw_marker(view, p: Vector2, accent: bool) -> void:
