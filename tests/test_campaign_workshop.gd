@@ -1,0 +1,202 @@
+extends SceneTree
+
+## Each lesson uses viewport inputs, with the regular host tick run at 60 Hz.
+const DT := 1. / 60.
+var game: AionCampaignGame
+var keys: Dictionary = {}
+var cursor := Vector2.ZERO
+var checks := 0
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func check(ok: bool, message: String) -> bool:
+	checks += 1
+	if not ok:
+		failures += 1
+		printerr("FAIL: ", message)
+	return ok
+
+func tick(count: int = 1) -> void:
+	for i in count: game._process(DT)
+
+func key(code: int, pressed: bool) -> void:
+	if bool(keys.get(code, false)) == pressed: return
+	keys[code] = pressed
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = pressed
+	root.push_input(event, true)
+
+func tap(code: int) -> void:
+	key(code, true)
+	tick()
+	key(code, false)
+
+func move_to(x: float, max_steps: int = 320) -> void:
+	var left := game.world.player.x > x
+	var code := KEY_A if left else KEY_D
+	key(code, true)
+	for i in max_steps:
+		if absf(game.world.player.x - x) <= 4. or (game.world.player.x > x) != left: break
+		tick()
+	key(code, false)
+	tick()
+
+func aim(point: Vector2) -> void:
+	var screen: Vector2 = game.view.get_global_transform_with_canvas() * game.view.at(point - Vector2(0., game.view.camera_y))
+	var event := InputEventMouseMotion.new()
+	event.position = screen
+	event.global_position = screen
+	event.relative = screen - cursor
+	cursor = screen
+	root.push_input(event, true)
+	tick()
+
+func click(button: Button) -> void:
+	var point: Vector2 = button.get_global_transform_with_canvas() * (button.size * .5)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = point
+		event.global_position = point
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		root.push_input(event, true)
+
+func lesson(expected: String) -> bool:
+	return check(game.workshop != null and game.workshop.lesson == expected,
+		"%s δx=%.1f expected lesson %s, got %s" % [game.world.character,game.world.player.x,expected, null if game.workshop == null else game.workshop.lesson])
+
+func course(hero: String) -> bool:
+	move_to(218.)
+	key(KEY_D, true)
+	tap(KEY_SPACE)
+	for i in 58:
+		if game.workshop.lesson != "jump": break
+		tick()
+	key(KEY_D, false)
+	if not lesson("crawl"): return false
+	key(KEY_S, true)
+	move_to(657.)
+	key(KEY_S, false)
+	if not lesson("dash"): return false
+	key(KEY_SHIFT, true)
+	move_to(805.)
+	key(KEY_SHIFT, false)
+	if not lesson("aim"): return false
+	move_to(920.)
+	aim(game.workshop.marker)
+	tap(KEY_F)
+	tick(36)
+	if not lesson("high"): return false
+	move_to(1300.)
+	aim(game.workshop.marker)
+	tap(KEY_F)
+	tick(34)
+	if not lesson("punch"): return false
+	move_to(1586.)
+	aim(game.workshop.marker)
+	tap(KEY_F)
+	tick(27)
+	if not lesson("bomb"): return false
+	move_to(game.workshop.marker.x - 375.)
+	aim(game.workshop.marker)
+	tap(KEY_G)
+	tick(100)
+	if not lesson("rescue"): return false
+	if hero == "aion":
+		move_to(2152.)
+		# Horizontal aim points the measured blade through the visible rope.
+		aim(Vector2(2200., game.world.muzzle_offset().y))
+	else:
+		move_to(1985.)
+		aim(Vector2(2200., -61.))
+	tap(KEY_F)
+	tick(50)
+	if not lesson("gift"): return false
+	move_to(float(game.world.npcs[0].x) - 10.)
+	tick(66)
+	move_to(game.workshop.marker.x)
+	if not lesson("hero"): return false
+	move_to(2520.)
+	match hero:
+		"aion":
+			for i in 3:
+				tap(KEY_SPACE)
+				tick(7)
+		"sheep": move_to(2690.)
+		"rabbit", "eren", "frog":
+			key(KEY_SPACE, true)
+			tick(110)
+			key(KEY_SPACE, false)
+			tick(135)
+			if hero == "frog":
+				aim(game.workshop.marker)
+				tap(KEY_E)
+				tick(74)
+				tap(KEY_E)
+				tick(25)
+			else:
+				key(KEY_SHIFT, true)
+				move_to(2730.)
+				key(KEY_SHIFT, false)
+		"armadillo":
+			aim(game.workshop.marker)
+			tap(KEY_E)
+			tick(85)
+	return lesson("exit")
+
+func advanced() -> void:
+	move_to(CampaignWorkshop.WORKBENCH)
+	tap(KEY_E)
+	if not lesson("board"): return
+	tap(KEY_E)
+	tick(44)
+	if not lesson("drive"): return
+	move_to(3740.)
+	if not lesson("dismount"): return
+	tap(KEY_E)
+	tick(44)
+	if not lesson("equip"): return
+	move_to(3865.)
+	if not lesson("last_round"): return
+	tap(KEY_F)
+	tick(40)
+	if not lesson("empty"): return
+	move_to(4090.)
+	aim(Vector2(4220., -34.))
+	tap(KEY_F)
+	tick(25)
+	check(lesson("exit") and game.workshop.advanced_finished, "Advanced practice tracks physical dismount, new weapon, last round and punch")
+
+func run() -> void:
+	root.size = Vector2i(1152,648)
+	for hero in AionCampaignWorld.HEROES:
+		keys.clear()
+		game = AionCampaignGame.new()
+		game.selected_hero = hero
+		game.workshop_on_ready = true
+		root.add_child(game)
+		game.set_process(false)
+		await process_frame
+		check(not FileAccess.file_exists("user://campaign.json"), "Practice entered without a campaign save")
+		if course(hero) and hero == "aion":
+			advanced()
+			check(game.ambient_key == "workshop" and game.ambient_starts == 1, "Workshop theme starts once during play")
+			move_to(4300.)
+			check(game.workshop == null and game.world.section == "shore" and game.world.character == hero, "Exit lantern starts the selected hero's Mission 1")
+			check(game.world.ammunition == CampaignWeapons.PISTOL_START and game.world.grenades == 5 and game.world.score == 0, "Tutorial gains and spending stay out of the mission")
+			game.toggle_pause()
+			var save := FileAccess.get_file_as_string("user://campaign.json")
+			var previous := game.world
+			game.open_workshop_replay()
+			check(game.world != previous and game.workshop != null,"Replay uses a separate world")
+			game.finish_workshop()
+			check(game.world == previous and game.world.state == "paused" and save == FileAccess.get_file_as_string("user://campaign.json"),"Returning from practice preserves the waiting checkpoint")
+			DirAccess.remove_absolute("user://campaign.json")
+		game.queue_free()
+		await process_frame
+	print("RESULT: %d workshop checks, %d failures" % [checks,failures])
+	quit(1 if failures else 0)

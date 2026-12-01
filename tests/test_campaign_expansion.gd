@@ -19,9 +19,33 @@ func claim_gift(w,npc: Dictionary) -> bool:
 	tick(w,.3)
 	return w.taken.has(id) and w.awarded.has(str(npc.id)+":gift")
 func _initialize() -> void:call_deferred("run")
-func run() -> void:
+
+func knife_contact() -> void:
 	for hero in AionCampaignWorld.HEROES:
-		var w:=fresh(hero);var n: Dictionary=w.npcs[0];w.player=Vector2(float(n.x)-65.,float(n.y));w.facing=1
+		for side in [-1.,1.]:
+			for animated in [true,false]:
+				var w:=fresh(hero)
+				w.pose_motion_enabled=animated
+				w.player=Vector2(360.,w.floor_at(360.))
+				w.aim_direction=Vector2(side,0.)
+				w.facing=int(side)
+				var n: Dictionary=w.npcs[0]
+				n.x=w.player.x+side*94.;n.y=w.player.y
+				check(CampaignRescue.cut_target(w).is_empty(),"The old remote knife distance is no longer presented as reachable: "+hero)
+				n.x=w.player.x+side*48.
+				w.attack_press();w.attack_release();tick(w,.12)
+				w.aim_direction.x=-side;tick(w,.5)
+				check(not n.freed and w.shots==0,"Turning the visible swing away leaves the rope bound: "+hero)
+				w.aim_direction.x=side;w.attack_press();w.attack_release();tick(w,.29)
+				check(not n.freed,"The bound sprite stays intact before the strike frame: "+hero)
+				tick(w,.01)
+				var blade:=CampaignRescue.cut_blade(w,M1CombatArt.body_spec(w))
+				check(n.freed and CampaignRescue.crosses_rect(blade.root,blade.tip,CampaignRescue.rope_band(n)),"Visible blade touches the atlas rope on the release frame: "+hero)
+
+func run() -> void:
+	knife_contact()
+	for hero in AionCampaignWorld.HEROES:
+		var w:=fresh(hero);var n: Dictionary=w.npcs[0];w.player=Vector2(float(n.x)-48.,float(n.y));w.facing=1
 		tick(w,.3);check(not n.freed,"Touch alone never frees the captive: "+hero)
 		w.attack_press();check(w.rescue_time>.5 and w.shots==0,"Fire context begins one knife action instead of shooting: "+hero)
 		var anchor:=w.player;w.move_axis.x=1.;tick(w,.24)
@@ -34,7 +58,7 @@ func run() -> void:
 		var saved:=w.snapshot();var copy:=AionCampaignWorld.new();check(copy.restore(saved),"Expanded checkpoint restores")
 		var rescued_npc: Dictionary=copy.npcs[0];check(rescued_npc.freed,"Same stable keeper remains free on re-entry")
 		copy.state="playing";tick(copy,1.1);check(copy.score==score and copy.weapon==w.weapon and copy.ammunition==w.ammunition and copy.pickups.all(func(p):return p.id!=str(n.id)+":supply"),"Saved encounter keeps the spent supply and exact inventory")
-	var w:=fresh();var n: Dictionary=w.npcs[0];w.player=Vector2(float(n.x)-65.,0.);w.attack_press();tick(w,.35)
+	var w:=fresh();var n: Dictionary=w.npcs[0];w.player=Vector2(float(n.x)-48.,0.);w.attack_press();tick(w,.35)
 	var pending:=w.snapshot();var resume:=AionCampaignWorld.new();check(resume.restore(pending),"Save between cut and thanks remains valid");resume.state="playing";resume.player=Vector2(float(resume.npcs[0].x),float(resume.npcs[0].y));tick(resume,1.2);check(resume.weapon=="pistol" and claim_gift(resume,resume.npcs[0]) and resume.weapon=="heavy","Pending supply survives save and needs actual gift contact after handover")
 	var legacy:=pending.duplicate(true);legacy.schema=1;legacy.erase("discovered");legacy.erase("activated");var old:=AionCampaignWorld.new();check(old.restore(legacy),"0.23 schema1 saves migrate safely");old.state="playing";tick(old,1.1);check(old.weapon=="pistol","Legacy rescues do not create retroactive free weapons")
 	var total:=0;var roles: Dictionary={}
@@ -49,7 +73,7 @@ func run() -> void:
 				check(not w.npcs.any(func(other):return other.id!=npc.id and absf(float(other.x)-float(npc.x))<140.),
 					"Final arena captives have separate silhouettes and approach space: "+str(npc.id))
 	check(total==45 and roles.size()==6,"45 distinct authored rescue opportunities cover six roles including the pump technician")
-	w=fresh();n=w.npcs[0];w.player=Vector2(float(n.x)-65.,0.);n.cage="test-cage";w.objects=[{"id":"test-cage","kind":"cage","x":n.x,"y":0.,"hp":2,"active":false,"secret":""}]
+	w=fresh();n=w.npcs[0];w.player=Vector2(float(n.x)-48.,0.);n.cage="test-cage";w.objects=[{"id":"test-cage","kind":"cage","x":n.x,"y":0.,"hp":2,"active":false,"secret":""}]
 	check(CampaignRescue.nearest(w).is_empty(),"A closed cage protects its actual captive")
 	w.attack_press();tick(w,.4);w.attack_release()
 	check(w.objects[0].active and not n.freed,"The cage consumes the opening shots before its rope can be hit")
@@ -58,7 +82,7 @@ func run() -> void:
 		w=fresh();w.load_section(stage);w.enemies.clear();w.gates.clear();w.objects.clear();w.hazards.clear();w.zones.clear();w.pickups.clear();w.crates.clear()
 		for npc in w.npcs:
 			if str(npc.secret)!="":w.discovered[str(npc.secret)]=true
-			w.player=Vector2(float(npc.x)-60.,float(npc.y));w.velocity=Vector2.ZERO;w.move_axis=Vector2.ZERO;w.facing=1
+			w.player=Vector2(float(npc.x)-48.,float(npc.y));w.velocity=Vector2.ZERO;w.move_axis=Vector2.ZERO;w.facing=1
 			w.attack_release();w.fire_time=0.;w.attack_press();tick(w,.65)
 			w.player=Vector2(float(npc.x),float(npc.y));tick(w,1.1)
 			check(npc.freed and claim_gift(w,npc),"Every authored NPC has a real cut, bag drop and contact collection: "+str(npc.id))

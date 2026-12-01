@@ -48,6 +48,7 @@ var character := "aion"
 ## Off for the title demo: it is watched, not played, so first-use frames are
 ## cut lazily there as before.
 var prewarm_art := true
+var workshop_mode := false
 var pose_motion_enabled := true # Ephemeral rendering contract; never saved.
 var paused_crouch := false # Frozen presentation stance; never an input or save field.
 var state := "briefing"
@@ -175,8 +176,8 @@ var notice := ""
 var notice_time := 0.0
 var pending_events: Array[String] = []
 
-func biome() -> int: return int(STAGES[section].biome)
-func length() -> float: return float(STAGES[section].length)
+func biome() -> int: return 4 if workshop_mode else int(STAGES[section].biome)
+func length() -> float: return CampaignWorkshop.LENGTH if workshop_mode else float(STAGES[section].length)
 func charge_duration() -> float: return RABBIT_CHARGE_SECONDS
 func charge_ratio() -> float: return clampf(charge_time / charge_duration(), 0., 1.)
 ## y is the support query height; the default asks for the lowest floor.
@@ -258,7 +259,8 @@ func steer_aim(target: Vector2,dt: float) -> void:
 func player_hit_radius() -> float:
 	return 17. if crouching() else 30.
 
-func begin(hero: String) -> void:
+func begin(hero: String, practice: bool = false) -> void:
+	workshop_mode = practice
 	pending_events.clear()
 	character = hero if hero in HEROES else "aion"
 	CampaignLives.reset(self)
@@ -271,8 +273,10 @@ func begin(hero: String) -> void:
 	discovered.clear();activated.clear();buffs.clear()
 	completed = false; flock = 1; weapon = "pistol"; ammunition = CampaignWeapons.PISTOL_START; pistol_reserve = 0
 	rally.clear();retry_count=0;chain=0;chain_time=0.;best_chain=0;score_popups.clear()
-	load_section("shore")
-	state = "briefing"
+	if workshop_mode: CampaignWorkshop.set_up(self)
+	else:
+		load_section("shore")
+		state = "briefing"
 
 func stop_inputs() -> void:
 	move_axis = Vector2.ZERO; aim_direction = Vector2(facing,0.); aim_sweep_gate=0.; fire_held = false; jump_held = false
@@ -576,6 +580,7 @@ func award(id: String, points: int) -> void:
 
 func damage_enemy(e: Dictionary, amount: int, style: String="") -> void:
 	if bool(e.defeated): return
+	if bool(e.get("practice", false)) and style != str(e.practice_style): return
 	if CampaignWardens.applies(e) and not CampaignWardens.exposed(e):return
 	if int(e.get("armour",0))>0 and style!="flame_dash":e.armour=int(e.armour)-1;e.flash=.25;pending_events.append("armour_hit");return
 	e.hp = int(e.hp)-amount
@@ -619,6 +624,7 @@ func shield_ready() -> bool:
 	return is_equal_approx(shield_charge,CampaignLives.SHIELD_CHARGE_SECONDS)
 
 func damage_player(cause: String="enemy") -> void:
+	if workshop_mode: return
 	if state != "playing" or invulnerable > 0. or mount_transition!="" or CampaignVehicles.stunned(self): return
 	if cause!="pit" and not bool(mount.ridden) and CampaignLives.absorb_hit(self):return
 	chain=0;chain_time=0.
@@ -639,7 +645,7 @@ func explode(bomb: Dictionary) -> void:
 		pending_events.append("blast")
 		return
 	for e in enemies:
-		if not bool(e.defeated) and p.distance_to(Vector2(float(e.x),float(e.y)-30.))<150.: damage_enemy(e,5)
+		if not bool(e.defeated) and p.distance_to(Vector2(float(e.x),float(e.y)-30.))<150.: damage_enemy(e,5,"practice_grenade" if workshop_mode else "")
 	if bool(boss.active) and p.distance_to(CampaignBossPressure.body_point(self))<200.: damage_boss(8)
 	for crate in crates:
 		if p.distance_to(Vector2(float(crate.x),float(crate.y)-20.))<150.: open_crate(crate)
@@ -724,6 +730,7 @@ func step_enemies(dt: float) -> void:
 			else:
 				CampaignEffectsArt.step_defeat(self, e, dt)
 			continue
+		if bool(e.get("practice",false)): continue
 		if absf(float(e.x)-player.x)>780. and not bool(e.active): continue
 		e.active = true; e.age = float(e.age)+dt
 		e.flash=maxf(0.,float(e.get("flash",0.))-dt)
@@ -1025,9 +1032,10 @@ func step(dt: float,input_dt: float=-1.) -> void:
 		if item.has("secret") and not discovered.has(str(item.secret)):continue
 		if item.has("rescue_id") and float(item.age)<.25:continue
 		if not taken.has(str(item.id)) and touches_pickup(item):collect(item)
-	CampaignRecovery.step(self)
+	if not workshop_mode:CampaignRecovery.step(self)
 	trail.append({"p":player,"time":time,"facing":facing,"grounded":grounded(),"crouched":crouching(),"walk_distance":walk_distance,"moving":absf(velocity.x)>1.,"velocity_y":velocity.y,"air_time":air_time})
 	while trail.size()>1 and time-float(trail[0].time)>4.: trail.pop_front()
+	if workshop_mode: return
 	if CampaignRoutes.is_fork(section):
 		CampaignRoutes.step(self);return
 	if player.x>=length()-130. and section != "arena" and grounded():

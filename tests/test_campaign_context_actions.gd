@@ -120,7 +120,7 @@ func rescue_context(g: AionCampaignGame) -> void:
 	g.touch_mode=true;g.resize();clean(g,"aion")
 	var w:=g.world
 	var near: Dictionary={"id":"near","x":w.player.x+32.,"y":0.,"freed":false,"secret":"","cage":"closed"}
-	var farther: Dictionary={"id":"farther","x":w.player.x+77.,"y":0.,"freed":false,"secret":""}
+	var farther: Dictionary={"id":"farther","x":w.player.x+52.,"y":0.,"freed":false,"secret":""}
 	w.npcs.append_array([farther,near])
 	w.aim_direction=Vector2.RIGHT
 	g.update_hud()

@@ -54,7 +54,7 @@ func check_fast_reversal(game: AionCampaignGame) -> void:
 		click_attack(game, -initial)
 		check(game.world.shots == 0 and game.world.melee_target == "shore:enemy:902" and game.world.melee_time > 0., "A same-frame turn and click strikes the enemy in the new aim direction")
 		face_before_click(game, initial)
-		game.world.npcs = [{"id":"captive","x":420. - initial * 60.,"y":0.,"freed":false,"secret":""}]
+		game.world.npcs = [{"id":"captive","x":420. - initial * 48.,"y":0.,"freed":false,"secret":""}]
 		click_attack(game, -initial)
 		check(game.world.shots == 0 and game.world.rescue_target == "captive" and game.world.rescue_time > 0., "A same-frame turn and click cuts the rope in the new aim direction")
 		game.world.rescue_time = 0.

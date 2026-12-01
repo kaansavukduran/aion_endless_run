@@ -108,14 +108,21 @@ with sync_playwright() as pw:
         if resume:
             select('ContinueCampaign')
         else:
-            select('StartCampaign')
+            if canvas.get_attribute('data-page') != 'characters':
+                select('ChooseHero')
             page.wait_for_selector('canvas[data-page="characters"][data-ui-ready="true"]')
             front_tap('Select_'+a.hero)
             page.wait_for_selector('canvas[data-character="'+a.hero+'"][data-ui-ready="true"]')
             check(canvas.get_attribute('data-character')==a.hero,'Actual portrait selects the requested hero: '+a.hero)
             select('ConfirmHero')
         page.wait_for_function('document.querySelector("canvas").hasAttribute("data-campaign")',timeout=45000)
-    enter_campaign()
+        if not resume:
+            page.wait_for_function("""() => {
+                const d = JSON.parse(document.querySelector('canvas').dataset.campaign);
+                return d.section === 'workshop' && d.ui_ready && d.buttons.WorkshopGo;
+            }""", timeout=15000)
+            button('WorkshopGo')
+            page.wait_for_function("JSON.parse(document.querySelector('canvas').dataset.campaign).section === 'shore'", timeout=15000)
     last_observation={}
     def data():
         observed=canvas.get_attribute('data-campaign')
@@ -211,6 +218,7 @@ with sync_playwright() as pw:
     def fit():
         d=data()
         for name,b in d['buttons'].items():check(b[0]>=0 and b[1]>=0 and b[0]+b[2]<=d['view'][0]+1 and b[1]+b[3]<=d['view'][1]+1,'Visible reachable menu action: '+name)
+    enter_campaign()
     fit();page.screenshot(path=str(a.evidence/'mission-entry.png'))
     # The authored Mission Start is a real, non-damaging presentation. Allow
     # it to finish naturally rather than treating its story state as a failure.

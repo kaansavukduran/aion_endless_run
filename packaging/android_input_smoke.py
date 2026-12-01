@@ -1,7 +1,7 @@
 """Use real ADB gestures and passive Godot layout/state logs; no state injection."""
 import argparse,json,re,subprocess,time,os
 from android_packets import decode_packets
-from android_readiness import capture_main_frame, layout_matches_display
+from android_readiness import capture_launch_frame, layout_matches_display, roster_layout_ready
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('--output',type=Path,default=Path('build'));a=p.parse_args();a.output.mkdir(exist_ok=True,parents=True)
 results=[]
@@ -42,13 +42,13 @@ def menu_button(name=None,text=None):
  tap(chosen['point'])
 def capture(name):
  (a.output/('android-'+name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
-def capture_main():
+def capture_opening_roster():
  # Layout metadata can precede the GPU-presented frame on software Android.
  # Keep every raw attempt, including the first, and bound this render barrier.
- # Never relabel an intro/blank frame as a passing full-menu screenshot.
- capture_main_frame(lambda:packets('AION_UI '),display_bounds,
+ # Never relabel an intro/blank frame as a passing roster screenshot.
+ capture_launch_frame(lambda:packets('AION_UI '),display_bounds,
   lambda:adb('exec-out','screencap','-p'),
-  lambda name,png:(a.output/name).write_bytes(png),record_target)
+  lambda name,png:(a.output/name).write_bytes(png),record_target,layout_ready=roster_layout_ready)
 def arcade_ui(predicate=lambda value:True,timeout=25):
  return latest('AION_ARCADE_UI ',lambda value:value.get('ui_ready') and predicate(value),timeout=timeout)
 def arcade_state(predicate=lambda value:True,timeout=25):
@@ -58,17 +58,23 @@ def arcade_button(name):
  chosen=next(button for button in layout['buttons'] if button['name']==name)
  generation=layout['ui_generation'];tap(chosen['point'])
  return arcade_ui(lambda value:value['ui_generation']!=generation)
-def enter(hero):
- main_layout=latest('AION_UI ',lambda state:state['page']=='main' and layout_matches_display(state,display_bounds()))
- menu_button(name='StartCampaign' if main_layout.get('guide') else 'ChooseHero')
- picker=latest('AION_UI ',lambda state:state['page']=='characters' and layout_matches_display(state,display_bounds()))
- roster={button['name'] for button in picker['buttons'] if button['name'].startswith('Select_')}
- check(roster=={'Select_aion','Select_sheep','Select_rabbit','Select_eren','Select_armadillo','Select_frog'},'All six hero rectangles are reachable together')
+def enter(hero, expect_workshop=False):
+ front=latest('AION_UI ',lambda state:state['page'] in ('main','characters') and layout_matches_display(state,display_bounds()))
+ if front['page']=='main':menu_button(name='ChooseHero')
+ picker=latest('AION_UI ',lambda state:roster_layout_ready(state,display_bounds()))
+ check(roster_layout_ready(picker,display_bounds()),'All six hero rectangles are reachable together')
  menu_button(name='Select_'+hero)
  latest('AION_UI ',lambda state:state['page']=='characters' and state['character']==hero)
  capture('picker-'+hero)
  menu_button(name='ConfirmHero')
- arcade_state(lambda state:state['state']=='playing' and state['character']==hero)
+ stage=arcade_state(lambda state:state['state']=='playing' and state['character']==hero)
+ check(stage['section']==('workshop' if expect_workshop else 'shore'),
+       'Native first play opens the workshop' if expect_workshop else 'Native later play opens the shore directly')
+ if expect_workshop:
+  arcade_ui(lambda value:any(button['name']=='WorkshopGo' for button in value['buttons']))
+  capture('workshop')
+  arcade_button('WorkshopGo')
+ arcade_state(lambda state:state['state']=='playing' and state['character']==hero and state['section']=='shore')
  check(True,'Native selection enters Mission 1 with '+hero)
 def hold_action(name,duration):
  layout=arcade_ui(lambda state:name in state['actions'])
@@ -84,15 +90,15 @@ def main():
  tap(button['point'])
  latest('AION_UI ',lambda state:state['page']=='main' and layout_matches_display(state,display_bounds()))
 
-initial=latest('AION_UI ',lambda state:state['page']=='main' and state.get('guide') and layout_matches_display(state,display_bounds()),timeout=40)
-check(not any(button['name']=='StartRun' for button in initial['buttons']),'Cold launch exposes the control guide and a single game')
-capture_main()
+initial=latest('AION_UI ',lambda state:roster_layout_ready(state,display_bounds()),timeout=40)
+check(initial['page']=='characters','Cold launch opens directly on the roster')
+capture_opening_roster()
 for code in ['tr','en']:
  menu_button(name='LanguageMenu')
  menu_button(name='Language_'+code)
- latest('AION_UI ',lambda state:state['page']=='main' and state['language']==code)
- capture('main-'+code)
-enter('eren')
+ latest('AION_UI ',lambda state:roster_layout_ready(state,display_bounds()) and state['language']==code)
+ capture('roster-'+code)
+enter('eren',expect_workshop=True)
 # The software emulator can present a state only every few hundred
 # milliseconds. Leave time to sample the charge pose and capture it before
 # the real touch release. The gameplay's one-second hold remains unchanged.

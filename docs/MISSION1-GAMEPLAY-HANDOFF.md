@@ -2,6 +2,12 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.63.0 · Ölümsüz Dede’nin Atölyesi
+
+- İlk açılış kahraman seçimidir. Seçilen kahraman, Ölümsüz Dede’nin çizim kâğıdı atölyesinde gerçek oyun girdileriyle hareket, nişan, yumruk, bomba, kurtarma ve kendine özel beceriyi dener. Sağdaki ileri talim Skimmer, yeni silah ve biten cephaneyi gösterir.
+- **Göreve geç** veya çıkış feneri, talimin puanını ve stoklarını taşımadan Mission 1'i başlatır. İlk görev kaydı oluşmadan talim tercihi yazılmaz. Eski geçerli kayıt **Sürdür** üzerinden kendi karşılaşmasını açar. Duraklatmadan açılan talim ayrı dünya kullanır ve aynı duraklatılmış göreve döner.
+- Bıçak çizimi ve kesme teması aynı el ve bıçak ölçüsünü kullanır. Talim ve sahada yüze çevrilmemiş ip çözülmez. Mermiyle kurtarma ve temasla hediye alma aynı akışta sürer. [Özgün atölye müziği ve üretimi](../assets/audio/MISSION1-MUSIC.md)
+
 ## 0.62.0 · Eğilme, top ve görsel bütünlük
 
 - Aion’un 48 çömelme, geri adım, alçak bomba ve dar geçit karesi onaylı baş oranını kullanır. Ellerin silahla, ayakların basılan yüzeyle teması test edilir. Yeni alçak pafta ilk kullanımdan önce hazırlanır. İki eski pafta üretim girdisi olarak depoda durur.

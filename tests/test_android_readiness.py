@@ -1,4 +1,4 @@
-"""Cold native launch must dismiss the real intro before capturing the menu."""
+"""Native launch gates check the current front page and a complete rendered frame."""
 from io import BytesIO
 from pathlib import Path
 import sys
@@ -7,8 +7,8 @@ import unittest
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'packaging'))
-from android_readiness import (capture_main_frame, layout_matches_display,
-                               main_layout_ready, render_sample, wait_for_main)
+from android_readiness import (ROSTER_BUTTONS, capture_launch_frame, layout_matches_display,
+                               main_layout_ready, render_sample, roster_layout_ready, wait_for_main)
 
 
 BOUNDS = [540, 960]
@@ -62,6 +62,13 @@ def screen_layout(*extra, main=True):
     for button in state['buttons']:
         button['point'] = [100, 80]
     return state
+
+
+def roster_layout(point=(100, 200), orientation='portrait'):
+    names = sorted(ROSTER_BUTTONS) + ['ConfirmHero', 'CharacterBack', 'LanguageMenu']
+    return {'page': 'characters', 'orientation': orientation, 'guide': False,
+            'buttons': [{'name': name, 'point': list(point)} for name in names],
+            'regions': {'HeroSelection': [24, 74, 492, 862]}}
 
 
 class ReadinessTests(unittest.TestCase):
@@ -141,6 +148,16 @@ class ReadinessTests(unittest.TestCase):
         stale['buttons'][0]['point'][1] = BOUNDS[1]
         self.assertFalse(layout_matches_display(stale, BOUNDS))
 
+    def test_first_launch_roster_requires_all_six_and_real_start(self):
+        self.assertTrue(roster_layout_ready(roster_layout(), BOUNDS))
+        self.assertFalse(roster_layout_ready(layout(), BOUNDS))
+        for missing in ['Select_frog', 'ConfirmHero', 'CharacterBack', 'LanguageMenu']:
+            with self.subTest(missing=missing):
+                incomplete = roster_layout()
+                incomplete['buttons'] = [item for item in incomplete['buttons'] if item['name'] != missing]
+                self.assertFalse(roster_layout_ready(incomplete, BOUNDS))
+        self.assertFalse(roster_layout_ready(roster_layout(point=(540, 200)), BOUNDS))
+
 
 class RenderBarrierTests(unittest.TestCase):
     def test_gate_keeps_exact_existing_200_color_boundary(self):
@@ -150,7 +167,7 @@ class RenderBarrierTests(unittest.TestCase):
         self.assertFalse(sample['complete'])
         self.assertEqual(sample['colors'], 250)
 
-    def capture(self, frames, histories=None, max_attempts=12, timeout=8):
+    def capture(self, frames, histories=None, max_attempts=12, timeout=8, layout_ready=main_layout_ready):
         self.saved = {}
         self.events = []
         self.now = 0
@@ -161,12 +178,12 @@ class RenderBarrierTests(unittest.TestCase):
         def sleep(duration):
             self.now += duration
         iterator = iter(histories) if histories is not None else None
-        capture_main_frame(
+        capture_launch_frame(
             (lambda: next(iterator)) if iterator is not None
             else (lambda: [screen_layout()]),
             lambda: [256, 144], screen,
             lambda name, raw: self.saved.__setitem__(name, raw),
-            self.events.append, timeout=timeout, max_attempts=max_attempts,
+            self.events.append, layout_ready=layout_ready, timeout=timeout, max_attempts=max_attempts,
             clock=lambda: self.now, sleep=sleep)
 
     def test_gpu_lag_raw_first_attempt_retained_before_full_main(self):
@@ -185,8 +202,16 @@ class RenderBarrierTests(unittest.TestCase):
         # An opening becoming visible during the first capture invalidates it.
         self.capture([png(350)], [[main], [intro], [main], [main]])
         self.assertEqual(self.captured, 2)
-        self.assertFalse(self.events[0]['main_ready_before_and_after'])
-        self.assertTrue(self.events[1]['main_ready_before_and_after'])
+        self.assertFalse(self.events[0]['layout_ready_before_and_after'])
+        self.assertTrue(self.events[1]['layout_ready_before_and_after'])
+
+    def test_first_launch_capture_rejects_menu_before_direct_roster(self):
+        roster = roster_layout(point=(100, 80), orientation='landscape')
+        menu = screen_layout()
+        self.capture([png(350)], [[menu], [roster], [roster], [roster]], layout_ready=roster_layout_ready)
+        self.assertEqual(self.captured, 2)
+        self.assertFalse(self.events[0]['layout_ready_before_and_after'])
+        self.assertTrue(self.events[1]['layout_ready_before_and_after'])
 
     def test_failed_render_is_bounded_keeps_raw_and_never_claims_success(self):
         with self.assertRaisesRegex(AssertionError, 'raw first-launch'):

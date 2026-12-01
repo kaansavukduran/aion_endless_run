@@ -25,7 +25,7 @@ func run() -> void:
 	game.options.theme_mode="dark";game.options.reduced_motion=false;game.motion_enabled=true;game.world.pose_motion_enabled=true;game.options.resolve_theme();game.ui.theme=game.options.theme(game.FONT);game.touch_mode=true;game.resize()
 	for hero in AionCampaignWorld.HEROES:
 		game.world.begin(hero);stage("shore");game.world.enemies.clear();game.world.gates.clear();game.world.objects.clear();game.world.hazards.clear();game.world.zones.clear();game.world.pickups.clear();game.world.crates.clear()
-		var n: Dictionary=game.world.npcs[0];n.x=465.;n.home_x=465.;n.y=0.;game.world.player=Vector2(400,0)
+		var n: Dictionary=game.world.npcs[0];n.x=448.;n.home_x=448.;n.y=0.;game.world.player=Vector2(400,0)
 		game.world.attack_press();var sheet:=Image.create_empty(7*240,200,false,Image.FORMAT_RGBA8)
 		check(game.world.rescue_time>0.,"The actual attack action starts the contextual cut: "+hero)
 		for i in 7:

@@ -88,10 +88,11 @@ with sync_playwright() as playwright:
         page.wait_for_selector('canvas[data-state="ready"][data-ui-ready="true"]', timeout=120000)
         controls = json.loads(canvas.get_attribute('data-ui'))
         if not reload:
-            start = next(button for button in controls if button["name"] == "StartCampaign")
-            check(start["text"] == ("Kahraman seç" if args.locale == "tr-TR" else "Choose hero"),
-                  "The first screen names the actual hero selection destination")
-            page.screenshot(path=str(args.evidence / "opening-guide.png"))
+            roster = {button['name'] for button in controls if button['name'].startswith('Select_')}
+            check(canvas.get_attribute('data-page') == 'characters' and roster == {
+                'Select_aion', 'Select_sheep', 'Select_rabbit', 'Select_eren', 'Select_armadillo', 'Select_frog'
+            }, 'The first screen shows all six playable heroes')
+            page.screenshot(path=str(args.evidence / 'opening-roster.png'))
             if args.offline:
                 # Verify the real offline cache before the timed offer.
                 page.wait_for_function("""async () => {
@@ -101,12 +102,13 @@ with sync_playwright() as playwright:
                 }""", timeout=120000)
         if reload and not any(b['name']=='ContinueCampaign' for b in controls):
             return False
-        actions = ('ContinueCampaign',) if reload else ('StartCampaign', 'ConfirmHero')
-        for name in actions:
-            tap_front(name)
-            if name == 'StartCampaign':
-                page.wait_for_selector('canvas[data-page="characters"][data-ui-ready="true"]')
-        observe("d.ui_ready")
+        tap_front('ContinueCampaign' if reload else 'ConfirmHero')
+        if not reload:
+            workshop = observe("d.ui_ready && d.section==='workshop' && d.buttons.WorkshopGo")
+            check(workshop['buttons']['WorkshopGo'][4] == ('Göreve geç' if args.locale == 'tr-TR' else 'Start mission'),
+                  'The workshop offers a localized direct entry into Mission 1')
+            tap_campaign('WorkshopGo', workshop)
+        observe("d.ui_ready && d.section==='shore'")
         return True
 
     def lose_three_lives(held_enter=False):

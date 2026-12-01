@@ -10,7 +10,7 @@ const RUNNER_DATA = preload("res://assets/FULL-RUNNER-PROVENANCE.json")
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.62.0"
+const GAME_VERSION = "0.63.0"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -130,7 +130,8 @@ var layout_generation := 0
 var front := preload("res://scripts/front_presentation.gd").new()
 var help_step := 0
 var camera_rise := 0.0
-var opening_guide := true
+var opening_guide := false
+var workshop_seen := false
 # Browser QA reads ~150 canvas data-* observations. Normal players only need the
 # accessible state, so the full mirror runs for automation or ?aion-qa only.
 var web_qa := false
@@ -149,8 +150,9 @@ func _ready() -> void:
 	gamepad.host = self
 	Input.joy_connection_changed.connect(on_gamepad_connection)
 	load_settings()
-	opening_guide=not get_tree().has_meta("arcade_front_seen")
+	var first_front := not get_tree().has_meta("arcade_front_seen")
 	get_tree().set_meta("arcade_front_seen",true)
+	if first_front and not workshop_seen and not has_campaign_checkpoint(): page = "characters"
 	native_diagnostics.host=self
 	web_accessibility.host=self
 	web_accessibility.setup()
@@ -258,6 +260,7 @@ func load_settings() -> void:
 	language_override = not saved_language.is_empty()
 	if language_override: language = saved_language
 	touch_tutorial_done = bool(cfg.get_value("prefs","touch_tutorial_done",false))
+	workshop_seen = int(cfg.get_value("prefs", "workshop_revision", 0)) >= CampaignWorkshop.REVISION
 	character = str(cfg.get_value("prefs", "character", "aion"))
 	if character not in FRIENDS:
 		character = "aion"
@@ -777,8 +780,10 @@ func start_campaign(resume: bool=false) -> void:
 	var campaign = preload("res://scripts/campaign_game.gd").new()
 	campaign.selected_hero=character
 	campaign.language=language
+	campaign.active_input=active_input
 	campaign.resume_on_ready=resume
 	campaign.launch_on_ready=not resume
+	campaign.workshop_on_ready=not resume and not workshop_seen and not has_campaign_checkpoint()
 	get_tree().root.add_child(campaign)
 	get_tree().current_scene=campaign
 	queue_free()

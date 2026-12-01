@@ -299,9 +299,7 @@ func run() -> void:
 	root.add_child(game)
 	await process_frame
 	game.set_physics_process(false)
-	# This suite starts at the menu; opening consumption is covered separately.
-	if game.front.intro_active:key(game,KEY_ENTER)
-	check(game.page == "main", "Normal entry opens main menu")
+	check(game.page == "characters", "Normal entry opens hero selection")
 	game.start_run()
 	check(game.world.state == "running" and game.page == "", "Explicit classic Endless action starts its preserved mode")
 	key(game, KEY_SPACE)

@@ -374,6 +374,10 @@ static func foot(w) -> Vector2:
 
 ## True while the hero is inside the fork_one crawlway under its real ceiling.
 static func low_ceiling(w,at_x: float=INF) -> bool:
+	if w.workshop_mode:
+		if bool(w.mount.ridden): return false
+		var x: float = at_x if is_finite(at_x) else w.player.x
+		return w.player.y > CampaignWorkshop.BEAM.end.y and x > CampaignWorkshop.BEAM.position.x - 10. and x < CampaignWorkshop.BEAM.end.x + 10.
 	if str(w.section)!="fork_one" or bool(w.mount.ridden):return false
 	var contact: Vector2=foot(w)
 	if is_finite(at_x):contact.x=at_x
@@ -385,6 +389,12 @@ static func body_height(w,at_x: float=INF) -> float:
 	return CROUCH_HEIGHT if crouched else STAND_HEIGHT
 
 static func clamp_horizontal(w,from_x: float,to_x: float) -> float:
+	if w.workshop_mode:
+		var beam := CampaignWorkshop.BEAM
+		if foot(w).y > beam.position.y + 1. and foot(w).y - body_height(w,from_x) < beam.end.y:
+			if from_x <= beam.position.x - 12. and to_x > beam.position.x - 12.: return beam.position.x - 12.
+			if from_x >= beam.end.x + 12. and to_x < beam.end.x + 12.: return beam.end.x + 12.
+		return to_x
 	if not is_fork(str(w.section)):return to_x
 	var contact: Vector2=foot(w)
 	# A visible lower ledge is solid from below. Walking back into it cannot use
@@ -413,6 +423,7 @@ static func blocked_entry(w) -> bool:
 	return contact.y>CRAWL_CEILING and absf(contact.x-(PIER.position.x-BODY_HALF_WIDTH))<1. and w.move_axis.x>.3
 
 static func solid_at(w,p: Vector2) -> bool:
+	if w.workshop_mode: return CampaignWorkshop.BEAM.has_point(p)
 	return str(w.section)=="fork_one" and PIER.has_point(p)
 
 static func camera_y(w,default_y: float) -> float:

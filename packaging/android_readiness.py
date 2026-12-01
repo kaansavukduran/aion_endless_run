@@ -4,6 +4,8 @@ import time
 
 from PIL import Image
 
+ROSTER_BUTTONS = {f'Select_{hero}' for hero in ('aion', 'sheep', 'rabbit', 'eren', 'armadillo', 'frog')}
+
 
 def layout_matches_display(state, bounds):
     expected = 'portrait' if bounds[0] < bounds[1] else 'landscape'
@@ -36,6 +38,15 @@ def main_layout_ready(state, bounds):
         and any(name.startswith('StartSelect_') for name in names)
         and {'PagePanel', 'StartChooser'} <= state.get('regions', {}).keys()
     )
+
+
+def roster_layout_ready(state, bounds):
+    names = {button['name'] for button in state['buttons']}
+    roster = {name for name in names if name.startswith('Select_')}
+    return (state.get('page') == 'characters' and layout_matches_display(state, bounds)
+            and 'HeroSelection' in state.get('regions', {}) and roster == ROSTER_BUTTONS
+            and {'ConfirmHero', 'CharacterBack', 'LanguageMenu'} <= names
+            and not names.intersection({'StartRun', 'SkipOpening', 'ExitAttract'}))
 
 
 def wait_for_main(read_history, read_bounds, tap_opening, record, *, cold=False,
@@ -94,9 +105,9 @@ def render_sample(png, bounds):
             'complete': size == list(bounds) and colors >= 200}
 
 
-def capture_main_frame(read_history, read_bounds, screencap, save, record, *,
-                       timeout=8, max_attempts=12,
-                       clock=time.monotonic, sleep=time.sleep):
+def capture_launch_frame(read_history, read_bounds, screencap, save, record, *,
+                         layout_ready=main_layout_ready, timeout=8, max_attempts=12,
+                         clock=time.monotonic, sleep=time.sleep):
     """Bound GPU presentation retries and retain every unmodified raw frame."""
     until = clock() + timeout
     for attempt in range(1, max_attempts + 1):
@@ -108,15 +119,15 @@ def capture_main_frame(read_history, read_bounds, screencap, save, record, *,
         sample = render_sample(png, bounds)
         after = read_history()
         ready = (bool(before) and bool(after)
-                 and main_layout_ready(before[-1], bounds)
-                 and main_layout_ready(after[-1], bounds))
+                 and layout_ready(before[-1], bounds)
+                 and layout_ready(after[-1], bounds))
         record({'event': 'first_launch_render', 'attempt': attempt,
-                'file': name, 'main_ready_before_and_after': ready, **sample})
+                'file': name, 'layout_ready_before_and_after': ready, **sample})
         if ready and sample['complete']:
             save('android-first-launch.png', png)
             return
         if clock() >= until:
             break
         sleep(.1)
-    raise AssertionError('Actual main did not present a complete Android frame; '
+    raise AssertionError('The launch screen did not present a complete Android frame; '
                          'raw first-launch attempts retained')
