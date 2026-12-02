@@ -54,7 +54,7 @@ static func background_texture(key: String,biome: int) -> Texture2D:
 		shade.a=lerpf(.043,.32,smoothstep(.20,.78,height_ratio))
 		mask.fill_rect(Rect2i(0,y,image.get_width(),1),shade)
 	image.blend_rect(mask,Rect2i(Vector2i.ZERO,image.get_size()),Vector2i.ZERO)
-	_backgrounds[key]=ImageTexture.create_from_image(image)
+	_backgrounds[key]=RunnerSourcePixels.render_texture(image)
 	return _backgrounds[key]
 
 static func draw(v) -> void:

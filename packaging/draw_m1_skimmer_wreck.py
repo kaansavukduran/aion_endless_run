@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+from inspect_visual_assets import preserve_grid_at_minimum
 
 
 CELL = (144, 92)
@@ -128,7 +129,7 @@ def main():
     atlas = Image.new("RGBA", (CELL[0] * len(POSES), CELL[1]))
     for frame, pose in enumerate(POSES):
         atlas.paste(make_cel(frame, pose), (CELL[0] * frame, 0))
-    atlas.save(Path(__file__).resolve().parents[1] / "assets/m1-skimmer-wreck.png")
+    preserve_grid_at_minimum(atlas).save(Path(__file__).resolve().parents[1] / "assets/m1-skimmer-wreck.png", optimize=True)
 
 
 if __name__ == "__main__":

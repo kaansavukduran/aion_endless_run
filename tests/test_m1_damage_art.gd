@@ -20,7 +20,7 @@ func run() -> void:
 		var previous_height:=INF
 		for frame in 6:
 			var pose: Dictionary=bank.pose("rabbit",action,frame)
-			var pixels: Image=pose.texture.get_image()
+			var pixels: Image=RunnerSourcePixels.logical_image(pose.texture)
 			var m: Dictionary=Damage.metrics("rabbit",action,frame)
 			check(Vector2(pose.offset)==Vector2(m.offset) and Vector2(pose.size)==Vector2(m.size),"Texture and cheap metrics share the same source registration")
 			check(is_equal_approx(float(pose.source_scale),scale_value),"Source anatomy has one scale across all poses, never per-frame bounds scaling")

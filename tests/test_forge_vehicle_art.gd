@@ -52,7 +52,7 @@ func run() -> void:
 				var lip:=ForgeVehicleArt.pilot_lip(kind,phase,frame,float(all.target_height))
 				var body:=bank.pose(kind,ForgeVehicleArt.mounted_phase(kind,phase),frame)
 				var texture: Texture2D=body.texture
-				var art:=texture.get_image()
+				var art:=RunnerSourcePixels.logical_image(texture)
 				var scale: float=Vector2(body.size).y/float(art.get_height())
 				var at:=Vector2i(((lip-Vector2(body.offset))/scale).round())
 				var opaque:=false
@@ -81,7 +81,9 @@ func run() -> void:
 	var wreck_atlas: Image=RunnerSourcePixels.sheet(ForgeVehicleArt.SKIMMER_WRECK_PATH)
 	for frame in 6:
 		var wreck:=ForgeVehicleArt.skimmer_wreck_pose(frame,float(all.target_height))
-		var art:=wreck_atlas.get_region(Rect2i(wreck.texture.region))
+		var region:=Rect2i(frame*144,0,144,92)
+		var art:=RunnerSourcePixels.logical_image(wreck.texture)
+		check(art.get_data()==wreck_atlas.get_region(region).get_data(),"Wreck texture preserves the registered cel and ground anchor")
 		var used:=art.get_used_rect()
 		wreck_cels[art.get_data().hex_encode().sha256_text()]=true
 		check(wreck.source_frame==frame and wreck.source_phase==3 and used.end.y==int(ForgeVehicleArt.SKIMMER_WRECK_FOOT.y),"Authored skimmer breakup retains its ground anchor: %d"%frame)

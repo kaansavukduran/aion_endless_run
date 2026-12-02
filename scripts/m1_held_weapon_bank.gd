@@ -28,9 +28,9 @@ static func texture(items: ForgeItemBank,kind: String) -> Texture2D:
   for run in RunnerSourcePixels.runs(registration):
    isolated.blit_rect(variant_sheet,Rect2i(int(run[1]),int(run[0]),int(run[2]),1),Vector2i(int(run[1])-int(bounds[0])+2,int(run[0])-int(bounds[1])+2))
   if int(registration.source_facing)<0:isolated.flip_x()
-  cache[kind]=ImageTexture.create_from_image(isolated)
+  cache[kind]=RunnerSourcePixels.render_texture(isolated)
   return cache[kind]
- var source: Image=items.pose(str(registration.display_source)).texture.get_image()
+ var source: Image=RunnerSourcePixels.logical_image(items.pose(str(registration.display_source)).texture)
  # Preserve original pickup-cache pixels and the complete registered canvas.
  var pixels: Image=source.duplicate()
  if not registration.keep_runs.is_empty():
@@ -38,5 +38,5 @@ static func texture(items: ForgeItemBank,kind: String) -> Texture2D:
   for run in registration.keep_runs:
    pixels.blit_rect(source,Rect2i(int(run[1]),int(run[0]),int(run[2]),1),Vector2i(int(run[1]),int(run[0])))
  if int(registration.source_facing)<0:pixels.flip_x()
- cache[kind]=ImageTexture.create_from_image(pixels)
+ cache[kind]=RunnerSourcePixels.render_texture(pixels)
  return cache[kind]

@@ -60,11 +60,8 @@ static func pilot_slice(pose: Dictionary,foot_to_lip: float) -> Rect2:
 static func skimmer_wreck_pose(frame: int,target_height: float) -> Dictionary:
 	frame=clampi(frame,0,5)
 	if not skimmer_wreck_frames.has(frame):
-		var atlas:=AtlasTexture.new()
-		atlas.atlas=load(SKIMMER_WRECK_PATH)
-		atlas.region=Rect2(Vector2(float(frame)*SKIMMER_WRECK_CELL.x,0.),SKIMMER_WRECK_CELL)
-		atlas.filter_clip=true
-		skimmer_wreck_frames[frame]=atlas
+		var region:=Rect2i(Vector2i(frame*int(SKIMMER_WRECK_CELL.x),0),Vector2i(SKIMMER_WRECK_CELL))
+		skimmer_wreck_frames[frame]=RunnerSourcePixels.render_cell(SKIMMER_WRECK_PATH,region)
 	var factor: float=float(anchors("skimmer",0,0,target_height).scale)
 	return {"texture":skimmer_wreck_frames[frame],"offset":-SKIMMER_WRECK_FOOT*factor,
 		"size":SKIMMER_WRECK_CELL*factor,"vehicle_growth":1.,"source_key":"forge-vehicle-skimmer-wreck",
@@ -101,7 +98,7 @@ func split_pose(kind: String, phase: int, frame: int, target_height: float=0.) -
 	var source_rect:=Rect2i(int(cut[0]),int(cut[1]),int(cut[2]-cut[0]),int(cut[3]-cut[1]))
 	var polygon:=PackedVector2Array()
 	for point in gun.polygon:polygon.append(Vector2(float(point[0]),float(point[1])))
-	var pixels: Image=original.texture.get_image()
+	var pixels: Image=RunnerSourcePixels.logical_image(original.texture)
 	var hull: Image=pixels.duplicate()
 	var turret:=Image.create_empty(source_rect.size.x+4,source_rect.size.y+4,false,Image.FORMAT_RGBA8)
 	var source_offset:=Vector2i(int(f.bounds[0])-2,int(f.bounds[1])-2)
@@ -116,8 +113,8 @@ func split_pose(kind: String, phase: int, frame: int, target_height: float=0.) -
 	var offset: Vector2=Vector2(source_rect.position)-Vector2(2,2)-pivot
 	if int(gun.source_facing)<0:
 		turret.flip_x();offset.x=-offset.x-turret.get_width()
-	var body: Dictionary=original.duplicate();body.texture=ImageTexture.create_from_image(hull);body.source_key="m1-vehicle-hull-"+kind
-	var cannon: Dictionary={"texture":ImageTexture.create_from_image(turret),"offset":offset*float(metrics.scale),"size":turret.get_size()*float(metrics.scale),"muzzle_local":Vector2.RIGHT*float(metrics.barrel_length),"rotation":-float(gun.get("axis_radians",0.)),"source_key":"m1-vehicle-turret-"+kind,"source_phase":phase,"source_frame":frame}
+	var body: Dictionary=original.duplicate();body.texture=RunnerSourcePixels.render_texture(hull);body.source_key="m1-vehicle-hull-"+kind
+	var cannon: Dictionary={"texture":RunnerSourcePixels.render_texture(turret),"offset":offset*float(metrics.scale),"size":turret.get_size()*float(metrics.scale),"muzzle_local":Vector2.RIGHT*float(metrics.barrel_length),"rotation":-float(gun.get("axis_radians",0.)),"source_key":"m1-vehicle-turret-"+kind,"source_phase":phase,"source_frame":frame}
 	split_cache[key]={"hull":body,"turret":cannon,"anchors":metrics,"source_cut":source_rect,"source_polygon":polygon,"source_facing":int(gun.source_facing)}
 	return split_cache[key]
 
@@ -151,5 +148,5 @@ func pose(kind: String, phase: int, frame: int, target_height: float = 0.) -> Di
 	for run in RunnerSourcePixels.runs(f):
 		result.blit_rect(sheet_image, Rect2i(int(f.rect[0]) + int(run[1]), int(f.rect[1]) + int(run[0]), int(run[2]), 1), Vector2i(int(run[1]) - int(b[0]) + 2, int(run[0]) - int(b[1]) + 2))
 	var factor: float = metrics.scale
-	cache[key] = {"texture": ImageTexture.create_from_image(result), "offset": Vector2(float(b[0]) - float(f.origin[0]) - 2., float(b[1]) - float(f.origin[1]) - 2.) * factor, "size": result.get_size() * factor, "muzzle_local": metrics.muzzle_local, "pivot_local": metrics.pivot_local, "barrel_length": metrics.barrel_length, "vehicle_growth": 1., "source_key": "forge-vehicle-" + kind, "source_phase": phase, "source_frame": frame}
+	cache[key] = {"texture": RunnerSourcePixels.render_texture(result), "offset": Vector2(float(b[0]) - float(f.origin[0]) - 2., float(b[1]) - float(f.origin[1]) - 2.) * factor, "size": result.get_size() * factor, "muzzle_local": metrics.muzzle_local, "pivot_local": metrics.pivot_local, "barrel_length": metrics.barrel_length, "vehicle_growth": 1., "source_key": "forge-vehicle-" + kind, "source_phase": phase, "source_frame": frame}
 	return cache[key]

@@ -17,14 +17,14 @@ func run():
  for row in CampaignEffectsArt.LEGACY.size():
   var kind: String=CampaignEffectsArt.LEGACY[row];var scale: float=bank.DATA.data.banks['legacy-deaths'].scales[row];var hashes:={}
   for frame in 6:
-   var pose:=bank.death(kind,frame);var image: Image=pose.texture.get_image();hashes[hash(image.get_data())]=true
+   var pose:=bank.death(kind,frame);var image: Image=RunnerSourcePixels.logical_image(pose.texture);hashes[hash(image.get_data())]=true
    check(image.get_used_rect().size.x>3 and image.get_used_rect().size.y>3,'Each actual death cel retains visible body/debris '+kind)
    check(is_equal_approx(pose.size.x/image.get_width(),scale),'Fixed source scale through collapse '+kind)
    check(pose.source_row==row and pose.source_frame==frame,'Each enemy uses its own real registered death row')
   check(hashes.size()==6,'Six distinct death drawings, not duplicate/faded poses '+kind)
  var originals:=AionCampaignArt.new()
  for pair in [['drone',0],['seed',2],['warden',6]]:
-  var original: Dictionary=originals.pose(int(pair[1]),0);var pixels: Image=original.texture.get_image();var used: Rect2i=pixels.get_used_rect();var factor: float=original.size.y/pixels.get_height()
+  var original: Dictionary=originals.pose(int(pair[1]),0);var pixels: Image=RunnerSourcePixels.logical_image(original.texture);var used: Rect2i=pixels.get_used_rect();var factor: float=original.size.y/pixels.get_height()
   var reference: Dictionary=bank.DATA.data.references[str(pair[0])]
   check(absf(float(reference.height)-used.size.y*factor)<.001,'Death registration uses actual rendered robot height, not source pixels '+str(pair[0]))
   check(absf(float(reference.foot)-(float(original.offset.y)+used.end.y*factor))<.001,'Robot reference uses world offset and scaled source feet '+str(pair[0]))
@@ -34,7 +34,7 @@ func run():
   check(absf(f.offset.y+f.size.y-2.*bank.DATA.data.banks['checkpoint-flags'].scales[0])<.01,'Flag base stays on actual ground')
  for kind in CampaignWeapons.SPECS:
   if kind=='trap':continue
-  var p:=shots.pose(kind,str(CampaignWeapons.SPECS[kind].colour),0);var pixels: Image=p.texture.get_image();var colours:={}
+  var p:=shots.pose(kind,str(CampaignWeapons.SPECS[kind].colour),0);var pixels: Image=RunnerSourcePixels.logical_image(p.texture);var colours:={}
   for y in pixels.get_height():
    for x in pixels.get_width():
     var c:=pixels.get_pixel(x,y)
@@ -44,7 +44,7 @@ func run():
  var silhouettes:={}
  for kind in CampaignProjectileArt.SHOTS:
   var pose:=shots.pose(kind,'f1aa83')
-  var rendered: Image=pose.texture.get_image()
+  var rendered: Image=RunnerSourcePixels.logical_image(pose.texture)
   var box:=rendered.get_used_rect()
   check(rendered.get_format()==Image.FORMAT_RGBA8,'Active projectile texture is 32-bit RGBA '+kind)
   var mask:=PackedByteArray()
@@ -62,21 +62,21 @@ func run():
  var blast_hashes:={}
  for phase in CampaignProjectileArt.BLAST_PIXELS.size():
   var cel:=CampaignProjectileArt.rocket_blast_pose(phase)
-  var pixels:=cel.get_image()
+  var pixels:=RunnerSourcePixels.logical_image(cel)
   blast_hashes[hash(pixels.get_data())]=true
   check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.x>=19,'Full 32-bit hand-pixeled blast cel '+str(phase))
   check(cel==CampaignProjectileArt.rocket_blast_pose(phase),'Blast cel is allocated only once '+str(phase))
  check(blast_hashes.size()==4,'The impact uses four distinct pixel drawings')
  for frame in 2:
   var cel:=CampaignProjectileArt.honey_pose(frame)
-  var pixels:=cel.get_image()
+  var pixels:=RunnerSourcePixels.logical_image(cel)
   check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.y>=7,'Grounded honey effect uses its own 32-bit puddle and drop cels')
   check(cel==CampaignProjectileArt.honey_pose(frame),'Syrup effect keeps its cached cel')
  var debris_hashes:={}
  for material in CampaignEffectsArt.DEBRIS_PIXELS:
   for variant in [0,1]:
    var cel:=CampaignEffectsArt.debris_pose(material,variant)
-   var pixels:=cel.get_image()
+   var pixels:=RunnerSourcePixels.logical_image(cel)
    debris_hashes[hash(pixels.get_data())]=true
    check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.x>=5,'Distinct 32-bit material debris '+material)
    check(cel==CampaignEffectsArt.debris_pose(material,variant),'Material debris stays in its bounded texture cache '+material)
@@ -85,8 +85,9 @@ func run():
  var pickup_hashes:={}
  for kind in bank_items.SUPPLY_CELLS:
   var pose:=bank_items.pose(kind)
-  var cel: AtlasTexture=pose.texture
-  var pixels:=cel.atlas.get_image().get_region(Rect2i(cel.region))
+  var cel: Texture2D=pose.texture
+  var pixels:=RunnerSourcePixels.logical_image(cel)
+  check(cel.get_image().get_size()==Vector2i(128,128),'Utility supplies use a physical 128 × 128 texture '+kind)
   var box:=pixels.get_used_rect()
   pickup_hashes[hash(pixels.get_data())]=true
   check(pixels.get_format()==Image.FORMAT_RGBA8 and box.position.x>=2 and box.end.x<=31,'Supply has a distinct 32-bit cel and safe atlas border '+kind)
@@ -96,7 +97,7 @@ func run():
  for echo in [false,true]:
   for frame in 2:
    var crest:=CampaignProjectileArt.wave_cel(frame,echo)
-   var pixels:=crest.get_image()
+   var pixels:=RunnerSourcePixels.logical_image(crest)
    check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.x>=30,'Ground projectile uses a visible four-channel crest')
    check(crest==CampaignProjectileArt.wave_cel(frame+2,echo),'Wave loops through the same two bounded texture entries')
    field_shapes[hash(pixels.get_data())]=true
@@ -114,7 +115,7 @@ func run():
  var impact_shapes:={}
  for frame in CampaignEffectsArt.ENERGY_FRAME_COUNT:
   var impact:=CampaignEffectsArt.energy_cel(frame)
-  var pixels:=impact.get_image()
+  var pixels:=RunnerSourcePixels.logical_image(impact)
   check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.x>=50 and pixels.get_size()==CampaignEffectsArt.ENERGY_CELL,'The active impact has a full 32-bit visible cel')
   check(CampaignEffectsArt.energy_cel(frame)==impact,'An impact frame reuses its cached texture')
   impact_shapes[hash(pixels.get_data())]=true

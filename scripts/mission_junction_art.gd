@@ -18,16 +18,12 @@ const CABLE_DARK := Color("273239")
 const CABLE_LIGHT := Color("89988b")
 const PIER_WALL := Rect2(0,0,400,230)
 const CANAL_POST := Rect2(407,0,38,88)
-static var atlas: Texture2D
-static var pier: Texture2D
 
 static func piece(v,source: Rect2,p: Vector2) -> void:
-	if atlas==null: atlas=load(PATH) as Texture2D
-	v.draw_texture_rect_region(atlas,Rect2(p.round(),source.size),source)
+	v.draw_texture_rect(RunnerSourcePixels.render_cell(PATH,Rect2i(source)),Rect2(p.round(),source.size),false)
 
 static func pier_piece(v,source: Rect2,p: Vector2) -> void:
-	if pier==null:pier=load(PIER_PATH) as Texture2D
-	v.draw_texture_rect_region(pier,Rect2(p.round(),source.size),source)
+	v.draw_texture_rect(RunnerSourcePixels.render_cell(PIER_PATH,Rect2i(source)),Rect2(p.round(),source.size),false)
 
 static func draw_pier_wall(v,p: Vector2) -> void:
 	pier_piece(v,PIER_WALL,p)

@@ -15,21 +15,24 @@ static func opening_frame(age: float,animated: bool) -> int:
 
 static func gate(v,p: Vector2,section: String,frame: int,growth:=1.) -> void:
 	var material:=1 if section in ["water","quay","relay"] else (2 if section in ["roots","arena"] else 0)
-	var cell:=Rect2(64*frame,96*material,64,96)
+	var cell:=RunnerSourcePixels.render_cell(SHEET.resource_path,Rect2i(64*frame,96*material,64,96))
 	var dimensions:=Vector2(128,192)*growth
-	v.draw_texture_rect_region(SHEET,Rect2((p-Vector2(dimensions.x*.5,dimensions.y)).round(),dimensions),cell)
+	v.draw_texture_rect(cell,Rect2((p-Vector2(dimensions.x*.5,dimensions.y)).round(),dimensions),false)
 
 static func root_hatch(v,p: Vector2,width: float,post_height: float,opened: bool) -> void:
 	if opened:
 		# Broken hardware stays to the left of the opening's collision edge.
-		v.draw_texture_rect_region(ROOT_HATCH,Rect2(p+Vector2(-44.,-2.),Vector2(88.,58.)),Rect2(64.,0.,44.,29.))
+		var damaged:=RunnerSourcePixels.render_cell(ROOT_HATCH.resource_path,Rect2i(64,0,44,29))
+		v.draw_texture_rect(damaged,Rect2(p+Vector2(-44.,-2.),Vector2(88.,58.)),false)
 		return
 	var lip:=p+Vector2(0.,-4.)
+	var ledge:=RunnerSourcePixels.render_cell(ROOT_HATCH.resource_path,Rect2i(0,0,64,14))
 	for x in range(0,ceili(width),128):
 		var tile_width:=minf(128.,width-x)
-		v.draw_texture_rect_region(ROOT_HATCH,Rect2(lip+Vector2(x,0.),Vector2(tile_width,28.)),Rect2(0.,0.,tile_width*.5,14.))
+		v.draw_texture_rect_region(ledge,Rect2(lip+Vector2(x,0.),Vector2(tile_width,28.)),Rect2(0.,0.,tile_width*.5,14.))
 	var post:=p+Vector2(width-24.,-post_height)
-	v.draw_texture_rect_region(ROOT_HATCH,Rect2(post,Vector2(48.,post_height)),Rect2(135.,0.,24.,80.))
+	var column:=RunnerSourcePixels.render_cell(ROOT_HATCH.resource_path,Rect2i(135,0,24,80))
+	v.draw_texture_rect(column,Rect2(post,Vector2(48.,post_height)),false)
 
 static func trap(v,p: Vector2,kind: String,phase: float,animated: bool) -> void:
 	var row:=TRAPS.find(kind)
@@ -40,9 +43,12 @@ static func trap(v,p: Vector2,kind: String,phase: float,animated: bool) -> void:
 		if animated:
 			if phase<3.56:frame=2
 			elif phase>4.02:frame=4
+	var cel: Texture2D
+	var height: float
 	if kind=="sluice":
-		v.draw_texture_rect_region(SLUICE,Rect2(p-Vector2(64,96),Vector2(128,96)),Rect2(64*frame,0,64,48))
+		cel=RunnerSourcePixels.render_cell(SLUICE.resource_path,Rect2i(64*frame,0,64,48));height=96.
 	elif row>=0:
-		v.draw_texture_rect_region(SHEET,Rect2(p-Vector2(64,112),Vector2(128,112)),Rect2(64*frame,288+56*row,64,56))
+		cel=RunnerSourcePixels.render_cell(SHEET.resource_path,Rect2i(64*frame,288+56*row,64,56));height=112.
 	elif kind in ROUTE_TRAPS:
-		v.draw_texture_rect_region(ROUTE_HAZARDS,Rect2(p-Vector2(64,144),Vector2(128,144)),Rect2(64*frame,72*ROUTE_TRAPS.find(kind),64,72))
+		cel=RunnerSourcePixels.render_cell(ROUTE_HAZARDS.resource_path,Rect2i(64*frame,72*ROUTE_TRAPS.find(kind),64,72));height=144.
+	if cel!=null:v.draw_texture_rect(cel,Rect2(p-Vector2(64.,height),Vector2(128.,height)),false)

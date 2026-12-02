@@ -59,7 +59,7 @@ func run():
    var cel: Dictionary=registered[frame]
    var pose: Dictionary=catalogue.pose("rescue-npcs",variant,frame+6)
    var height: float=pose.texture.get_height()
-   var bottom: float=pose.texture.get_image().get_used_rect().end.y
+   var bottom: float=RunnerSourcePixels.logical_image(pose.texture).get_used_rect().end.y
    check(absf(float(pose.offset.y)+bottom*float(pose.size.y)/height)<.02,"Keeper walk cel keeps its visible foot on the ground")
    check(is_equal_approx(float(cel.face[0])-float(cel.origin[0]),face_x),"Keeper walk cel keeps the face stable relative to its foot pivot")
   for semantic in [-1,1]:

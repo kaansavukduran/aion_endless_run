@@ -67,13 +67,13 @@ func _draw() -> void:
  if size.x<1. or size.y<1.:return
  var side:=grid_size()
  var key:=JSON.stringify([side,pressed,disabled,palette])
- if not skins.has(key):skins[key]=ImageTexture.create_from_image(skin_image(side))
+ if not skins.has(key):skins[key]=RunnerSourcePixels.render_texture(skin_image(side))
  draw_texture_rect(skins[key],Rect2(Vector2.ZERO,size),false)
  var unit:=pixel_unit()
  var scale_value:=device_scale()
  var shift:=Vector2(0,unit if pressed else 0)
  var icon_key:=JSON.stringify([action,elemental,disabled,palette])
- if not icons.has(icon_key):icons[icon_key]=ImageTexture.create_from_image(icon_image())
+ if not icons.has(icon_key):icons[icon_key]=RunnerSourcePixels.render_texture(icon_image())
  var icon_unit: float=maxf(1,ceilf(size.x*scale_value*.34/16.0))/scale_value
  var icon_size:=Vector2.ONE*16*icon_unit
  var origin: Vector2=((Vector2((size.x-icon_size.x)*.5,size.y*.13)*scale_value).round()/scale_value)+shift

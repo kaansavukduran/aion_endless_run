@@ -198,7 +198,7 @@ static func texture(rows: Array, palette: Dictionary) -> ImageTexture:
 			var code := row[x]
 			if palette.has(code):
 				image.set_pixel(x, y, palette[code])
-	return ImageTexture.create_from_image(image)
+	return RunnerSourcePixels.render_texture(image)
 
 func draw_round(view, shot: Dictionary, point: Vector2) -> void:
 	var direction := Vector2(shot.v).normalized()

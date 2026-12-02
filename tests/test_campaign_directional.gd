@@ -106,7 +106,7 @@ func run() -> void:
 		for frame in (12 if row==7 else 8):
 			var pose: Dictionary=view.catalogue.pose("rescue-npcs",row,frame)
 			check(is_equal_approx(view.npc_growth(row),1.75*aion_height/npc_height) and pose.texture!=null,"Every real NPC frame shares its standing reference scale: "+str(row)+"/"+str(frame))
-			var pixels: Image=pose.texture.get_image()
+			var pixels: Image=RunnerSourcePixels.logical_image(pose.texture)
 			var body: Rect2i=pixels.get_used_rect()
 			var pixel_size: float=pose.size.y/pixels.get_height()
 			check(body.position==Vector2i(2,2) and body.end==pixels.get_size()-Vector2i(2,2),"NPC crop has its own transparent gutter: "+str(row)+"/"+str(frame))

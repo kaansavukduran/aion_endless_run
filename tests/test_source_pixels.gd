@@ -15,6 +15,26 @@ func png_sources(directory: String) -> Array[String]:
 		paths.append_array(png_sources(directory.path_join(name)))
 	return paths
 
+func check_render_resolution() -> void:
+	for logical in [Vector2i(1,9),Vector2i(32,32),Vector2i(125,67),Vector2i(168,114),Vector2i(256,256)]:
+		var pixels:=Image.create_empty(logical.x,logical.y,false,Image.FORMAT_RGBA8)
+		for x in logical.x:pixels.set_pixel(x,0,Color8(x % 255,140,30,255))
+		pixels.set_pixelv(logical-Vector2i.ONE,Color.DEEP_PINK)
+		var texture:=RunnerSourcePixels.render_texture(pixels)
+		var physical:=texture.get_image().get_size()
+		check(physical.x>=128 and physical.y>=128,"Physical sprite storage meets the 128 px minimum: "+str(logical))
+		check(texture.get_size()==Vector2(logical),"World geometry sees the authored dimensions: "+str(logical))
+		check(RunnerSourcePixels.logical_image(texture).get_data()==pixels.get_data(),"Logical pixels round-trip exactly: "+str(logical))
+		check(texture.get_image().get_size()==physical,"Pixel inspection never changes physical render storage")
+		if logical.x>=128 and logical.y>=128:
+			check(physical==logical,"Conforming art keeps its exact source density")
+	var region:=Rect2i(32,0,32,32)
+	var path:=ForgeItemBank.SUPPLIES_PATH
+	var cel:=RunnerSourcePixels.render_cell(path,region)
+	check(cel.get_image().get_size()==Vector2i(128,128),"Atlas cuts are measured by cel instead of sheet size")
+	check(cel==RunnerSourcePixels.render_cell(path,region),"Repeated draws reuse their populated cel")
+	check(RunnerSourcePixels.logical_image(cel).get_data()==RunnerSourcePixels.sheet(path).get_region(region).get_data(),"The full supply cel preserves its original color, gutter and silhouette")
+
 func run() -> void:
 	var count:=0
 	for path in png_sources("res://assets"):
@@ -26,6 +46,7 @@ func run() -> void:
 		var reference:=texture.get_image()
 		if reference.is_compressed():reference.decompress()
 		check(decoded.get_format()==Image.FORMAT_RGBA8,"Imported image preserves four 8-bit channels: "+name)
+		check(decoded.get_width()>=128 and decoded.get_height()>=128,"Imported PNG has at least 128 px on both edges: "+name)
 		check(decoded.get_size()==reference.get_size(),"Decoded size equals the imported texture: "+name)
 		check(decoded.get_format()==reference.get_format(),"Decoded format equals the imported texture: "+name)
 		var a:=decoded.duplicate();a.convert(Image.FORMAT_RGBA8)
@@ -39,4 +60,5 @@ func run() -> void:
 	check(fallback!=null and fallback.get_format()==Image.FORMAT_RGBA8,"The vector icon rasterizes into RGBA8")
 	var tile:=RunnerTerrainView.new().make_tile(0,0)
 	check(tile.get_format()==Image.FORMAT_RGBA8,"Procedural terrain tiles retain four 8-bit channels")
+	check_render_resolution()
 	print("RESULT: %d source pixel checks, %d failures"%[checks,failures]);quit(1 if failures else 0)

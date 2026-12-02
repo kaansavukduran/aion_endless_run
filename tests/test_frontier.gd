@@ -167,7 +167,7 @@ func run() -> void:
 			game.world.adventure.attack_variant = variant
 			for frame in 6:
 				game.place_combat(game.friend_sprite,id,0,frame,Vector2.ZERO,1,false)
-				var image: Image = game.friend_sprite.texture.get_image()
+				var image: Image = RunnerSourcePixels.logical_image(game.friend_sprite.texture)
 				var edges_clear := true
 				for x in image.get_width(): edges_clear = edges_clear and image.get_pixel(x,0).a == 0 and image.get_pixel(x,image.get_height()-1).a == 0
 				for y in image.get_height(): edges_clear = edges_clear and image.get_pixel(0,y).a == 0 and image.get_pixel(image.get_width()-1,y).a == 0

@@ -9,6 +9,7 @@ from math import sin, tau
 from pathlib import Path
 
 from PIL import Image, ImageDraw
+from inspect_visual_assets import preserve_grid_at_minimum
 
 
 # Face patches are in original cel pixels. Each eye has its own shape and
@@ -372,6 +373,6 @@ if __name__ == "__main__":
         portraits(args.portraits).save(args.output / "m1-selection-portraits.png", optimize=True)
     spit_cels(args.staging).save(args.output / "m1-frog-spit.png", optimize=True)
     terrain_sheet().save(args.output / "m1-locks-and-traps.png", optimize=True)
-    hatch_sheet().save(args.output / "m1-root-hatch.png", optimize=True)
-    sprint_fire_sheet().save(args.output / "m1-sprint-fire.png", optimize=True)
+    preserve_grid_at_minimum(hatch_sheet()).save(args.output / "m1-root-hatch.png", optimize=True)
+    preserve_grid_at_minimum(sprint_fire_sheet()).save(args.output / "m1-sprint-fire.png", optimize=True)
     route_hazard_sheet().save(args.output / "m1-route-hazards.png", optimize=True)

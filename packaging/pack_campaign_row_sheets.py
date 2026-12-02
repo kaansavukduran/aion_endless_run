@@ -7,6 +7,7 @@ from pathlib import Path
 import hashlib,json,re,struct
 from io import BytesIO
 from PIL import Image
+from inspect_visual_assets import preserve_grid_at_minimum
 
 ROOT=Path(__file__).resolve().parents[1]
 OUTPUT=ROOT/'assets/campaign-row-sheets'
@@ -44,8 +45,9 @@ def main():
    left=min(f['rect'][0]+run[1] for f in frames for run in f['runs']);top=min(f['rect'][1]+run[0] for f in frames for run in f['runs'])
    right=max(f['rect'][0]+run[1]+run[2] for f in frames for run in f['runs']);bottom=max(f['rect'][1]+run[0]+1 for f in frames for run in f['runs'])
    target=OUTPUT/f'{key}-{row:02d}.png';cropped=image.crop((left,top,right,bottom))
-   cropped.save(target,compress_level=9)
-   assert Image.open(target).convert('RGBA').tobytes()==cropped.tobytes()
+   preserve_grid_at_minimum(cropped).save(target,compress_level=9)
+   with Image.open(target) as stored:
+    assert stored.convert('RGBA').resize(cropped.size,Image.Resampling.NEAREST).tobytes()==cropped.tobytes()
    # The source import's alpha-border processing has already happened. A
    # second application changes hidden RGB around row edges unnecessarily.
    settings=target.with_name(target.name+'.import')

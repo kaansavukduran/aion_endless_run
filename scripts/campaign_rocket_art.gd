@@ -67,7 +67,7 @@ static func texture(kind: String) -> Texture2D:
 		for x in row.length():
 			var pixel:=row[x]
 			if INK.has(pixel):image.set_pixel(x,y,INK[pixel])
-	var result:=ImageTexture.create_from_image(image)
+	var result:=RunnerSourcePixels.render_texture(image)
 	_textures[kind]=result
 	return result
 

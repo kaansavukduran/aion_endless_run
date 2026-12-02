@@ -2,6 +2,12 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.65.0 · Kaynak ve sprite dokularında 128 px alt sınırı
+
+- PNG denetimi iki kenarı da en az 128 px olan RGBA8 veya RGBA16 kaynakları kabul eder. Önceki küçük PNG’ler özgün çizim ızgarasını kayıpsız koruyan tam sayı ölçekleriyle saklanır. Çizim, atlas kayıtlarını [özgün ızgaradan](../assets/SOURCE-PIXEL-GRIDS.json) okur.
+- Kahraman, düşman, bekçi, araç, silah, nesne, efekt ve çevrenin kesilmiş raster kareleri çizim sırasında her kenarda en az 128 px olacak şekilde hazırlanır. Görünen ölçek, pivotlar ve kaynak kırpma koordinatları özgün ızgarayla çalışır. Çizgi, yazı ve vektör simgeler hedef çözünürlükte çizilir.
+- Düşük çözünürlüklü çizimleri tam sayılı en yakın komşu ölçeklemesi korur. Bu sürüm yeni el çizimi ayrıntısı ekleyen bir sanat revizyonu içermez.
+
 ## 0.64.0 · Karakter seçimi ve Dede’nin talimi
 
 - Tüm açılışlar ve Mission 1’den ana ekrana dönüş doğrudan altı kahramanın seçimine gider. Seçim ekranındaki **Başla** her yeni görevi atölyeden başlatır. Geçerli bir kontrol noktası varsa aynı ekranda **Sürdür** bulunur. Talime giriş mevcut görevi kaydetmez veya değiştirmez.

@@ -9,12 +9,6 @@ const IMPACT_WINDOW := Rect2(-16., -14., 34., 25.)
 const DESTROYED_ROW := 2
 const WRECK_FRAME := 6
 const DESTRUCTION_CEL_SECONDS := .075
-static var atlas: Texture2D
-
-static func texture() -> Texture2D:
-	if atlas == null:
-		atlas = load(ATLAS_PATH) as Texture2D
-	return atlas
 
 static func frame(turret: Dictionary, animated: bool) -> Vector2i:
 	if bool(turret.active):
@@ -40,7 +34,7 @@ static func draw(v, turret: Dictionary, animated: bool) -> void:
 	var source := Rect2(Vector2(frame(turret, animated)) * CELL, CELL)
 	var facing := -1. if int(turret.get("facing", 1)) < 0 else 1.
 	v.draw_set_transform(v.at(foot), 0., Vector2(facing, 1.))
-	v.draw_texture_rect_region(texture(), Rect2(-ORIGIN, CELL), source)
+	v.draw_texture_rect(RunnerSourcePixels.render_cell(ATLAS_PATH, Rect2i(source)), Rect2(-ORIGIN, CELL), false)
 	v.draw_set_transform(Vector2.ZERO)
 	var hurt := float(turret.get("hurt", 0.))
 	if bool(turret.active) or hurt <= 0.:
@@ -52,5 +46,5 @@ static func draw(v, turret: Dictionary, animated: bool) -> void:
 	var spark_cell := Vector2(6., 0. if hurt > .10 or not animated else 1.)
 	var spark_source := Rect2(spark_cell * CELL + ORIGIN + IMPACT_WINDOW.position, IMPACT_WINDOW.size)
 	v.draw_set_transform(v.at(impact), 0., Vector2(direction, 1.))
-	v.draw_texture_rect_region(texture(), IMPACT_WINDOW, spark_source)
+	v.draw_texture_rect(RunnerSourcePixels.render_cell(ATLAS_PATH, Rect2i(spark_source)), IMPACT_WINDOW, false)
 	v.draw_set_transform(Vector2.ZERO)

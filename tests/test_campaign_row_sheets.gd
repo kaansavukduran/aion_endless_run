@@ -31,7 +31,7 @@ func run() -> void:
 			for frame in atlas.frames[row].size():
 				var f: Dictionary=atlas.frames[row][frame]
 				var actual: Dictionary=catalogue.pose("rescue-npcs",row,frame+6) if key=="keepers-walk" else effects.death(CampaignEffectsArt.LEGACY[row],frame)
-				check(actual.texture.get_image().get_data()==expected_pixels(source,f).get_data(),"Actual bank output preserves every registered masked RGBA pixel, including gutters")
+				check(RunnerSourcePixels.logical_image(actual.texture).get_data()==expected_pixels(source,f).get_data(),"Actual bank output preserves every registered masked RGBA pixel, including gutters")
 				var b: Array=f.bounds;var scale: float=atlas.scales[row]
 				check(Vector2(actual.offset).is_equal_approx(Vector2(float(b[0])-float(f.origin[0])-2.,float(b[1])-float(f.origin[1])-2.)*scale),"Runtime actor offset and original anatomical scale are unchanged")
 	# A first NPC requests one lazy row only. Clear test-process caches, not any

@@ -18,7 +18,7 @@ func run() -> void:
   for action in M1HeroArt.EXTRA_ACTIONS:
    var first:=M1HeroArt.metrics(hero,action,0);var hashes: Array=[]
    for frame in 6:
-    var pose:=bank.pose(hero,action,frame);var im: Image=pose.texture.get_image()
+    var pose:=bank.pose(hero,action,frame);var im: Image=RunnerSourcePixels.logical_image(pose.texture)
     check(absf(float(pose.source_scale)-float(first.source_scale))<.000001,'One fixed scale for '+hero+'/'+action)
     check(absf(Vector2(pose.face_local).x-14.)<.00001,'Anatomical face-X registration '+hero+'/'+action)
     check(pose.offset==M1HeroArt.metrics(hero,action,frame).offset,'Physics and drawn source share exact registration')
@@ -36,7 +36,7 @@ func run() -> void:
     var hash: String=im.get_data().hex_encode().sha256_text();check(not hashes.has(hash),'Six distinct newly drawn poses '+hero+'/'+action);hashes.append(hash)
     if action in ['walk_back','crouch_walk_back']:
      var old:=bank.pose(hero,'crouch_walk' if action=='crouch_walk_back' else 'walk',frame)
-     check(hash!=old.texture.get_image().get_data().hex_encode().sha256_text(),'Backstep source is distinct from original forward gait')
+     check(hash!=RunnerSourcePixels.logical_image(old.texture).get_data().hex_encode().sha256_text(),'Backstep source is distinct from original forward gait')
    check(M1HeroArt.clip_spec(hero,action).frames==6,'Clip metadata agrees with imported source')
   for side in [-1,1]:
    for crouched in [false,true]:
@@ -77,7 +77,7 @@ func run() -> void:
    var scale: float=M1HeroArt.metrics(hero,action,0).source_scale
    var hashes: Array=[]
    for frame in 6:
-    var pose:=bank.pose(hero,action,frame);var im: Image=pose.texture.get_image()
+    var pose:=bank.pose(hero,action,frame);var im: Image=RunnerSourcePixels.logical_image(pose.texture)
     check(float(pose.source_scale)==scale,'Tunnel clip keeps one fixed source scale')
     var visible_height: float=-(Vector2(pose.offset).y+2.*scale)
     check(visible_height<=CampaignRoutes.LOWER_FLOOR-CampaignRoutes.CRAWL_CEILING,'Complete tunnel silhouette fits real55px opening '+hero+'/'+action+'/'+str(frame))
@@ -112,7 +112,7 @@ func run() -> void:
    check(w.state==state,'Actual death timer reaches expected state '+hero)
    var spec:=M1CombatArt.body_spec(w)
    check(spec.action=='tunnel_idle' and spec.frame==5,'Confined death retains existing compact fallback '+hero)
-   var pose:=bank.pose(hero,spec.action,spec.frame);var im: Image=pose.texture.get_image();var opaque:=im.get_used_rect()
+   var pose:=bank.pose(hero,spec.action,spec.frame);var im: Image=RunnerSourcePixels.logical_image(pose.texture);var opaque:=im.get_used_rect()
    var top: float=w.player.y+Vector2(pose.offset).round().y+float(opaque.position.y)*float(pose.size.y)/float(im.get_height())
    check(w.grounded() and top>=CampaignRoutes.CRAWL_CEILING,'Actual dying/dead opaque body remains on support and below roof '+hero)
  # Resolved zero travel at the world boundary is a stationary body, never a

@@ -64,7 +64,7 @@ static func pose(hero: String,action: String,frame: int=0) -> Dictionary:
 	var crop:=Image.create_empty(int(rect[2])+4,int(rect[3])+4,false,Image.FORMAT_RGBA8)
 	for run in RunnerSourcePixels.runs(f):
 		crop.blit_rect(sheet_image,Rect2i(int(rect[0])+int(run[1]),int(rect[1])+int(run[0]),int(run[2]),1),Vector2i(int(run[1])+2,int(run[0])+2))
-	spec.texture=ImageTexture.create_from_image(crop);cache[id]=spec
+	spec.texture=RunnerSourcePixels.render_texture(crop);cache[id]=spec
 	return spec
 
 static func body_spec(w) -> Dictionary:
@@ -175,7 +175,7 @@ static func effect_texture(id: String,rows: Array,palette: Dictionary) -> Textur
 			for x in rows[y].length():
 				var ink: String=rows[y][x]
 				if palette.has(ink):pixels.set_pixel(x,y,Color(palette[ink]))
-		effect_textures[id]=ImageTexture.create_from_image(pixels)
+		effect_textures[id]=RunnerSourcePixels.render_texture(pixels)
 	return effect_textures[id]
 
 static func draw_tongue(view) -> void:
@@ -218,7 +218,7 @@ static func draw_sprint_fire(view,front: bool) -> void:
 	var direction: float=-1. if w.velocity.x<0. else 1.
 	var cell:=Rect2(Vector2(float(frame),float(int(front)))*SPRINT_CELL,SPRINT_CELL)
 	view.draw_set_transform(view.at(w.player),0.,Vector2(direction,1.))
-	view.draw_texture_rect_region(SPRINT_FIRE,SPRINT_RECT,cell)
+	view.draw_texture_rect(RunnerSourcePixels.render_cell(SPRINT_FIRE.resource_path,Rect2i(cell)),SPRINT_RECT,false)
 	view.draw_set_transform(Vector2.ZERO)
 
 static func draw_skill_status(view) -> void:

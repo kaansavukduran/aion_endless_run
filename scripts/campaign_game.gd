@@ -775,9 +775,6 @@ func build_workshop_controls() -> void:
 	ui.add_child(workshop_title)
 	workshop_portrait=TextureRect.new()
 	workshop_portrait.accessibility_name=workshop_word("elder")
-	var portrait_art:=AtlasTexture.new()
-	portrait_art.atlas=WorkshopArt.elder_texture()
-	workshop_portrait.texture=portrait_art
 	workshop_portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	workshop_portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	workshop_portrait.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
@@ -841,9 +838,9 @@ func layout_workshop_controls() -> void:
 	workshop_portrait.position=Vector2(12.,guide_y)
 	workshop_portrait.size=Vector2(64.,64.)
 	var cell:=WorkshopArt.elder_frame(world.time,world.time-workshop.lesson_started,motion_enabled and not options.reduced_motion,true)
-	var portrait_region:=Rect2(cell*WorkshopArt.ELDER_CELL+9,3,98,81)
-	var portrait_art: AtlasTexture=workshop_portrait.texture
-	if portrait_art.region!=portrait_region:portrait_art.region=portrait_region
+	var portrait_region:=Rect2i(cell*WorkshopArt.ELDER_CELL+9,3,98,81)
+	var portrait_art:=RunnerSourcePixels.render_cell(WorkshopArt.elder_texture().resource_path,portrait_region)
+	if workshop_portrait.texture!=portrait_art:workshop_portrait.texture=portrait_art
 	subtitle.position=Vector2(82.,guide_y)
 	workshop_advanced.visible=workshop.at_bench(world) and not workshop.advanced
 	workshop_map.visible=workshop.at_bench(world)

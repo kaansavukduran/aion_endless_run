@@ -135,9 +135,9 @@ func held_gun(hero: String,p: Vector2,direction: int) -> void:
 		var pose: Dictionary = frames.pose(key,row,frame,true)
 		var factor: float = pose.scale
 		var from: Vector2 = ((Vector2(point[0],point[1])-Vector2(24,5))/factor-Vector2(pose.offset)).floor()
-		var image: Image = pose.texture.get_image()
+		var image: Image = RunnerSourcePixels.logical_image(pose.texture)
 		var region := Rect2i(Vector2i(from),Vector2i(ceilf(37/factor),ceilf(12/factor))).intersection(Rect2i(Vector2i.ZERO,image.get_size()))
-		gun_parts[cache_key] = {"texture":ImageTexture.create_from_image(image.get_region(region)),"offset":Vector2(pose.offset)+Vector2(region.position),"scale":factor}
+		gun_parts[cache_key] = {"texture":RunnerSourcePixels.render_texture(image.get_region(region)),"offset":Vector2(pose.offset)+Vector2(region.position),"scale":factor}
 	var hand_offset: Vector2=world.muzzle_offset()-Vector2(float(point[0])*direction,float(point[1]))
 	draw_pose(gun_parts[cache_key],p+hand_offset,direction)
 
@@ -341,7 +341,7 @@ func draw_world() -> void:
 			hero_marker.attack_mode_at_draw="grenade" if not world.grenade_throw.is_empty() else ("rescue" if world.rescue_time>0. else ("melee" if world.melee_time>0. else ("gun" if hero_marker.gun_visible else "hidden")))
 		var cache_key: String=str(pose.get("source_key",""))+":"+str(pose.get("source_row",0))+":"+str(pose.get("source_frame",0))
 		if not qa_pose_bounds.has(cache_key):
-			var pixels: Image=pose.texture.get_image()
+			var pixels: Image=RunnerSourcePixels.logical_image(pose.texture)
 			if pixels.is_compressed():pixels.decompress()
 			qa_pose_bounds[cache_key]=pixels.get_used_rect()
 		var used: Rect2i=qa_pose_bounds[cache_key]

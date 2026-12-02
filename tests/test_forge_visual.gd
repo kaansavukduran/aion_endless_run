@@ -32,7 +32,7 @@ func run() -> void:
 	var hashes: Dictionary={}
 	for kind in items.DATA.data.frames:
 		var p: Dictionary=items.pose(kind)
-		var image: Image=p.texture.get_image()
+		var image: Image=RunnerSourcePixels.logical_image(p.texture)
 		var maximum: float=maxf(p.size.x,p.size.y)
 		check(maximum>=46. and maximum<49.,"Readable but compact item silhouette: "+str(kind))
 		check(image.get_pixel(0,0).a==0. and image.get_pixel(image.get_width()-1,image.get_height()-1).a==0.,"Independent transparent sampling gutter: "+str(kind))

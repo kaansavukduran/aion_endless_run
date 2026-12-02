@@ -6,7 +6,7 @@ func check(ok: bool,message: String) -> void:
 	checks+=1
 	if not ok:failures+=1;printerr("FAIL: "+message)
 func pixels_match(sprite: Sprite2D,pose: Dictionary) -> bool:
-	return sprite.texture.get_image().get_data()==pose.texture.get_image().get_data()
+	return RunnerSourcePixels.logical_image(sprite.texture).get_data()==RunnerSourcePixels.logical_image(pose.texture).get_data()
 func _initialize() -> void:call_deferred("run")
 func run() -> void:
 	var game=load("res://main.tscn").instantiate();root.add_child(game);await process_frame

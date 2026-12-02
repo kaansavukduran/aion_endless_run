@@ -17,7 +17,7 @@ func pose(key: String,row: int,frame: int) -> Dictionary:
 	var result:=Image.create_empty(int(b[2])-int(b[0])+4,int(b[3])-int(b[1])+4,false,Image.FORMAT_RGBA8)
 	for run in RunnerSourcePixels.runs(f):result.blit_rect(sheet_image,Rect2i(int(f.rect[0])+int(run[1])-source_origin.x,int(f.rect[1])+int(run[0])-source_origin.y,int(run[2]),1),Vector2i(int(run[1])-int(b[0])+2,int(run[0])-int(b[1])+2))
 	var scale: float=bank.scales[row]
-	cache[id]={'texture':ImageTexture.create_from_image(result),'offset':Vector2(float(b[0])-float(f.origin[0])-2.,float(b[1])-float(f.origin[1])-2.)*scale,'size':result.get_size()*scale,'source_key':key,'source_row':row,'source_frame':frame}
+	cache[id]={'texture':RunnerSourcePixels.render_texture(result),'offset':Vector2(float(b[0])-float(f.origin[0])-2.,float(b[1])-float(f.origin[1])-2.)*scale,'size':result.get_size()*scale,'source_key':key,'source_row':row,'source_frame':frame}
 	return cache[id]
 func flag(frame: int) -> Dictionary:return pose('checkpoint-flags',0,posmod(frame,4))
 func death(kind: String,frame: int) -> Dictionary:return pose('legacy-deaths',LEGACY.find(kind),clampi(frame,0,5))
@@ -134,7 +134,7 @@ static func energy_cel(frame: int) -> Texture2D:
 	if not energy_cels.has(index):
 		var sheet := RunnerSourcePixels.sheet(ENERGY_SOURCE)
 		var region := Rect2i(Vector2i(index * ENERGY_CELL.x, 0), ENERGY_CELL)
-		energy_cels[index] = ImageTexture.create_from_image(sheet.get_region(region))
+		energy_cels[index] = RunnerSourcePixels.render_texture(sheet.get_region(region))
 	return energy_cels[index]
 
 static func draw_energy_impact(view, blast: Dictionary) -> void:

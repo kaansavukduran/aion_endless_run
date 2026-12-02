@@ -64,6 +64,6 @@ func pose(hero: String, action: String, frame: int=0) -> Dictionary:
 	for run in RunnerSourcePixels.runs(f):
 		image.blit_rect(sheet_image,Rect2i(int(f.rect[0])+int(run[1]),int(f.rect[1])+int(run[0]),int(run[2]),1),Vector2i(int(run[1])-int(b[0])+2,int(run[0])-int(b[1])+2))
 	var result: Dictionary=metrics(hero,action,frame)
-	result.texture=ImageTexture.create_from_image(image)
+	result.texture=RunnerSourcePixels.render_texture(image)
 	cache[id]=result
 	return cache[id]

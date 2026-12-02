@@ -58,7 +58,7 @@ func run() -> void:
 						check(int(spec.mirror)==(-1 if direction.x<0. else 1),"Aiming backward faces the gun and body toward the actual shot")
 	for kind in M1CombatArt.SOCKETS:
 		var texture: Texture2D=M1CombatArt.weapon_texture(items,kind)
-		var pixels: Image=texture.get_image()
+		var pixels: Image=RunnerSourcePixels.logical_image(texture)
 		var metrics: Dictionary=M1CombatArt.weapon_metrics(kind)
 		var point:=Vector2i(metrics.muzzle_pixel)
 		check(point.x>=0 and point.y>=0 and point.x<pixels.get_width() and point.y<pixels.get_height(),"Actual weapon muzzle pixel is within isolated texture: "+kind)

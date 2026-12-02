@@ -1,10 +1,11 @@
-"""Author the small timber atlas locally; no downloaded art or image transforms.
+"""Author the timber atlas locally and store the registered logical grid.
 
 One source pixel is one world pixel. Plank joins share the same load-bearing
 top edge; crate feet are the final row. Re-running produces identical PNGs.
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
+from inspect_visual_assets import preserve_grid_at_minimum
 
 ROOT = Path(__file__).resolve().parents[1]
 COLORS = {
@@ -167,5 +168,5 @@ atlas.paste(foot(), (164, 0))
 atlas.paste(brace(), (48, 32))
 atlas.paste(brace().transpose(Image.Transpose.FLIP_LEFT_RIGHT), (80, 32))
 destination = ROOT/'assets/campaign-timber.png'
-atlas.save(destination, optimize=True)
+preserve_grid_at_minimum(atlas).save(destination, optimize=True)
 print(destination)

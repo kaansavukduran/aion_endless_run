@@ -24,15 +24,12 @@ enum Cue {PORT_LOCK, ROOT_EDGE, CHARGE, WAVE, ECHO, RETURN, SUPPLY_READY, SUPPLY
 const SHUTTER_CELS := [3,4,8]
 const CHARGE_RIG := [Vector2(-78.,-141.),Vector2(91.,-159.)]
 
-static var fittings: Texture2D
-static var telemetry: Texture2D
-
 static func motion_enabled(view) -> bool:
 	return view.host.motion_enabled and not view.host.options.reduced_motion
 
 static func prewarm() -> void:
-	if fittings==null:fittings=load(FITTINGS_PATH)
-	if telemetry==null:telemetry=load(TELEMETRY_PATH)
+	RunnerSourcePixels.sheet(FITTINGS_PATH)
+	RunnerSourcePixels.sheet(TELEMETRY_PATH)
 
 static func collapse_clock(w) -> float:
 	return CampaignBossPressure.VICTORY_SECONDS if w.state=="complete" else float(w.victory_time)
@@ -151,19 +148,15 @@ static func draw_engine(view,moving: bool) -> void:
 		draw_sparks(view,view.at(core)+Vector2(side*(35.+scatter),-6.))
 
 static func draw_piece(view,origin: Vector2,cel: int,flip: float=1.,angle: float=0.,tint: Color=Color.WHITE,growth: float=CampaignBossPressure.BODY_SCALE) -> void:
-	prewarm()
-	if fittings==null:return
 	var source:=Rect2(Vector2(cel%SHEET_COLUMNS,floori(float(cel)/SHEET_COLUMNS))*CELL,Vector2.ONE*CELL)
 	view.draw_set_transform(view.at(origin).round(),angle,Vector2(flip*growth,growth))
-	view.draw_texture_rect_region(fittings,Rect2(Vector2.ONE*(-CELL*.5),Vector2.ONE*CELL),source,tint)
+	view.draw_texture_rect(RunnerSourcePixels.render_cell(FITTINGS_PATH,Rect2i(source)),Rect2(Vector2.ONE*(-CELL*.5),Vector2.ONE*CELL),false,tint)
 	view.draw_set_transform(Vector2.ZERO)
 
 static func draw_signal(view,point: Vector2,cel: Cue,scale: Vector2=Vector2.ONE,tint: Color=Color.WHITE) -> void:
-	prewarm()
-	if telemetry==null:return
 	var source:=Rect2(Vector2(cel%SIGNAL_COLUMNS,floori(float(cel)/SIGNAL_COLUMNS))*SIGNAL_CELL,Vector2.ONE*SIGNAL_CELL)
 	view.draw_set_transform(point.round(),0.,scale)
-	view.draw_texture_rect_region(telemetry,Rect2(Vector2.ONE*(-SIGNAL_CELL*.5),Vector2.ONE*SIGNAL_CELL),source,tint)
+	view.draw_texture_rect(RunnerSourcePixels.render_cell(TELEMETRY_PATH,Rect2i(source)),Rect2(Vector2.ONE*(-SIGNAL_CELL*.5),Vector2.ONE*SIGNAL_CELL),false,tint)
 	view.draw_set_transform(Vector2.ZERO)
 
 static func support_height(w,x: float,half_span: float) -> float:
