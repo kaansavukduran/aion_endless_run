@@ -111,7 +111,7 @@ func run() -> void:
 	check(game.get_viewport().gui_get_focus_owner().text==game.text("menu"),"D-pad moves from Resume to Main menu")
 	await pad(JOY_BUTTON_X)
 	await settle()
-	check(game.page=="main","X/Square activates the focused Main menu button")
+	check(game.page=="characters","X/Square returns to the hero roster from Pause")
 	game.start_run()
 	game.world.state = "bonk"
 	game.world.death_cause = "enemy"
@@ -132,7 +132,7 @@ func run() -> void:
 	await pad(JOY_BUTTON_DPAD_DOWN)
 	await pad(JOY_BUTTON_A)
 	await settle()
-	check(game.page=="main","D-pad and A also activate Main menu after a failed run")
+	check(game.page=="characters","D-pad and A also return to the hero roster after a failed run")
 	game.character = "sheep"
 	game.start_boss_practice(1)
 	advance(game.world,1.8)

@@ -847,7 +847,8 @@ func step_bullets(dt: float) -> void:
 				if str(e.kind)=="mirror" and float(e.windup)>0.:
 					b.owner="enemy";b.v=-Vector2(b.v);b.age=0.;break
 				if b.kind=="nova":CampaignWeapons.blast(self,b.p,170.,int(b.damage),str(b.colour));b.age=99.;break
-				damage_enemy(e,int(b.damage)); b.hit.append(str(e.id)); b.pierce = int(b.pierce)-1
+				var style := "moving_shot" if bool(b.get("moving_shot",false)) and e.get("practice_style", "") == "moving_shot" else ""
+				damage_enemy(e,int(b.damage),style); b.hit.append(str(e.id)); b.pierce = int(b.pierce)-1
 				if int(b.pierce)<0: b.age = 99.; break
 		if float(b.age)>=float(b.get("life",3.)):continue
 		if bool(boss.active) and bool(boss.get("engaged",false)) and CampaignBossPressure.hit(self,b,previous,b.p):

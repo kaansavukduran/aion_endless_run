@@ -217,11 +217,11 @@ with sync_playwright() as playwright:
         # Give the real six-hero touch flow its own fresh offer. The offline
         # reload, focus and timeout observations above consumed the first one.
         page.wait_for_selector('canvas[data-orientation="portrait"][data-ui-ready="true"]')
-        tap_front("StartCampaign")
-        entry = page.wait_for_selector('canvas[data-campaign], canvas[data-page="characters"][data-ui-ready="true"]')
-        if entry.get_attribute("data-page") == "characters":
-            tap_front("ConfirmHero")
-        observe("d.ui_ready && d.state==='playing' && d.view[1]>d.view[0]")
+        assert canvas.get_attribute('data-page') == 'characters'
+        tap_front("ConfirmHero")
+        workshop = observe("d.ui_ready && d.section==='workshop' && d.buttons.WorkshopGo")
+        tap_campaign('WorkshopGo', workshop)
+        observe("d.ui_ready && d.section==='shore' && d.state==='playing' && d.view[1]>d.view[0]")
         picker = lose_three_lives()
         rect = canvas.bounding_box()
         for name in ("ArcadePreviousHero", "ArcadeNextHero", "ArcadeConfirmHero"):

@@ -4,7 +4,9 @@ extends RefCounted
 static var paper: Texture2D
 static var elder: Texture2D
 const SHEET_STEP := Vector2(384, 256)
-const ELDER_ANCHOR := Vector2(67, 0)
+const ELDER_CELL := 128
+const ELDER_ANCHOR := Vector2(231, 0)
+const ELDER_EXIT := Vector2(4202, 0)
 const CHALK := Color("cfdfdf")
 const FRAME := Color("7c9eb3")
 const GRAPHITE := Color("6d8da9", .55)
@@ -13,7 +15,7 @@ const INK := Color("142337")
 const PANELS := [
 	[352., "jump"], [586., "crawl"], [826., "dash"], [1184., "aim"],
 	[1451., "high"], [1746., "bomb"], [2197., "rescue"], [2670., "hero"],
-	[3395., "bench"], [3880., "map"],
+	[3104., "moving_fire"], [3395., "bench"], [3880., "map"],
 ]
 
 static func background(view) -> void:
@@ -45,7 +47,8 @@ static func draw(view, workshop) -> void:
 		if view.world.disabled_platforms.has(platform.position.x): continue
 		var full := CampaignWorkshop.BEAM if platform.position == CampaignWorkshop.BEAM.position else platform
 		draw_platform(view, Rect2(view.at(full.position), full.size), full.size.y > 30.)
-	if visible_x(view, ELDER_ANCHOR.x, 80.): draw_elder(view, workshop.lesson == "jump")
+	if visible_x(view, ELDER_ANCHOR.x, 80.): draw_elder(view, ELDER_ANCHOR, workshop, workshop.lesson == "jump")
+	if workshop.lesson == "exit" and visible_x(view, ELDER_EXIT.x, 80.): draw_elder(view, ELDER_EXIT, workshop, true)
 	if visible_x(view, CampaignWorkshop.WORKBENCH, 100.): draw_bench(view)
 	if visible_x(view, CampaignWorkshop.EXIT, 100.): draw_beacon(view, workshop.lesson == "exit")
 	var marker: Vector2 = workshop.marker
@@ -53,7 +56,7 @@ static func draw(view, workshop) -> void:
 		if workshop.lesson == "bomb" and visible_x(view, marker.x - 375., 60.):
 			draw_throw_strip(view, view.at(Vector2(marker.x - 375., 0.)))
 		if visible_x(view, marker.x, 60.):
-			draw_marker(view, view.at(marker + Vector2(0, -62.)), workshop.lesson in ["gift", "exit"])
+			draw_marker(view, view.at(marker + Vector2(0, -62.)), true)
 
 static func visible_x(view, x: float, margin: float) -> bool:
 	return x >= float(view.camera_x) - margin and x < float(view.camera_x) + float(view.scene_w) + margin
@@ -92,19 +95,24 @@ static func draw_platform(view, rect: Rect2, beam: bool) -> void:
 		var bottom := Vector2(rect.get_center().x, rect.end.y - 8.)
 		for x in [-28., 0., 28.]: arrow(view, bottom + Vector2(x, -12.), bottom + Vector2(x, 0.), CHALK)
 
-static func draw_elder(view, greeting: bool) -> void:
+static func elder_texture() -> Texture2D:
 	if elder==null: elder=load("res://assets/workshop-elder.png")
-	var ground: Vector2 = view.at(ELDER_ANCHOR)
-	var cell := 0
-	if view.host.motion_enabled and not view.host.options.reduced_motion:
-		var clock: float = view.world.time
-		if greeting and clock < 1.8: cell = 2 if clock < .6 else 3
-		elif fposmod(clock, 4.7) > 4.55: cell = 1
-	var body := Rect2(-56, -107.8, 112, 112)
+	return elder
+
+static func elder_frame(clock: float, elapsed: float, animate: bool, greeting: bool) -> int:
+	if not animate: return 0
+	if greeting and elapsed < 1.8: return 2 if elapsed < .7 else 3
+	return 1 if fposmod(clock, 4.7) > 4.55 else 0
+
+static func draw_elder(view, anchor: Vector2, workshop, greeting: bool) -> void:
+	var ground: Vector2 = view.at(anchor)
+	var clock: float = view.world.time
+	var cell := elder_frame(clock, clock-workshop.lesson_started, view.host.motion_enabled and not view.host.options.reduced_motion, greeting)
+	var body := Rect2(-72, -141, 144, 144)
 	view.draw_rect(Rect2(ground + Vector2(-45, -4), Vector2(86, 2)), Color("112538"))
 	view.draw_rect(Rect2(ground + Vector2(-34, -6), Vector2(68, 2)), Color("112538"))
 	view.draw_set_transform(ground)
-	view.draw_texture_rect_region(elder, body, Rect2(cell * 80, 0, 80, 80))
+	view.draw_texture_rect_region(elder_texture(), body, Rect2(cell * ELDER_CELL, 0, ELDER_CELL, ELDER_CELL))
 	view.draw_set_transform(Vector2.ZERO)
 
 static func draw_marker(view, p: Vector2, accent: bool) -> void:
@@ -209,6 +217,13 @@ static func panel_art(view, p: Vector2, key: String, active: bool) -> void:
 			view.draw_circle(point, 16., ink, false, 2.)
 			view.draw_circle(point, 7., ink, false, 1.)
 			arrow(view, o + Vector2(-52, 20 if key == "high" else 0), point - Vector2(20, 0), ink)
+		"moving_fire":
+			var target := o + Vector2(44, -12)
+			view.draw_circle(target, 15., ink, false, 2.)
+			view.draw_circle(target, 6., ink, false, 1.)
+			arrow(view, o + Vector2(-53, -12), target - Vector2(18, 0), ink)
+			for x in [-46., -27., -8., 11.]:
+				stroke(view, o + Vector2(x, 18), [Vector2(-5, 3), Vector2(1, -2), Vector2(5, -2)], edge, 2.)
 		"bomb":
 			stroke(view, o, [Vector2(-53, 19), Vector2(-36, -9), Vector2(-13, -24), Vector2(10, -22), Vector2(32, -8)], ink)
 			arrow(view, o + Vector2(32, -8), o + Vector2(46, 13), ink)

@@ -58,9 +58,7 @@ def arcade_button(name):
  chosen=next(button for button in layout['buttons'] if button['name']==name)
  generation=layout['ui_generation'];tap(chosen['point'])
  return arcade_ui(lambda value:value['ui_generation']!=generation)
-def enter(hero, expect_workshop=False):
- front=latest('AION_UI ',lambda state:state['page'] in ('main','characters') and layout_matches_display(state,display_bounds()))
- if front['page']=='main':menu_button(name='ChooseHero')
+def enter(hero):
  picker=latest('AION_UI ',lambda state:roster_layout_ready(state,display_bounds()))
  check(roster_layout_ready(picker,display_bounds()),'All six hero rectangles are reachable together')
  menu_button(name='Select_'+hero)
@@ -68,12 +66,10 @@ def enter(hero, expect_workshop=False):
  capture('picker-'+hero)
  menu_button(name='ConfirmHero')
  stage=arcade_state(lambda state:state['state']=='playing' and state['character']==hero)
- check(stage['section']==('workshop' if expect_workshop else 'shore'),
-       'Native first play opens the workshop' if expect_workshop else 'Native later play opens the shore directly')
- if expect_workshop:
-  arcade_ui(lambda value:any(button['name']=='WorkshopGo' for button in value['buttons']))
-  capture('workshop')
-  arcade_button('WorkshopGo')
+ check(stage['section']=='workshop','A native new campaign opens the workshop even after a checkpoint')
+ arcade_ui(lambda value:any(button['name']=='WorkshopGo' for button in value['buttons']))
+ capture('workshop-'+hero)
+ arcade_button('WorkshopGo')
  arcade_state(lambda state:state['state']=='playing' and state['character']==hero and state['section']=='shore')
  check(True,'Native selection enters Mission 1 with '+hero)
 def hold_action(name,duration):
@@ -88,7 +84,7 @@ def main():
  layout=pause()
  button=next(b for b in layout['buttons'] if b['name']=='CampaignPauseMain')
  tap(button['point'])
- latest('AION_UI ',lambda state:state['page']=='main' and layout_matches_display(state,display_bounds()))
+ latest('AION_UI ',lambda state:roster_layout_ready(state,display_bounds()))
 
 initial=latest('AION_UI ',lambda state:roster_layout_ready(state,display_bounds()),timeout=40)
 check(initial['page']=='characters','Cold launch opens directly on the roster')
@@ -98,7 +94,7 @@ for code in ['tr','en']:
  menu_button(name='Language_'+code)
  latest('AION_UI ',lambda state:roster_layout_ready(state,display_bounds()) and state['language']==code)
  capture('roster-'+code)
-enter('eren',expect_workshop=True)
+enter('eren')
 # The software emulator can present a state only every few hundred
 # milliseconds. Leave time to sample the charge pose and capture it before
 # the real touch release. The gameplay's one-second hold remains unchanged.

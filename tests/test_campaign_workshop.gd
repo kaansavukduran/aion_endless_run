@@ -146,6 +146,13 @@ func course(hero: String) -> bool:
 			aim(game.workshop.marker)
 			tap(KEY_E)
 			tick(85)
+	if not lesson("moving_fire"): return false
+	move_to(game.workshop.marker.x-355.)
+	aim(game.workshop.marker)
+	key(KEY_F,true);tick(30);key(KEY_F,false)
+	if not lesson("moving_fire"): return false
+	aim(game.workshop.marker)
+	key(KEY_D,true);tick(10);key(KEY_F,true);tick(28);key(KEY_F,false);key(KEY_D,false)
 	return lesson("exit")
 
 func advanced() -> void:
@@ -173,6 +180,13 @@ func advanced() -> void:
 
 func run() -> void:
 	root.size = Vector2i(1152,648)
+	var atlas := WorkshopArt.elder_texture().get_image()
+	check(atlas.get_size() == Vector2i(512,128), "Elder uses four fixed-size animation cells")
+	for frame in [0,1,2,3]:
+		for foot in [47,82]:
+			var x: int = frame*WorkshopArt.ELDER_CELL+foot
+			check(atlas.get_pixel(x,124).a>0. and atlas.get_pixel(x,125).a==0., "Both feet share the same baseline in Elder cel %d" % frame)
+	check(WorkshopArt.elder_frame(.4,.4,false,true)==0 and WorkshopArt.elder_frame(.4,.4,true,true)==2, "Reduced motion uses the still Elder and the welcome uses its drawn greeting")
 	for hero in AionCampaignWorld.HEROES:
 		keys.clear()
 		game = AionCampaignGame.new()
@@ -182,6 +196,15 @@ func run() -> void:
 		game.set_process(false)
 		await process_frame
 		check(not FileAccess.file_exists("user://campaign.json"), "Practice entered without a campaign save")
+		if hero == "aion":
+			move_to(505.)
+			key(KEY_S,true)
+			move_to(658.)
+			key(KEY_S,false)
+			move_to(4300.,1250)
+			check(game.world.player.x>=CampaignWorkshop.EXIT and game.workshop!=null and game.workshop.lesson=="jump", "Walking to the lantern early keeps the marked lesson available at x %.1f" % game.world.player.x)
+			check(not FileAccess.file_exists("user://campaign.json"), "An early walk through the workshop does not replace a checkpoint")
+			game.begin_workshop()
 		if course(hero) and hero == "aion":
 			advanced()
 			check(game.ambient_key == "workshop" and game.ambient_starts == 1, "Workshop theme starts once during play")

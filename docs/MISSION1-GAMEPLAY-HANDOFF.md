@@ -2,6 +2,12 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.64.0 · Karakter seçimi ve Dede’nin talimi
+
+- Tüm açılışlar ve Mission 1’den ana ekrana dönüş doğrudan altı kahramanın seçimine gider. Seçim ekranındaki **Başla** her yeni görevi atölyeden başlatır. Geçerli bir kontrol noktası varsa aynı ekranda **Sürdür** bulunur. Talime giriş mevcut görevi kaydetmez veya değiştirmez.
+- Dede’nin dört yeni karesi paftadaki yeşil cüppe, yaprak rozetleri, altın sonsuzluk tokası ve DNA kuyruğunu kullanır. Girişte kahramanın önünde, derslerde yönerge portresinde ve talim tamamlandıktan sonra çıkışta görünür. Ayak hizası ve azaltılmış hareket davranışı kaynak testinde denetlenir.
+- Talim sayacı gerçek alıştırmaya bağlı. Yeni son alıştırma, hedefe hareket ederken ateş etmeyi gerektirir. Çıkış feneri temel talim tamamlanınca göreve geçirir. **Göreve geç** her an kullanılabilir.
+
 ## 0.63.0 · Ölümsüz Dede’nin Atölyesi
 
 - İlk açılış kahraman seçimidir. Seçilen kahraman, Ölümsüz Dede’nin çizim kâğıdı atölyesinde gerçek oyun girdileriyle hareket, nişan, yumruk, bomba, kurtarma ve kendine özel beceriyi dener. Sağdaki ileri talim Skimmer, yeni silah ve biten cephaneyi gösterir.

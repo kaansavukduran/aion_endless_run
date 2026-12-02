@@ -132,7 +132,7 @@ func back() -> void:
 	if host.language_picker_open:
 		host.toggle_language_picker()
 	elif host.page=="paused": host.resume_run()
-	elif host.page in ["settings","characters","help"]: host.show_page(host.return_page)
+	elif host.page in ["settings","help"]: host.show_page(host.return_page)
 	elif host.page in ["finished","bosses"]: host.main_menu()
 func step(dt: float) -> void:
 	if not menu_active(): return
@@ -171,6 +171,7 @@ func handle(event: InputEvent) -> bool:
 		clear()
 		if host.page=="": host.pause_run()
 		elif host.page=="paused": host.resume_run()
+		elif host.page=="characters" and not host.language_picker_open:host.pixel_ui.confirm_hero()
 		elif host.page=="main": activate()
 		return true
 	if menu_active():

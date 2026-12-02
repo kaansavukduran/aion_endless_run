@@ -137,7 +137,6 @@ func run() -> void:
 	var game=load("res://scripts/game.gd").new();root.add_child(game);current_scene=game
 	await settle();game.front.skip_intro();game.front.stop_demo();game.motion=true;game.interface_options.reduced_motion=false;game.rebuild();await settle()
 	check(game.FRIENDS==["aion","sheep","rabbit","eren","armadillo","frog"],"The current roster keeps the original four identities followed by the two new heroes")
-	var start: Button
 	check(game.page=="characters","Fresh install opens directly on the six portraits")
 	check(game.ui.find_child("StartRun",true,false)==null,"Arcade entrance exposes no retired game mode")
 	check(game.menu_layer.find_children("Select_*","Button",true,false).size()==6,"All six portraits are visible at once")
@@ -181,8 +180,13 @@ func run() -> void:
 	current_scene.free()
 	var checkpoint_file:=FileAccess.open("user://campaign.json",FileAccess.WRITE)
 	checkpoint_file.store_string(JSON.stringify(checkpoint));checkpoint_file.close()
+	var previous_settings:=ConfigFile.new()
+	previous_settings.load("user://save.cfg")
+	previous_settings.set_value("prefs","workshop_revision",1)
+	previous_settings.save("user://save.cfg")
 	game=load("res://scripts/game.gd").new();root.add_child(game);current_scene=game;await settle()
 	game.front.skip_intro();game.front.stop_demo();game.motion=true;game.rebuild();await settle()
+	check(game.page=="characters","An existing campaign still opens directly on the portraits")
 	var continue_button: Button=game.menu_layer.find_child("ContinueCampaign",true,false)
 	check(is_instance_valid(continue_button),"A valid saved campaign exposes Continue")
 	click(continue_button)
@@ -193,15 +197,17 @@ func run() -> void:
 
 	game=load("res://scripts/game.gd").new();root.add_child(game);current_scene=game;await settle()
 	game.front.skip_intro();game.front.stop_demo();game.motion=false;game.rebuild();await settle()
-	start=game.menu_layer.find_child("StartCampaign",true,false);click(start)
-	check(current_scene!=game and game.campaign_started,"Main menu Play starts without opening the hero picker again")
-	check(current_scene.world.state=="playing" and current_scene.menu_kind=="" and current_scene.world.player.x==140. and current_scene.world.time==0.,
-		"Main menu Play starts a new run despite a saved checkpoint")
+	var saved_before:=FileAccess.get_file_as_string("user://campaign.json")
+	click(game.menu_layer.find_child("ConfirmHero",true,false))
+	check(current_scene!=game and game.campaign_started,"Roster Play starts a new run despite a saved checkpoint")
+	check(current_scene.world.section==CampaignWorkshop.SECTION and current_scene.menu_kind=="" and current_scene.world.player.x==140.,
+		"Starting again includes the playable workshop")
+	check(FileAccess.get_file_as_string("user://campaign.json")==saved_before,"Returning to training keeps an existing checkpoint until Start mission")
 	await settle();current_scene.free();await process_frame
 	game=load("res://scripts/game.gd").new();root.add_child(game);current_scene=game;await settle()
 	game.front.skip_intro();game.front.stop_demo();game.motion=false;game.character="frog";game.world.character="frog";game.rebuild();await settle()
 	game.start_run()
-	check(current_scene==game and game.page=="main" and game.world.state=="ready","Unsupported Endless entry keeps the new hero on the visible main menu without a silent identity fallback")
+	check(current_scene==game and game.page=="characters" and game.world.state=="ready","Unsupported Endless entry keeps the hero on the roster without a silent identity fallback")
 	await settle()
 	var focused: Control=root.gui_get_focus_owner()
 	if is_instance_valid(focused):focused.release_focus()
@@ -215,10 +221,9 @@ func run() -> void:
 	game=load("res://scripts/game.gd").new();root.add_child(game);current_scene=game;await settle()
 	game.front.skip_intro();game.motion=false;game.rebuild();await settle()
 	var y:=InputEventJoypadButton.new();y.button_index=JOY_BUTTON_Y;y.pressed=true
+	check(game.page=="characters","Gamepad starts at the same pre-mission picker")
 	root.push_input(y);await settle()
-	check(game.page=="characters","Xbox Y opens the same pre-mission picker")
-	y.pressed=false;root.push_input(y);y.pressed=true;root.push_input(y);await settle()
-	check(current_scene!=game and is_instance_valid(current_scene),"Xbox Y confirms the pending hero picker")
+	check(current_scene!=game and is_instance_valid(current_scene) and current_scene.workshop!=null,"Xbox Y confirms the hero and enters the workshop")
 	current_scene.free();await process_frame
 	print("RESULT: ",checks," campaign selection flow checks, ",failures," failures")
 	quit(1 if failures else 0)

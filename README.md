@@ -1,8 +1,8 @@
 # Aion Endless Run
 
-## 0.63.0 · Ölümsüz Dede’nin Atölyesi
+## 0.64.0 · Ölümsüz Dede’nin Atölyesi
 
-İlk açılışta altı kahramandan birini seç. Ölümsüz Dede’nin karakalem atölyesinde hareketi, çatışmayı, bekçi kurtarmayı ve seçtiğin kahramanın becerisini dene. **Göreve geç** doğrudan Fener Kıyısı’nı açar. Talime, görevde **Duraklat → Kontroller → Atölyede dene** yoluyla dönebilirsin. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+Oyun doğrudan altı kahramanın seçim ekranında açılır. Bir kahraman seçip **Başla** dediğinde Dede’nin karakalem atölyesine girersin. On bir kısa alıştırmada hareketi, hareket hâlinde ateşi, bekçi kurtarmayı ve kahramanının becerisini denersin. Çıkış feneri ya da **Göreve geç**, Fener Kıyısı’nı açar. Seçim ekranındaki **Sürdür**, mevcut kontrol noktasını yükler. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
 
 ## 0.62.0 · Aion’un alçak hareketleri ve Fener Kıyısı topu
 

@@ -10,7 +10,7 @@ const RUNNER_DATA = preload("res://assets/FULL-RUNNER-PROVENANCE.json")
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.63.0"
+const GAME_VERSION = "0.64.0"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -58,8 +58,8 @@ var audio_enabled := true
 var motion := true
 var volume := 0.45
 var fullscreen := false
-var page := "main"
-var return_page := "main"
+var page := "characters"
+var return_page := "characters"
 var touch_tutorial_done := false
 var tutorial_panel: Control
 var fragaria_panel: Control
@@ -131,7 +131,6 @@ var front := preload("res://scripts/front_presentation.gd").new()
 var help_step := 0
 var camera_rise := 0.0
 var opening_guide := false
-var workshop_seen := false
 # Browser QA reads ~150 canvas data-* observations. Normal players only need the
 # accessible state, so the full mirror runs for automation or ?aion-qa only.
 var web_qa := false
@@ -150,9 +149,6 @@ func _ready() -> void:
 	gamepad.host = self
 	Input.joy_connection_changed.connect(on_gamepad_connection)
 	load_settings()
-	var first_front := not get_tree().has_meta("arcade_front_seen")
-	get_tree().set_meta("arcade_front_seen",true)
-	if first_front and not workshop_seen and not has_campaign_checkpoint(): page = "characters"
 	native_diagnostics.host=self
 	web_accessibility.host=self
 	web_accessibility.setup()
@@ -260,7 +256,6 @@ func load_settings() -> void:
 	language_override = not saved_language.is_empty()
 	if language_override: language = saved_language
 	touch_tutorial_done = bool(cfg.get_value("prefs","touch_tutorial_done",false))
-	workshop_seen = int(cfg.get_value("prefs", "workshop_revision", 0)) >= CampaignWorkshop.REVISION
 	character = str(cfg.get_value("prefs", "character", "aion"))
 	if character not in FRIENDS:
 		character = "aion"
@@ -754,7 +749,7 @@ func open_subpage(value: String) -> void:
 func start_run() -> void:
 	if character not in World.PLAYABLE_HEROES:
 		clear_held_controls()
-		show_page("main")
+		show_page("characters")
 		return
 	front.skip_intro();front.stop_demo()
 	visual_size = 1.0
@@ -782,8 +777,7 @@ func start_campaign(resume: bool=false) -> void:
 	campaign.language=language
 	campaign.active_input=active_input
 	campaign.resume_on_ready=resume
-	campaign.launch_on_ready=not resume
-	campaign.workshop_on_ready=not resume and not workshop_seen and not has_campaign_checkpoint()
+	campaign.workshop_on_ready=not resume
 	get_tree().root.add_child(campaign)
 	get_tree().current_scene=campaign
 	queue_free()
@@ -807,7 +801,7 @@ func main_menu() -> void:
 	world.state = "ready"
 	particles.clear()
 	notice_time = 0.0
-	show_page("main")
+	show_page("characters")
 
 func quit_game() -> void:
 	save_settings()
@@ -1027,7 +1021,7 @@ func _input(event: InputEvent) -> void:
 				return
 			if page == "": pause_run()
 			elif page == "paused": resume_run()
-			elif page in ["characters", "settings","help"]: show_page(return_page)
+			elif page in ["settings","help"]: show_page(return_page)
 			elif page == "finished": main_menu()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_SPACE and page == "":
@@ -1052,10 +1046,11 @@ func _input(event: InputEvent) -> void:
 			elif page=="characters":
 				pixel_ui.confirm_hero()
 				get_viewport().set_input_as_handled()
-		elif event.keycode in [KEY_SPACE, KEY_ENTER] and page == "main" and not language_picker_open:
+		elif event.keycode in [KEY_SPACE, KEY_ENTER] and page in ["main", "characters"] and not language_picker_open:
 			var focused := get_viewport().gui_get_focus_owner()
 			if focused == null:
-				pixel_ui.play_campaign()
+				if page=="characters":pixel_ui.confirm_hero()
+				else:pixel_ui.play_campaign()
 				get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_F11:
 			fullscreen = not fullscreen

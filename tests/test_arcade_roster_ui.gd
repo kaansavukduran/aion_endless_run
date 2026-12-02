@@ -42,8 +42,8 @@ func run():
       elif child is RunnerHeroPreview and viewport.x>viewport.y and scale_value==1.:
        check(child.size.aspect()<1.4,"The landscape card shows a full portrait instead of a cropped strip: "+str(card.name))
     var confirm: Button=game.menu_layer.find_child("ConfirmHero",true,false)
-    var back: Button=game.menu_layer.find_child("CharacterBack",true,false)
-    check(confirm!=null and back!=null and confirm.is_visible_in_tree() and back.is_visible_in_tree(),"Confirm and Back have real valid controls")
+    var settings: Button=game.menu_layer.find_child("OpenSettings",true,false)
+    check(confirm!=null and settings!=null and confirm.is_visible_in_tree() and settings.is_visible_in_tree(),"Play and Settings have real visible controls")
     check(game.menu_layer.find_child("NextPage",true,false)==null,"Picker requires no pagination")
  for hero in game.FRIENDS:
   game.select_character(hero)
@@ -57,7 +57,7 @@ func run():
  for viewport in [Vector2i(1152,648),Vector2i(393,873)]:
   root.size=viewport;await settle();game.touch_mode=viewport.x<1000
   for locale in GameText.LANGUAGES:
-   game.language=locale;game.interface_options.text_scale=2.;game.build_theme();game.ui.theme=game.ui_theme;game.show_page('main');await settle()
+   game.language=locale;game.interface_options.text_scale=2.;game.build_theme();game.ui.theme=game.ui_theme;game.show_page('characters');await settle()
    var resume=game.menu_layer.find_child('ContinueCampaign',true,false)
    check(resume!=null and resume.is_visible_in_tree(),'Existing checkpoint has a visible Continue action at200% '+locale)
    for button in game.menu_layer.find_children('*','Button',true,false):

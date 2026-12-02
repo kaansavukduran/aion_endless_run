@@ -56,6 +56,8 @@ var workshop_go: Button
 var workshop_advanced: Button
 var workshop_map: Button
 var workshop_touch_scale := 1.
+var workshop_title: Label
+var workshop_portrait: TextureRect
 var impact_hold := 0.
 var impact_cooldown := 0.
 var defeat_sound_wait := 0.
@@ -319,7 +321,7 @@ func build_ui() -> void:
 	boss_health.position=Vector2(12,band_height+6);boss_health.size=Vector2(minf(view_w-24.,340.),10.)
 	boss_health.add_theme_stylebox_override("background",options.style("surface","border",1));boss_health.add_theme_stylebox_override("fill",options.style("primary","accent",1))
 	if touch_mode: build_touch()
-	workshop_go=null;workshop_advanced=null;workshop_map=null
+	workshop_go=null;workshop_advanced=null;workshop_map=null;workshop_title=null;workshop_portrait=null
 	if workshop!=null and menu_kind.is_empty(): build_workshop_controls()
 	fade_panel=ColorRect.new();fade_panel.color=Color(0.06,.06,.09,0);fade_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;fade_panel.size=Vector2(view_w,view_h);ui.add_child(fade_panel)
 	presentation=null;presentation_skip=null
@@ -754,11 +756,6 @@ func finish_workshop() -> void:
 		build_ui()
 		return
 	begin_new()
-	if save_ok:
-		var cfg:=ConfigFile.new()
-		cfg.load("user://save.cfg");RunnerBrowserSave.restore(cfg)
-		cfg.set_value("prefs","workshop_revision",CampaignWorkshop.REVISION)
-		settings_ok=persist_preferences(cfg)
 
 func open_workshop_map() -> void:
 	if workshop==null:return
@@ -773,6 +770,19 @@ func workshop_button(key: String,node_name: String,callback: Callable) -> Button
 	return button
 
 func build_workshop_controls() -> void:
+	workshop_title=paragraph("",19)
+	workshop_title.add_theme_color_override("font_color",options.color("accent"))
+	ui.add_child(workshop_title)
+	workshop_portrait=TextureRect.new()
+	workshop_portrait.accessibility_name=workshop_word("elder")
+	var portrait_art:=AtlasTexture.new()
+	portrait_art.atlas=WorkshopArt.elder_texture()
+	workshop_portrait.texture=portrait_art
+	workshop_portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	workshop_portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	workshop_portrait.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	workshop_portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	ui.add_child(workshop_portrait)
 	workshop_go=workshop_button("go" if workshop_return==null else "return","WorkshopGo",finish_workshop)
 	workshop_go.add_theme_stylebox_override("normal",options.style("primary","accent",8))
 	workshop_advanced=workshop_button("advanced","WorkshopAdvanced",func():
@@ -785,12 +795,13 @@ func workshop_input_hint() -> String:
 		"jump","jump_tap","aion","frog_jump":action_name="jump"
 		"crawl":action_name="down"
 		"dash":action_name="boost"
-		"aim","high","punch","rescue","last_round","empty":action_name="shoot"
+		"aim","high","punch","rescue","moving_fire","last_round","empty":action_name="shoot"
 		"bomb":action_name="grenade"
 		"armadillo","frog","board","dismount":action_name="context"
 		"rabbit":action_name="jump" if not workshop.charged else "boost"
 	if active_input=="gamepad":
 		if workshop.lesson=="jump":return "LS ↔ · "+pad.binding_name("jump")
+		if workshop.lesson=="moving_fire":return "LS ↔ · "+pad.binding_name("shoot")
 		match action_name:
 			"move","down":return "LS" + (" ↓" if action_name=="down" else " ↔")
 			"context":return str(pad.NAMES[interact_binding()])
@@ -799,6 +810,7 @@ func workshop_input_hint() -> String:
 			_:return pad.binding_name(action_name)
 	if touch_mode and active_input=="touch":
 		if workshop.lesson=="jump":return "← → · "+old("control_jump")
+		if workshop.lesson=="moving_fire":return "← → · "+old("control_shoot")
 		match action_name:
 			"jump":return old("control_jump")
 			"grenade":return t("grenade")
@@ -808,16 +820,31 @@ func workshop_input_hint() -> String:
 			"down":return "↓"
 			_:return "←  →"
 	if workshop.lesson=="jump":return "A / D · Space"
+	if workshop.lesson=="moving_fire":return "A / D + F"
 	return str({"move":"A / D", "jump":"Space", "down":"S / ↓", "boost":"Shift", "shoot":"W / ↑ + F" if workshop.lesson=="high" else "F", "grenade":"G", "context":"E"}.get(action_name,""))
 
 func layout_workshop_controls() -> void:
 	if not is_instance_valid(workshop_go):return
-	var y: float=maxf(hud_panel.strip_height+8.,pause_button.position.y+pause_button.size.y+6.)
+	var header:=workshop.progress_text(language)
+	workshop_title.position=Vector2(12.,8.)
+	workshop_title.size.x=pause_button.position.x-24.
+	if workshop_title.text!=header:workshop_title.text=header
+	# A wrapping Label can momentarily report the old minimum height when its
+	# width changes. Lay out the button using the actual wrapped line count.
+	var title_bottom:=workshop_title.position.y+workshop_title.get_line_count()*workshop_title.get_line_height()
+	var y: float=maxf(title_bottom,pause_button.position.y+pause_button.size.y)+8.
 	var hit_height:=maxf(50.,ceilf(44./maxf(.01,workshop_touch_scale))) if touch_mode else 45.
 	for button in [workshop_go,workshop_advanced,workshop_map]:
 		button.size=Vector2(button.get_combined_minimum_size().x+10.,maxf(hit_height,button.get_combined_minimum_size().y))
 	workshop_go.position=Vector2(view_w-workshop_go.size.x-12.,y)
-	subtitle.position.y=y+workshop_go.size.y+5.
+	var guide_y:=y+workshop_go.size.y+8.
+	workshop_portrait.position=Vector2(12.,guide_y)
+	workshop_portrait.size=Vector2(64.,64.)
+	var cell:=WorkshopArt.elder_frame(world.time,world.time-workshop.lesson_started,motion_enabled and not options.reduced_motion,true)
+	var portrait_region:=Rect2(cell*WorkshopArt.ELDER_CELL+9,3,98,81)
+	var portrait_art: AtlasTexture=workshop_portrait.texture
+	if portrait_art.region!=portrait_region:portrait_art.region=portrait_region
+	subtitle.position=Vector2(82.,guide_y)
 	workshop_advanced.visible=workshop.at_bench(world) and not workshop.advanced
 	workshop_map.visible=workshop.at_bench(world)
 	workshop_advanced.position=Vector2(12.,subtitle.position.y+subtitle.size.y+12.)
@@ -1336,7 +1363,7 @@ func _process(dt: float) -> void:
 			world.step(simulation_dt,dt)
 			if workshop!=null:
 				workshop.step(world)
-				if world.player.x>=CampaignWorkshop.EXIT and world.grounded(): finish_workshop();return
+				if workshop.lesson=="exit" and world.player.x>=CampaignWorkshop.EXIT and world.grounded(): finish_workshop();return
 	if world.state=="travel" and fade<0. and application_active:
 		if last_state!="travel":release_all()
 		if world.advance_exit(dt):start_travel()
@@ -1395,16 +1422,19 @@ func update_hud() -> void:
 	if not is_instance_valid(hud_panel):return
 	hud_panel.refresh()
 	var objective:=CampaignFieldUI.objective(self) if workshop==null else workshop_word(workshop.hint_key(world))+"  ·  "+workshop_input_hint()
-	if not bool(world.mount.ridden) and world.ammunition in [1,2,3]:objective+=" · "+t("low_ammo")
+	if workshop==null and not bool(world.mount.ridden) and world.ammunition in [1,2,3]:objective+=" · "+t("low_ammo")
 	if workshop==null and world.notice_time>0. and world.notice!="" and (save_ok or world.notice!="arc_checkpoint"):objective+="\n"+t(world.notice)
-	if workshop!=null and world.time<3.8 and workshop.lesson=="jump":objective+="\n"+workshop_word("welcome")
+	if workshop!=null:
+		var coaching:=workshop.coaching(language,world)
+		if not coaching.is_empty():objective+="\n"+coaching
 	if not save_ok:objective+="\n"+t("save_failed")
 	var active_controls: bool=menu_kind=="" and fade<0. and world.state=="playing" and presentation_stage==""
 	pause_button.visible=active_controls
 	var pause_height:=maxf(44.,hud_panel.strip_height-8.)
 	if not is_equal_approx(pause_button.size.y,pause_height):pause_button.size.y=pause_height
-	hud_panel.visible=menu_kind=="" and presentation_stage==""
-	subtitle.visible=hud_panel.visible
+	var interface_visible:=menu_kind=="" and presentation_stage==""
+	hud_panel.visible=interface_visible and workshop==null
+	subtitle.visible=interface_visible
 	boss_health.position.y=hud_panel.strip_height+6.
 	if boss_health.position.x+boss_health.size.x>pause_button.position.x:
 		boss_health.position.y=maxf(boss_health.position.y,pause_button.position.y+pause_button.size.y+6.)
@@ -1417,13 +1447,13 @@ func update_hud() -> void:
 		if world.notice=="boss_supply_taken" and world.notice_time>0.:objective+="\n"+t(world.notice)
 		elif CampaignBossPressure.supply_ready(world) and CampaignWeapons.sidearm_stock(world)<=CampaignBossPressure.SUPPLY_GUIDANCE and world.player.x>CampaignBossPressure.SUPPLY_X+160.:
 			objective+="\n← "+t("boss_supply_ready")
-	if subtitle.text!=objective:
+	if subtitle.text!=objective or (workshop!=null and subtitle.size.x>view_w-94.):
 		var objective_width:=0.
 		var objective_font:=subtitle.get_theme_font("font")
 		var objective_size:=subtitle.get_theme_font_size("font_size")
 		for line in objective.split("\n"):
 			objective_width=maxf(objective_width,objective_font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,objective_size).x)
-		subtitle.size.x=minf(view_w-24.,ceilf(objective_width)+18.)
+		subtitle.size.x=minf(view_w-(94. if workshop!=null else 24.),ceilf(objective_width)+18.)
 		subtitle.text=objective
 		subtitle.size.y=0.
 	subtitle.position.y=boss_health.position.y+(20. if boss_health.visible else 0.)
