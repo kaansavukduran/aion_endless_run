@@ -12,6 +12,16 @@ class PacketTests(unittest.TestCase):
   lines=self.lines(p);self.assertTrue(all(len(s.encode())<1024 for s in lines));self.assertEqual(decode_packets('\n'.join(lines),'AION_UI '),[p])
  def test_partial_record_is_never_a_result(self):
   lines=self.lines({'text':'日本語'*2000});self.assertEqual(decode_packets('\n'.join(lines[:-1]),'AION_UI '),[])
+ def test_layout_recreation_reuses_sequence_mid_snapshot(self):
+  initial = {'hero': 'eren', 'text': 'green' * 126}
+  next_view = {'hero': 'ayça', 'text': 'yellow' * 86}
+  first = self.lines(initial)
+  second = self.lines(next_view)
+  self.assertEqual(len(first), 2)
+  self.assertEqual(len(second), 2)
+  self.assertEqual(decode_packets('\n'.join(first + second[:1]), 'AION_UI '), [initial])
+  self.assertEqual(decode_packets('\n'.join(first + second), 'AION_UI '), [initial, next_view])
+  self.assertEqual(decode_packets('\n'.join(first[1:] + second), 'AION_UI '), [next_view])
  def test_states_and_completed_order(self):
   lines=self.lines({'page':'main'},1)+['godot: AION_STATE {"state":"running"}']+self.lines({'page':'paused'},2)
   self.assertEqual(decode_packets('\n'.join(lines),'AION_UI '),[{'page':'main'},{'page':'paused'}]);self.assertEqual(decode_packets('\n'.join(lines),'AION_STATE '),[{'state':'running'}])
