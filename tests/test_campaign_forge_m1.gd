@@ -71,7 +71,7 @@ func run() -> void:
 	w.boss.windup=.01;w.step_boss(.02)
 	check(float(w.boss.echo_wait)>0. and w.bullets.size()==1 and w.bullets[0].v.x<0.,"First wave follows the fixed warning lane and schedules a second")
 	var resumed:=AionCampaignWorld.new()
-	check(resumed.restore(w.snapshot()) and is_equal_approx(float(resumed.boss.get("echo_wait",0.)),float(w.boss.echo_wait)) and float(resumed.boss.get("echo_direction",0.))==-1.,"Continue preserves the remaining second-wave warning and its committed direction")
+	check(resumed.restore(w.snapshot()) and is_equal_approx(float(resumed.boss.get("echo_wait",0.)),float(w.boss.echo_wait)) and float(resumed.boss.get("echo_direction",0.))==-1. and bool(resumed.boss.get("echo_recovery_pending",false)),"Continue preserves the echo warning, its committed direction and the following recovery")
 	var observed_echo_delay:=CampaignBossPressure.ECHO_DELAY-.02
 	while observed_echo_delay>.00001:
 		var slice:=minf(.05,observed_echo_delay)
@@ -82,10 +82,15 @@ func run() -> void:
 	w.bullets.clear()
 	w.player.x=origin-220.;w.boss.attack=2;w.boss.wait=0.
 	w.step_boss(.05)
+	check(CampaignBossPressure.core_exposed(w) and not CampaignBossPressure.dash_warning(w),"The wave pair ends with a core opening before the charge warning")
+	for tick in ceili(CampaignBossPressure.ECHO_RECOVERY/.05)+1:w.step_boss(.05)
+	w.boss.wait=0.
+	w.step_boss(.05)
+	check(CampaignBossPressure.dash_warning(w),"The next charge keeps its normal warning after the echo recovery")
 	var finish:=CampaignBossPressure.dash_destination(w,-1.)
 	w.player.x=origin+120.
 	w.boss.windup=.01;w.step_boss(.02)
-	check(float(w.boss.dash_direction)==-1.,"Charge commits to the warning direction even if the player crosses the boss")
+	check(float(w.boss.get("dash_direction",0.))==-1.,"Charge commits to the warning direction even if the player crosses the boss")
 	check(CampaignBossPressure.damage_allowed(w,3)==0 and not CampaignBossPressure.core_exposed(w),"The charge protects the core before the recovery opening")
 	for tick in 20:w.step_boss(.05)
 	check(is_equal_approx(float(w.boss.x),finish) and float(w.boss.get("recover",0.))>0.,"Charge reaches the marked endpoint and exposes the counterattack window")
