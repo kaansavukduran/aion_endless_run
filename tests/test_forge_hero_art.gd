@@ -19,7 +19,7 @@ func run() -> void:
 			for frame in atlas.frames[row].size():
 				var f: Dictionary = atlas.frames[row][frame]
 				var p := bank.pose(key, row, frame)
-				var image: Image = p.texture.get_image()
+				var image: Image = RunnerSourcePixels.logical_image(p.texture)
 				var gutter := true
 				for x in image.get_width(): gutter = gutter and image.get_pixel(x, 0).a == 0. and image.get_pixel(x, image.get_height() - 1).a == 0.
 				for y in image.get_height(): gutter = gutter and image.get_pixel(0, y).a == 0. and image.get_pixel(image.get_width() - 1, y).a == 0.

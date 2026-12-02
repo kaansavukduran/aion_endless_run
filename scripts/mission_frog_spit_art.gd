@@ -1,7 +1,7 @@
 class_name MissionFrogSpitArt
 extends RefCounted
 
-const SHEET=preload("res://assets/m1-frog-spit.png")
+const SHEET_PATH := "res://assets/m1-frog-spit.png"
 const CELL := 76
 
 static func draw(v,kind: String,point: Vector2,face: int,frame: int,scale: float,tilt:=0.) -> void:
@@ -10,8 +10,8 @@ static func draw(v,kind: String,point: Vector2,face: int,frame: int,scale: float
 	var origin: Vector2=v.at(point)
 	var dimensions:=Vector2.ONE*CELL*scale
 	v.draw_set_transform(origin,tilt,Vector2(face,1))
-	v.draw_texture_rect_region(SHEET,Rect2(-dimensions*.5,dimensions),
-		Rect2(CELL*frame,CELL*row,CELL,CELL))
+	var cel:=RunnerSourcePixels.render_cell(SHEET_PATH,Rect2i(CELL*frame,CELL*row,CELL,CELL))
+	v.draw_texture_rect(cel,Rect2(-dimensions*.5,dimensions),false)
 	v.draw_set_transform(Vector2.ZERO)
 
 static func projectile(v,bullet: Dictionary) -> void:

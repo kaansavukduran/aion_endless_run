@@ -24,7 +24,6 @@ const ALIASES := {
 	"route_upper": "route_terrace",
 	"route_root": "route_roots",
 }
-static var _atlas: Texture2D
 
 static func resolve(kind: String) -> String:
 	return str(ALIASES.get(kind, kind))
@@ -41,11 +40,6 @@ static func anchor(kind: String) -> Vector2:
 	# The pole base, rather than the waving flag's silhouette centre, is fixed.
 	return Vector2(24., 46.) if resolve(kind) == "wind_pennant" else ORIGIN
 
-static func texture() -> Texture2D:
-	if _atlas == null:
-		_atlas = load(ATLAS_PATH) as Texture2D
-	return _atlas
-
 static func draw(view: CanvasItem, kind: String, foot: Vector2, frame: int = 0) -> void:
 	var key := resolve(kind)
 	assert(ENTRIES.has(key), "Unknown Mission 1 forge prop: " + kind)
@@ -53,4 +47,4 @@ static func draw(view: CanvasItem, kind: String, foot: Vector2, frame: int = 0) 
 	var entry: Array = ENTRIES[key]
 	var source := Rect2(Vector2(clampi(frame, 0, int(entry[1]) - 1) * CELL.x, int(entry[0]) * CELL.y), CELL)
 	var destination := Rect2((foot - anchor(key) * PIXEL_SCALE).round(), CELL * PIXEL_SCALE)
-	view.draw_texture_rect_region(texture(), destination, source)
+	view.draw_texture_rect(RunnerSourcePixels.render_cell(ATLAS_PATH, Rect2i(source)), destination, false)

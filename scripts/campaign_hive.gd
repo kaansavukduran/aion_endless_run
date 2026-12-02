@@ -199,7 +199,12 @@ static func pose(frame: int) -> Dictionary:
 		var source: Dictionary={} if is_bee else ART.data.frames[frame]
 		var b: Array=ART.data.bee if is_bee else source.rect
 		var region:=Rect2(b[0],b[1],b[2],b[3])
-		var texture:=AtlasTexture.new();texture.atlas=SHEET;texture.region=region;texture.filter_clip=true
+		var texture: Texture2D
+		if is_bee:
+			texture=RunnerSourcePixels.render_cell(SHEET.resource_path,Rect2i(region))
+		else:
+			var atlas:=AtlasTexture.new();atlas.atlas=SHEET;atlas.region=region;atlas.filter_clip=true
+			texture=atlas
 		var scale:=.25 if is_bee else float(ART.data.scale)
 		var origin:=region.size*.5 if is_bee else Vector2(source.pivot[0],source.pivot[1])
 		cels[frame]={"texture":texture,"offset":-origin*scale,"size":region.size*scale}

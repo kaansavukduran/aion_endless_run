@@ -27,7 +27,7 @@ func _initialize() -> void:call_deferred("run")
 
 func test_shore_turret() -> void:
 	var cannon: Dictionary={"x":620.,"y":12.,"active":false,"hp":2,"clock":0.,"facing":1}
-	var atlas:=CampaignShoreTurretArt.texture().get_image()
+	var atlas:=RunnerSourcePixels.image(CampaignShoreTurretArt.ATLAS_PATH)
 	var cell:=Vector2i(CampaignShoreTurretArt.CELL)
 	var foot:=Vector2i(CampaignShoreTurretArt.ORIGIN)
 	var muzzle:=Vector2i(CampaignContent.turret_muzzle(cannon)-Vector2(cannon.x,cannon.y))
@@ -66,11 +66,11 @@ func run() -> void:
 	for hero in ["aion","wolf","sheep","owl","rabbit","eren"]:
 		var neutral: Dictionary=bank.pose("runner-"+hero,0,0)
 		# The sheep's detached halo is not part of its anatomical body height.
-		var approved_body:=largest_body(neutral.texture.get_image())
+		var approved_body:=largest_body(RunnerSourcePixels.logical_image(neutral.texture))
 		var approved_height: float=approved_body.size.y*float(neutral.scale)
 		var first_height:=0.
 		for frame in 6:
-			var pose:=art.melee(hero,frame);var image: Image=pose.texture.get_image();var bounds:=largest_body(image)
+			var pose:=art.melee(hero,frame);var image: Image=RunnerSourcePixels.logical_image(pose.texture);var bounds:=largest_body(image)
 			var scale: float=art.MELEE.data.heroes[hero].scale
 			var actual_bottom: float=float(pose.offset.y)+bounds.end.y*scale
 			check(absf(actual_bottom)<=.001,"Actual connected body feet meet the floor, not a detached neighboring-row fragment: "+hero+"/"+str(frame))

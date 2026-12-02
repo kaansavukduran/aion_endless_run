@@ -20,7 +20,7 @@ func pose(key: String, row: int, frame: int) -> Dictionary:
 	for run in RunnerSourcePixels.runs(f):
 		image.blit_rect(sheet_image, Rect2i(int(f.rect[0]) + int(run[1]), int(f.rect[1]) + int(run[0]), int(run[2]), 1), Vector2i(int(run[1]) - int(b[0]) + 2, int(run[0]) - int(b[1]) + 2))
 	var factor: float = atlas.scales[row]
-	cache[id] = {"texture": ImageTexture.create_from_image(image), "offset": Vector2(float(b[0]) - float(f.origin[0]) - 2., float(b[1]) - float(f.origin[1]) - 2.) * factor, "size": image.get_size() * factor, "source_key": "forge-" + key, "source_row": row, "source_frame": frame, "gun_embedded": key != "embark"}
+	cache[id] = {"texture": RunnerSourcePixels.render_texture(image), "offset": Vector2(float(b[0]) - float(f.origin[0]) - 2., float(b[1]) - float(f.origin[1]) - 2.) * factor, "size": image.get_size() * factor, "source_key": "forge-" + key, "source_row": row, "source_frame": frame, "gun_embedded": key != "embark"}
 	if f.has("muzzle"):
 		cache[id].muzzle_local = (Vector2(float(f.muzzle[0]), float(f.muzzle[1])) - Vector2(float(f.origin[0]), float(f.origin[1]))) * factor
 	return cache[id]

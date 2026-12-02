@@ -92,7 +92,7 @@ func run():
     var anchor:=Vector2(g.world.PLAYER_X,g.ground+g.world.y)
     var drawn_grip: Vector2=g.gun_echo.position+(g.gun_echo.offset+grip_pixel)*g.gun_echo.scale
     var drawn_muzzle: Vector2=g.gun_echo.position+(g.gun_echo.offset+muzzle_pixel)*g.gun_echo.scale
-    var pixels: Image=g.gun_echo.texture.get_image()
+    var pixels: Image=RunnerSourcePixels.logical_image(g.gun_echo.texture)
     check(pixels.get_pixelv(Vector2i(muzzle_pixel)).a>.5 and pixels.get_pixelv(Vector2i(grip_pixel)).a>.5,"Expected barrel/handle lie on opaque pixels of the actual drawn held pistol: "+hero)
     check(drawn_grip.distance_to(anchor+hand)<.001 and drawn_muzzle.distance_to(anchor+muzzle)<.001,"Rendered hand socket/barrel and physical muzzle share the same actual transform: "+hero)
     g.world.frontier.emit_hero_shot(g.world);var shot: Dictionary=g.world.frontier.projectiles[-1]

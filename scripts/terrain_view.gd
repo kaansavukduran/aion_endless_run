@@ -221,7 +221,7 @@ func make_tile(kind: int, variant: int) -> Image:
 
 func tile(kind: int, variant: int) -> Texture2D:
 	var key := Vector2i(kind, posmod(variant, VARIANTS))
-	if not textures.has(key): textures[key] = ImageTexture.create_from_image(make_tile(key.x, key.y))
+	if not textures.has(key): textures[key] = RunnerSourcePixels.render_texture(make_tile(key.x, key.y))
 	return textures[key]
 
 func bank_tile(kind: int) -> Texture2D:
@@ -233,7 +233,7 @@ func bank_tile(kind: int) -> Texture2D:
 	for y in 16:
 		var opacity:=roundi(255.*smoothstep(0.,15.,float(y)))
 		for x in TILE_SIZE.x:pixels[(y*TILE_SIZE.x+x)*4+3]=opacity
-	var texture:=ImageTexture.create_from_image(Image.create_from_data(image.get_width(),image.get_height(),false,Image.FORMAT_RGBA8,pixels))
+	var texture:=RunnerSourcePixels.render_texture(Image.create_from_data(image.get_width(),image.get_height(),false,Image.FORMAT_RGBA8,pixels))
 	banks[kind]=texture
 	return texture
 

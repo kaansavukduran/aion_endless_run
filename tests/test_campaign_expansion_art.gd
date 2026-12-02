@@ -32,7 +32,7 @@ func run() -> void:
   check(hash==str(atlas.sha256),"Unchanged original source bytes agree with provenance: "+key)
   for row in atlas.rows:
    for frame in atlas.frames[row].size():
-    var pose:=catalog.pose(key,row,frame);var image: Image=pose.texture.get_image();var valid:=true
+    var pose:=catalog.pose(key,row,frame);var image: Image=RunnerSourcePixels.logical_image(pose.texture);var valid:=true
     for x in image.get_width():valid=valid and image.get_pixel(x,0).a==0. and image.get_pixel(x,image.get_height()-1).a==0.
     for y in image.get_height():valid=valid and image.get_pixel(0,y).a==0. and image.get_pixel(image.get_width()-1,y).a==0.
     check(valid,"Runtime texture isolates every source drawing with transparent sampling gutters: %s/%d/%d" % [key,row,frame])
@@ -41,7 +41,7 @@ func run() -> void:
      var body:=largest_body(image);var actual_bottom: float=pose.offset.y+body.end.y*float(atlas.scales[row])
      check(absf(actual_bottom)<=.001,"Knife connected feet, not loose pixels, meet ground: %d/%d" % [row,frame])
      var hero: String=["aion","owl","sheep","wolf","rabbit","eren"][row]
-     var neutral:=bank.pose("gun-run",bank.hero_row(hero),0);var neutral_body:=largest_body(neutral.texture.get_image());var approved: float=neutral_body.size.y*float(neutral.scale)
+     var neutral:=bank.pose("gun-run",bank.hero_row(hero),0);var neutral_body:=largest_body(RunnerSourcePixels.logical_image(neutral.texture));var approved: float=neutral_body.size.y*float(neutral.scale)
      check(body.size.y*float(atlas.scales[row])>approved*.80 and body.size.y*float(atlas.scales[row])<approved*1.17,"Knife body retains approved hero proportions: "+hero+" "+str(frame)+" actual="+str(body.size.y*float(atlas.scales[row]))+" approved="+str(approved))
  check(count==659 and hashes.size()==659,"659 independently sampled, nonidentical usable drawings; one bad connected source cell excluded")
  var gates:=CampaignLockArt.SHEET.get_image()
@@ -53,7 +53,7 @@ func run() -> void:
    check(cel.get_pixel(12,95).a==1. and cel.get_pixel(51,95).a==1.,"Gate supports remain planted throughout retraction")
   check(cels.size()==6 and gates.get_pixel(32,row*96+72).a==1. and gates.get_pixel(5*64+32,row*96+72).a==0.,"Original gate cels show a closed leaf and a truly transparent open passage")
  check(CampaignLockArt.opening_frame(0.,false)==5 and CampaignLockArt.opening_frame(.24,true)==4,"Both gate families honor reduced motion and the real opening clock")
- var flames:=MissionHeroArt.SPRINT_FIRE.get_image()
+ var flames:=RunnerSourcePixels.image(MissionHeroArt.SPRINT_FIRE.resource_path)
  for row in 2:
   var frames: Dictionary={}
   for frame in 8:

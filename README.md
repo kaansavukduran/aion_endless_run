@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.65.0 · En az 128 px görseller
+
+Kaynak PNG’lerin ve oyun için hazırlanan sprite dokularının iki kenarı da en az 128 px. Karakterlerin ekrandaki boyutu ile ayak, el, silah ve zemin hizaları aynı çizim ölçülerini kullanır. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
 ## 0.64.0 · Ölümsüz Dede’nin Atölyesi
 
 Oyun doğrudan altı kahramanın seçim ekranında açılır. Bir kahraman seçip **Başla** dediğinde Dede’nin karakalem atölyesine girersin. On bir kısa alıştırmada hareketi, hareket hâlinde ateşi, bekçi kurtarmayı ve kahramanının becerisini denersin. Çıkış feneri ya da **Göreve geç**, Fener Kıyısı’nı açar. Seçim ekranındaki **Sürdür**, mevcut kontrol noktasını yükler. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

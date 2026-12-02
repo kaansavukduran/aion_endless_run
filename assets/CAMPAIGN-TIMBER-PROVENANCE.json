@@ -2,9 +2,13 @@
   "authoring": "Original pixel art drawn locally by the project-owned Python authoring script; no external image/model inputs",
   "source": "packaging/draw_campaign_timber.py",
   "license": "Project LICENSE",
-  "atlas_pixels": [
+  "authored_grid": [
     192,
     96
+  ],
+  "atlas_pixels": [
+    192,
+    192
   ],
   "world_pixel_ratio": 1,
   "crate_pixels": [
@@ -20,5 +24,5 @@
     "walkway": "First cap row at unchanged one-way platform Y; supports end at actual world floor",
     "tiling": "Partial last tile is cropped, never stretched"
   },
-  "sha256": "cbc71ef4a889d812f9bcab08d64369ff8256eec79bc93dd8b1272e6477c2238b"
+  "sha256": "8b2c50e435ac4949abc5d67b64ab12375791f274463140e3eb516913f29c5a16"
 }

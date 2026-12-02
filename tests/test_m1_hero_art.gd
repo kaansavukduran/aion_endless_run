@@ -11,8 +11,8 @@ func face_pixel(pose: Dictionary) -> Vector2i:
  return Vector2i(((Vector2(pose.face_local)-Vector2(pose.offset))/float(pose.source_scale)).round())
 
 func has_approved_head(standing: Dictionary, low: Dictionary) -> bool:
- var original: Image=standing.texture.get_image()
- var current: Image=low.texture.get_image()
+ var original: Image=RunnerSourcePixels.logical_image(standing.texture)
+ var current: Image=RunnerSourcePixels.logical_image(low.texture)
  var source_eye:=face_pixel(standing)
  var target_eye:=face_pixel(low)
  var compared:=0
@@ -49,7 +49,7 @@ func run():
     check(m.size.x>20. and m.size.y>20. and m.height>20.,'Complete readable body, not a blank replacement')
     var pose: Dictionary=bank.pose(hero,action,frame)
     check(pose.offset.is_equal_approx(m.offset) and pose.size.is_equal_approx(m.size) and pose.grip_local.is_equal_approx(m.grip_local),'Rendered pose uses exactly the physics metrics')
-    var im: Image=pose.texture.get_image();var clean:=true
+    var im: Image=RunnerSourcePixels.logical_image(pose.texture);var clean:=true
     for x in im.get_width():clean=clean and im.get_pixel(x,0).a==0. and im.get_pixel(x,im.get_height()-1).a==0.
     for y in im.get_height():clean=clean and im.get_pixel(0,y).a==0. and im.get_pixel(im.get_width()-1,y).a==0.
     check(clean,'Independent two-pixel texture gutter prevents neighboring-frame bleed')
@@ -79,7 +79,7 @@ func run():
    var hashes: Dictionary={}
    for frame in 6:
     var pose: Dictionary=bank.pose(hero,action,frame)
-    var image: Image=pose.texture.get_image()
+    var image: Image=RunnerSourcePixels.logical_image(pose.texture)
     var signature:=image.get_data().hex_encode().sha256_text()
     var used:=image.get_used_rect()
     var bottom: float=pose.offset.y+float(used.end.y)*pose.source_scale
@@ -134,7 +134,7 @@ func run():
     check(is_equal_approx(float(m.source_scale),float(first.source_scale)),'Every cel keeps fixed authored source scale: '+hero+'/'+action)
     var pose: Dictionary=bank.pose(hero,action,frame)
     check(pose.offset.is_equal_approx(m.offset) and pose.size.is_equal_approx(m.size) and pose.grip_local.is_equal_approx(m.grip_local) and pose.face_local.is_equal_approx(m.face_local),'New hero rendered pixels use the exact physical hand and mouth registration: '+hero)
-    var im: Image=pose.texture.get_image();var clean:=true
+    var im: Image=RunnerSourcePixels.logical_image(pose.texture);var clean:=true
     for x in im.get_width():clean=clean and im.get_pixel(x,0).a==0. and im.get_pixel(x,im.get_height()-1).a==0.
     for y in im.get_height():clean=clean and im.get_pixel(0,y).a==0. and im.get_pixel(im.get_width()-1,y).a==0.
     check(clean,'New hero has independent transparent texture gutter: '+hero+'/'+action)

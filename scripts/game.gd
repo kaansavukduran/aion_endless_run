@@ -10,7 +10,7 @@ const RUNNER_DATA = preload("res://assets/FULL-RUNNER-PROVENANCE.json")
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.64.0"
+const GAME_VERSION = "0.65.0"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -1863,9 +1863,9 @@ func place_held_gun() -> void:
 		# Only barrel/grip pixels, never a second cheek/eye from the atlas.
 		var from: Vector2=((point-Vector2(24,5))/factor-pose.offset).floor()
 		var wanted:=Rect2i(Vector2i(from),Vector2i(ceilf(37/factor),ceilf(12/factor)))
-		var image: Image=pose.texture.get_image()
+		var image: Image=RunnerSourcePixels.logical_image(pose.texture)
 		var region:=wanted.intersection(Rect2i(Vector2i.ZERO,image.get_size()))
-		gun_parts[cache_key]={"texture":ImageTexture.create_from_image(image.get_region(region)),"offset":pose.offset+Vector2(region.position),"scale":factor}
+		gun_parts[cache_key]={"texture":RunnerSourcePixels.render_texture(image.get_region(region)),"offset":pose.offset+Vector2(region.position),"scale":factor}
 	var part: Dictionary=gun_parts[cache_key]
 	gun_echo.region_enabled=false;gun_echo.texture=part.texture;gun_echo.offset=part.offset
 	gun_echo.position=Vector2(World.PLAYER_X,ground+world.y).round()

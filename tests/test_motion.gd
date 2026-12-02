@@ -117,10 +117,10 @@ func run() -> void:
 			var textures := {}
 			for column in bank.count(key,row):
 				var pose: Dictionary = bank.pose(key,row,column)
-				textures[hash(pose.texture.get_image().get_data())] = true
+				textures[hash(RunnerSourcePixels.logical_image(pose.texture).get_data())] = true
 				if scale < 0: scale = pose.scale
 				check(is_equal_approx(scale,pose.scale) and pose.source_frame==column,"Pose geometry uses a common scale without changing atlas frames: "+hero+"/"+key+"/"+str(column))
-				var image: Image = pose.texture.get_image()
+				var image: Image = RunnerSourcePixels.logical_image(pose.texture)
 				var clear := true
 				for px in image.get_width(): clear = clear and image.get_pixel(px,0).a == 0 and image.get_pixel(px,image.get_height()-1).a == 0
 				for py in image.get_height(): clear = clear and image.get_pixel(0,py).a == 0 and image.get_pixel(image.get_width()-1,py).a == 0

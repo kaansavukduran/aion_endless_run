@@ -8,12 +8,56 @@ extends RefCounted
 
 const DATA_FORMAT_PNG := 1
 const DATA_FORMAT_WEBP := 2
+const MIN_SPRITE_EDGE := 128
+const SOURCE_GRIDS = preload("res://assets/SOURCE-PIXEL-GRIDS.json")
+
+## Keep animation, UVs and attachment points in the authored coordinate space.
+## Each logical pixel is represented by a whole texel block on the render
+## texture, even when the two axes require different integer factors.
+static func render_texture(pixels: Image) -> ImageTexture:
+	var logical := pixels.get_size()
+	var raster := Vector2i(
+		logical.x * maxi(1, ceili(float(MIN_SPRITE_EDGE) / logical.x)),
+		logical.y * maxi(1, ceili(float(MIN_SPRITE_EDGE) / logical.y)))
+	if raster == logical: return ImageTexture.create_from_image(pixels)
+	var expanded := pixels.duplicate()
+	expanded.resize(raster.x, raster.y, Image.INTERPOLATE_NEAREST)
+	var texture := ImageTexture.create_from_image(expanded)
+	texture.set_size_override(logical)
+	return texture
+
+## Compositors that cut muzzle, weapon or vehicle parts still work in the
+## authored pixel coordinates, independently of the render texture storage.
+static func logical_image(texture: Texture2D) -> Image:
+	var pixels := texture.get_image()
+	var logical := Vector2i(texture.get_size())
+	if pixels.get_size() != logical:
+		pixels=pixels.duplicate()
+		pixels.resize(logical.x, logical.y, Image.INTERPOLATE_NEAREST)
+	return pixels
+
+const RENDER_CELL_LIMIT := 160
+static var render_cells: Dictionary = {}
+
+## Used for small fixed cells in atlases that are otherwise drawn directly.
+## Draw cropped pieces (like a shortened beam end) from their complete cel.
+static func render_cell(path: String, region: Rect2i) -> ImageTexture:
+	var key := "%s:%s" % [path, region]
+	if not render_cells.has(key):
+		if render_cells.size() >= RENDER_CELL_LIMIT:
+			render_cells.erase(render_cells.keys()[0])
+		render_cells[key] = render_texture(sheet(path).get_region(region))
+	return render_cells[key]
 
 static func image(path: String) -> Image:
-	var decoded := decode(path)
-	if decoded != null: return decoded
-	var texture: Texture2D = load(path)
-	return texture.get_image()
+	var pixels := decode(path)
+	if pixels == null:
+		var texture: Texture2D = load(path)
+		pixels=texture.get_image()
+	var grid: Array=SOURCE_GRIDS.data.get(path.trim_prefix("res://assets/"),[])
+	if not grid.is_empty() and pixels.get_size()!=Vector2i(int(grid[0]),int(grid[1])):
+		pixels.resize(int(grid[0]),int(grid[1]),Image.INTERPOLATE_NEAREST)
+	return pixels
 
 static func decode(path: String) -> Image:
 	var import_file := ConfigFile.new()
@@ -99,6 +143,8 @@ static func enter_section(id: String) -> void:
 ## Decoded RGBA8 size from the source dimensions, without decoding.
 static func sheet_bytes(path: String) -> int:
 	if sheets.has(path):return (sheets[path] as Image).get_data_size()
+	var grid: Array=SOURCE_GRIDS.data.get(path.trim_prefix("res://assets/"),[])
+	if not grid.is_empty():return int(grid[0])*int(grid[1])*4
 	var import_file := ConfigFile.new()
 	if import_file.load(path + ".import") == OK:
 		var file := FileAccess.open(str(import_file.get_value("remap", "path", "")), FileAccess.READ)

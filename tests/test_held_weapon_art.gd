@@ -10,14 +10,14 @@ func run():
  var pickup_bytes: Dictionary={}
  for kind in M1CombatArt.SOCKETS:
   var source_kind: String=M1CombatArt.display_source(kind)
-  pickup_bytes[source_kind]=items.pose(source_kind).texture.get_image().get_data().duplicate()
+  pickup_bytes[source_kind]=RunnerSourcePixels.logical_image(items.pose(source_kind).texture).get_data().duplicate()
  for kind in M1CombatArt.SOCKETS:
   var m:=M1CombatArt.weapon_metrics(kind)
-  var held: Image=M1CombatArt.weapon_texture(items,kind).get_image()
+  var held: Image=RunnerSourcePixels.logical_image(M1CombatArt.weapon_texture(items,kind))
   var registration: Dictionary=M1HeldWeaponBank.registration(kind)
   var variant: bool=registration.has('path')
   var raw: Image=RunnerSourcePixels.image('res://'+str(registration.path)) if variant else null
-  var source: Image=items.pose(str(m.display_source)).texture.get_image()
+  var source: Image=RunnerSourcePixels.logical_image(items.pose(str(m.display_source)).texture)
   if variant:
    check(held.get_size()==Vector2i(int(registration.canvas_size[0]),int(registration.canvas_size[1])),'Dedicated held canvas matches registered source: '+kind)
    check(FileAccess.get_sha256('res://'+str(registration.path))==str(registration.source_sha256),'Dedicated source PNG matches recorded SHA exactly')

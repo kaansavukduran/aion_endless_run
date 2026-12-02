@@ -9,7 +9,7 @@ func prepare() -> void:
 	var image:=RunnerSourcePixels.image(SOURCE)
 	if image.is_compressed():image.decompress()
 	for region in META.data.panels:
-		panels.append(ImageTexture.create_from_image(image.get_region(Rect2i(region[0],region[1],region[2],region[3]))))
+		panels.append(RunnerSourcePixels.render_texture(image.get_region(Rect2i(region[0],region[1],region[2],region[3]))))
 
 func panorama(host,kind: int,scroll: float,night: float,alpha: float=1.0,minimum_height: float=0.) -> void:
 	prepare()

@@ -1,4 +1,4 @@
-"""Check the four-channel PNG source contract and describe the visual inventory."""
+"""Check RGBA source PNGs and the 128 px minimum edge used by Aion art."""
 
 import argparse
 import json
@@ -8,6 +8,22 @@ import struct
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 OTHER_RASTER_FORMATS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".qoi", ".tga", ".tiff", ".webp"}
+MINIMUM_EDGE = 128
+
+
+def minimum_size(size: tuple[int, int]) -> tuple[int, int]:
+    width, height = size
+    return (
+        width * max(1, (MINIMUM_EDGE + width - 1) // width),
+        height * max(1, (MINIMUM_EDGE + height - 1) // height),
+    )
+
+
+def preserve_grid_at_minimum(image):
+    from PIL import Image
+
+    size = minimum_size(image.size)
+    return image if image.size == size else image.resize(size, Image.Resampling.NEAREST)
 
 
 def inspect_png(path: Path) -> dict:
@@ -18,6 +34,8 @@ def inspect_png(path: Path) -> dict:
     width, height, depth, color_type = struct.unpack(">IIBB", header[16:26])
     if not width or not height or depth not in (8, 16) or color_type != 6:
         raise ValueError(f"expected RGBA with at least 8 bits per channel, got type {color_type} at {depth} bits")
+    if min(width, height) < MINIMUM_EDGE:
+        raise ValueError(f"{width} × {height}: each source edge must be at least {MINIMUM_EDGE} px")
     return {"width": width, "height": height, "channels": "RGBA", "bits_per_channel": depth}
 
 
@@ -26,7 +44,8 @@ def main() -> int:
     parser.add_argument("--json", type=Path, help="save a machine-readable inventory")
     arguments = parser.parse_args()
     assets = Path(__file__).resolve().parents[1] / "assets"
-    inventory = {"raster": [], "vector": [], "errors": []}
+    grids = json.loads((assets / 'SOURCE-PIXEL-GRIDS.json').read_text(encoding='utf-8'))
+    inventory = {"minimum_edge": MINIMUM_EDGE, "raster": [], "vector": [], "errors": []}
     for path in sorted(assets.rglob("*")):
         if not path.is_file():
             continue
@@ -34,7 +53,16 @@ def main() -> int:
         extension = path.suffix.casefold()
         if extension == ".png":
             try:
-                inventory["raster"].append({"path": name, **inspect_png(path)})
+                record = {"path": name, **inspect_png(path)}
+                if name in grids:
+                    logical_width, logical_height = grids[name]
+                    physical = (record['width'], record['height'])
+                    logical = (logical_width, logical_height)
+                    expected = minimum_size(logical)
+                    if physical != expected:
+                        raise ValueError(f"expected {expected} from the registered grid {logical}, got {physical}")
+                    record['authored_grid'] = list(logical)
+                inventory["raster"].append(record)
             except (ValueError, OSError) as error:
                 inventory["errors"].append(f"{name}: {error}")
         elif extension == ".svg":
@@ -44,7 +72,7 @@ def main() -> int:
     if arguments.json:
         arguments.json.parent.mkdir(parents=True, exist_ok=True)
         arguments.json.write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f'{len(inventory["raster"])} RGBA PNG sources, {len(inventory["vector"])} SVG sources')
+    print(f'{len(inventory["raster"])} RGBA PNG sources ≥ {MINIMUM_EDGE} px, {len(inventory["vector"])} SVG sources')
     for error in inventory["errors"]:
         print(error)
     return int(bool(inventory["errors"]))

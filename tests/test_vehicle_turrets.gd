@@ -20,13 +20,13 @@ func run():
     if not bool(metrics.can_fire):
      check(split.turret.is_empty(),'Wrecks do not invent a functional cannon');continue
     check(int(split.hull.source_phase)==normalized and (phase!=1 or normalized==0),'Firing reuses neutral chassis instead of a second fixed horizontal flash')
-    var cannon: Image=split.turret.texture.get_image()
+    var cannon: Image=RunnerSourcePixels.logical_image(split.turret.texture)
     var count:=0
     for y in cannon.get_height():
      for x in cannon.get_width():
       if cannon.get_pixel(x,y).a>0.:count+=1
     check(count>25,'Rotating cannon contains actual original barrel pixels')
-    var restored: Image=split.hull.texture.get_image().duplicate()
+    var restored: Image=RunnerSourcePixels.logical_image(split.hull.texture).duplicate()
     var gun: Image=cannon.duplicate()
     if int(split.source_facing)<0:gun.flip_x()
     var f: Dictionary=known.types[kind].frames[normalized][frame]
@@ -42,7 +42,7 @@ func run():
       empty=empty and restored.get_pixelv(at).a==0.
       restored.set_pixelv(at,gun.get_pixel(x+2,y+2))
     check(empty,'Hull omits every extracted cannon pixel: '+kind+'/'+str(phase)+'/'+str(frame))
-    check(restored.get_data()==old.texture.get_image().get_data(),'Hull plus original cannon reconstruct exact original RGBA, with no painted replacement')
+    check(restored.get_data()==RunnerSourcePixels.logical_image(old.texture).get_data(),'Hull plus original cannon reconstruct exact original RGBA, with no painted replacement')
     check(split.turret.offset.is_finite() and split.turret.size.x>1. and split.turret.size.y>1.,'Cannon has a finite pivot-relative rectangle')
     check((Vector2(split.turret.muzzle_local)-Vector2(float(metrics.barrel_length),0.)).length()<.001,'Canonical texture muzzle lies on positive-X barrel axis')
     for facing in [-1,1]:
@@ -57,7 +57,7 @@ func run():
  var skimmer_split:=bank.split_pose('skimmer',0,0)
  var skimmer_source: Dictionary=known.types.skimmer.frames[0][0]
  var collar_pixel:=Vector2i(61-int(skimmer_source.bounds[0])+2,74-int(skimmer_source.bounds[1])+2)
- check(skimmer_split.hull.texture.get_image().get_pixelv(collar_pixel).a>.5,'Skimmer retains its original brass mounting collar on the hull')
+ check(RunnerSourcePixels.logical_image(skimmer_split.hull.texture).get_pixelv(collar_pixel).a>.5,'Skimmer retains its original brass mounting collar on the hull')
  check(not Geometry2D.is_point_in_polygon(Vector2(61.5,74.5),skimmer_split.source_polygon),'Rotating tube does not remove the fixed mounting collar')
  check(absf(float(skimmer.barrel_length)-32.*float(skimmer.scale))<.001,'Measured skimmer tube pivots inside its collar at58,74 and ends at26,74')
  var shell:=bank.pose('shell',0,0);var high:=bank.hull_pose('shell',0,0,200.)
