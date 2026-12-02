@@ -161,18 +161,14 @@ func check_cue_audio() -> void:
 	check(clips.size()==cues.size() and clips[0].data!=clips[1].data,"World events load the five original clips and the echo has a distinct waveform")
 	game.audio_enabled=false
 
-func run() -> void:
-	check_attack_timing()
-	root.size=Vector2i(1152,648)
+func run_arena_input(hero: String, empty_final: bool) -> void:
+	held.clear()
+	pointer=Vector2.ZERO
 	game=AionCampaignGame.new()
 	root.add_child(game)
 	await process_frame
 	game.set_process(false)
-	check_cue_audio()
-	var hero:=OS.get_environment("AION_ARENA_HERO")
-	if hero.is_empty():hero="aion"
-	if hero not in AionCampaignWorld.HEROES:
-		printerr("Unknown arena fixture hero: "+hero);quit(1);return
+	if not empty_final:check_cue_audio()
 	game.selected_hero=hero;game.world.begin(hero)
 	# Model an arena replay after its optional rescues were claimed. The boss,
 	# hazards and starting pistol remain live, with no special gifts to equip.
@@ -182,6 +178,14 @@ func run() -> void:
 		game.world.awarded[id+":gift"]=true
 	game.world.load_section("arena")
 	game.world.player=Vector2(2140.,game.world.floor_at(2140.))
+	if empty_final:
+		game.world.boss.hp=CampaignBossPressure.PHASE_THREE_HP-1
+		CampaignBossPressure.on_phase_change(game.world,1,3)
+		game.world.boss.phase=3
+		game.world.ammunition=0
+		game.world.pistol_reserve=0
+		game.world.grenades=0
+		check(not CampaignWeapons.has_rounds(game.world) and game.world.grenades==0,"The independent final-phase fixture starts with no rounds or grenades")
 	game.world.move_axis=Vector2.ZERO
 	game.menu_kind="";game.fade=-1.;game.boss_announced=false
 	var phases:={}
@@ -256,8 +260,11 @@ func run() -> void:
 		if game.menu_kind in ["outro","complete","dead"]:break
 		if frame%12==0:await process_frame
 	check(observed_reveal,"Actual arena scene starts its world reveal")
-	check(observed_shots and phases=={1:true,2:true,3:true},"Normal aiming and Fire cross all three phases with the starter pistol")
-	check(observed_opening and observed_eruption and observed_echo,"The live fight presents its opening core, marked ground eruption and separate echo")
+	if empty_final:
+		check(observed_shots and phases=={3:true} and observed_echo,"An empty-stock entrant returns from the supply alcove and confronts the real echo")
+	else:
+		check(observed_shots and phases=={1:true,2:true,3:true},"Normal aiming and Fire cross all three phases with the starter pistol")
+		check(observed_opening and observed_eruption and observed_echo,"The live fight presents its opening core, marked ground eruption and separate echo")
 	check(observed_final_core,"Normal movement and firing reach the exposed final core")
 	check(resupplies>0 and game.world.weapons_used==["pistol"],"Normal movement collects a bounded arena refill and the fixture uses the starting pistol")
 	check(game.world.completed and game.world.awarded.has("mission:1"),"The starter gun wins the local arena fixture through actual input")
@@ -276,4 +283,14 @@ func run() -> void:
 		check(game.world.section=="shore" and game.world.character==hero and game.world.attempts_remaining==3 and game.world.score==0,"Playing again starts a fresh Mission 1 with the selected hero and all lives")
 		check(int(game.saved.get("best_score",-1))>=final_score,"Replay preserves the finished run record")
 	game.queue_free();await process_frame
+
+func run() -> void:
+	check_attack_timing()
+	root.size=Vector2i(1152,648)
+	var hero:=OS.get_environment("AION_ARENA_HERO")
+	if hero.is_empty():hero="aion"
+	if hero not in AionCampaignWorld.HEROES:
+		printerr("Unknown arena fixture hero: "+hero);quit(1);return
+	await run_arena_input(hero,false)
+	await run_arena_input(hero,true)
 	print("RESULT: %d arena input checks, %d failures"%[checks,failures]);quit(1 if failures else 0)
