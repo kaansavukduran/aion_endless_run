@@ -253,6 +253,8 @@ func repair_and_isolate() -> void:
 	var w:=world_in("shore")
 	var x:=CampaignStory.LANTERN_X
 	w.player=Vector2(x,w.floor_at(x))
+	CampaignContent.hit_object(w,w.player-Vector2(0.,35.),3)
+	check(not w.activated.has(CampaignStory.LANTERN_ID),"A passing shot cannot trip the first lantern's repair action")
 	check(CampaignRoutes.context_action(w)=="arc_splice_lantern" and w.interact(),"The grounded context action repairs the actual first lantern")
 	var lamp: Dictionary=w.objects.filter(func(o):return o.id==CampaignStory.LANTERN_ID).front()
 	check(lamp.active and w.discovered.has("story:lantern_repaired") and not w.interact(),"The repair lights the actual lamp and is saved once")

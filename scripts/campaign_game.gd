@@ -1426,7 +1426,7 @@ func update_hud() -> void:
 	var objective:=CampaignFieldUI.objective(self) if workshop==null else workshop_word(workshop.hint_key(world))+"  ·  "+workshop_input_hint()
 	var junction_entry:=workshop==null and CampaignRoutes.show_entry_marker(world)
 	if junction_entry and CampaignFieldUI.goal_key(world)=="fork_goal":objective=CampaignFieldUI.region(self)
-	if workshop==null and not touch_mode and world.notice_time<=0. and not bool(world.mount.ridden):
+	if workshop==null and not touch_mode and world.state=="playing" and not bool(world.mount.ridden):
 		var story_action:=CampaignStory.context_action(world)
 		if not story_action.is_empty():
 			var input_label:=str(pad.NAMES[interact_binding()]) if active_input=="gamepad" else "E"

@@ -316,6 +316,7 @@ static func hit_object(w,p: Vector2,damage: int,from: Vector2=Vector2.INF,check_
 	for o in w.objects:
 		var x:=float(o.x)
 		if x<low or x>high or bool(o.active):continue
+		if o.id==CampaignStory.LANTERN_ID:continue
 		if o.kind=="current" or o.kind=="updraft":continue
 		if o.kind=="turret":
 			if check_turrets:
