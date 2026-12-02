@@ -45,7 +45,7 @@ def roster_layout_ready(state, bounds):
     roster = {name for name in names if name.startswith('Select_')}
     return (state.get('page') == 'characters' and layout_matches_display(state, bounds)
             and 'HeroSelection' in state.get('regions', {}) and roster == ROSTER_BUTTONS
-            and {'ConfirmHero', 'CharacterBack', 'LanguageMenu'} <= names
+            and {'ConfirmHero', 'OpenSettings', 'LanguageMenu'} <= names
             and not names.intersection({'StartRun', 'SkipOpening', 'ExitAttract'}))
 
 

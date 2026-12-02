@@ -13,7 +13,7 @@ func play_campaign() -> void:
 	else:host.start_campaign()
 
 func confirm_hero() -> void:
-	if host.page=="characters":host.start_campaign()
+	if host.page=="characters" and not host.language_picker_open:host.start_campaign()
 
 func refresh_preview_state(tile: Button,image: RunnerHeroPreview,id: String) -> void:
 	if not is_instance_valid(image):return
@@ -287,12 +287,23 @@ func characters() -> void:
 	var tile_w:=floorf((width-(col_count-1)*gap)/col_count)
 	var confirm: Button=h.button(RunnerFrontText.word(h.language,"play_now"),confirm_hero,true)
 	confirm.name="ConfirmHero"
-	var back: Button=h.button(h.text("back"),func():h.show_page(h.return_page))
-	back.name="CharacterBack"
-	for control in [confirm,back]:
-		control.autowrap_mode=TextServer.AUTOWRAP_OFF
-		stage.add_child(control)
-	var footer_h: float=maxf(confirm.get_combined_minimum_size().y,back.get_combined_minimum_size().y)+8.
+	confirm.autowrap_mode=TextServer.AUTOWRAP_OFF
+	stage.add_child(confirm)
+	var resume: Button
+	var footer_h: float=confirm.get_combined_minimum_size().y+8.
+	if h.has_campaign_checkpoint():
+		resume=h.button(AionCampaignText.word(h.language,"continue_short"),func():h.start_campaign(true))
+		resume.name="ContinueCampaign"
+		resume.autowrap_mode=TextServer.AUTOWRAP_OFF
+		stage.add_child(resume)
+		footer_h=maxf(footer_h,resume.get_combined_minimum_size().y+8.)
+	var settings: Button=h.button(h.text("settings"),func():h.open_subpage("settings"))
+	settings.name="OpenSettings"
+	settings.custom_minimum_size=Vector2.ZERO
+	settings.autowrap_mode=TextServer.AUTOWRAP_OFF
+	h.menu_layer.add_child(settings)
+	var settings_size:=settings.get_combined_minimum_size()
+	h.position_control(settings,Vector2(16.,8.),Vector2(maxf(84.,settings_size.x+12.),maxf(48.,settings_size.y)))
 	var tile_h:=floorf((height-head-footer_h-row_count*gap)/row_count)
 	if col_count==6:tile_h=minf(tile_h,tile_w+float(h.ui_size(34)))
 	var group_top:=floorf(maxf(0.,height-head-footer_h-row_count*(tile_h+gap))*.5)
@@ -339,11 +350,13 @@ func characters() -> void:
 			h.position_control(portrait_art,Vector2(floorf((tile_w-art_width)*.5),2.),Vector2(art_width,art_height))
 			h.position_control(name_label,Vector2(4.,name_y),Vector2(tile_w-8.,name_h))
 		if id==h.character:selected=tile
-	var back_w: float=maxf(112.,back.get_combined_minimum_size().x+12.)
-	stage.move_child(back,-1)
+	var reserve:=0.
+	if is_instance_valid(resume):
+		reserve=maxf(width*.32,resume.get_combined_minimum_size().x+12.)+gap
+		stage.move_child(resume,-1)
+		h.position_control(resume,Vector2(0.,footer_y),Vector2(reserve-gap,footer_h))
 	stage.move_child(confirm,-1)
-	h.position_control(back,Vector2(0.,footer_y),Vector2(back_w,footer_h))
-	h.position_control(confirm,Vector2(back_w+gap,footer_y),Vector2(width-back_w-gap,footer_h))
+	h.position_control(confirm,Vector2(reserve,footer_y),Vector2(width-reserve,footer_h))
 	h.focus_later.call_deferred(selected)
 
 func tutorial() -> void:

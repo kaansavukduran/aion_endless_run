@@ -160,10 +160,10 @@ func run() -> void:
 	for hero in game.FRIENDS:
 		game.select_character(hero)
 		check(game.character==hero and game.world.character==hero,"Six distinct main selections: "+hero)
-	game.show_page("help");await settle()
+	game.open_subpage("help");await settle()
 	check(game.page=="help" and game.world.state=="ready","Help freezes gameplay")
 	game.gamepad.back();await settle()
-	check(game.page=="main","Gamepad Back returns from help")
+	check(game.page=="characters","Gamepad Back returns from help to the hero roster")
 	verify_field_story()
 	game.queue_free();await settle()
 	print("RESULT: ",checks," front presentation checks, ",failures," failures")

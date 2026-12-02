@@ -135,6 +135,7 @@ static func fire(w) -> bool:
 		var b: Dictionary={"p":origin,"v":aim.rotated(angle)*float(spec.speed),"owner":"hero","age":0.,"kind":"vehicle" if riding else w.weapon,"damage":int(spec.damage)+int(float(w.buffs.get("power",0.))>0.),"pierce":int(spec.pierce),"hit":[],"life":float(spec.life),"colour":str(spec.colour),"target":target,"bounces":0}
 		b.start=origin if b.kind=="rocket" else origin-aim*(maxf(32.,absf(offset.x)) if absf(aim.y)<.15 else 32.)
 		if riding:b.hit_radius=12.
+		if w.workshop_mode and absf(w.velocity.x)>=110.:b.moving_shot=true
 		b.aim=aim
 		w.bullets.append(b);index+=1
 	w.shots+=1

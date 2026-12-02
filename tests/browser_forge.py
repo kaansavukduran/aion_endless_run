@@ -155,7 +155,7 @@ with sync_playwright() as playwright:
         if in_campaign:
             page.wait_for_function("old=>{const value=document.querySelector('canvas')?.dataset.campaign;if(!value)return false;const d=JSON.parse(value);return d.ui_generation!==old && d.ui_ready}", arg=before_campaign_generation, timeout=15000)
         if not in_campaign:
-            destination = {'OpenSettings': 'settings', 'StartCampaign': 'characters', 'ChooseHero': 'characters', 'CharacterBack': 'main', 'HowToPlay': 'help', 'FrontHelpBack': 'main', 'PageBack': 'main'}.get(name)
+            destination = {'OpenSettings': 'settings', 'PageBack': 'characters'}.get(name)
             if destination:
                 page.wait_for_function("page=>{const d=document.querySelector('canvas').dataset;return d.page===page && d.uiReady==='true'}", arg=destination, timeout=15000)
             if name in ['NextPage', 'PreviousPage']:
@@ -228,15 +228,13 @@ with sync_playwright() as playwright:
             check(raw()['theme'] == 'dark' and raw()['fontMode'] == 'system', 'Fresh UI uses dark theme and system body font')
             page.screenshot(path=str(args.evidence/'opening-roster.png'))
             if args.large_text:
-                tap('CharacterBack')
                 tap('OpenSettings')
                 tap('Option_text_size_2_0')
                 page.wait_for_selector('canvas[data-text-scale="2.0"][data-ui-ready="true"]')
                 tap('PageBack')
                 ready()
                 check(raw()['textScale'] == '2.0', 'Actual settings apply 200% text without changing the selected font')
-                fit('Desktop 200% main')
-                tap('ChooseHero')
+                fit('Desktop 200% roster')
             roster = ['aion', 'sheep', 'rabbit', 'eren', 'armadillo', 'frog']
             names = {b['name'] for b in front_buttons()}
             check({b for b in names if b.startswith('Select_')} == {'Select_'+hero for hero in roster},'The first selection screen contains all six portraits together')
@@ -255,14 +253,11 @@ with sync_playwright() as playwright:
                 page.screenshot(path=str(args.evidence/('picker-'+label+'.png')))
             page.set_viewport_size({'width': 1280, 'height': 720})
             page.wait_for_timeout(450)
-            tap('CharacterBack')
-            tap('HowToPlay')
-            fit('Interactive help')
-            tap('FrontHelpNext')
-            check(front()['help_step'] > 0, 'Help Next advances a real tutorial page')
-            tap('FrontHelpPrevious')
-            check(front()['help_step'] == 0, 'Help Previous returns without entering live gameplay')
-            tap('FrontHelpBack')
+            tap('OpenSettings')
+            fit('Settings from roster')
+            tap('PageBack')
+            check(raw()['page'] == 'characters' and raw()['character'] == 'frog',
+                  'Returning from Settings shows the same selected hero directly')
             if args.large_text and args.scenario == 'all':
                 # Keep the separately scoped campaign input probe readable at
                 # its normal scale; larger campaign layouts have a source suite.
@@ -275,8 +270,7 @@ with sync_playwright() as playwright:
             skip_opening()
 
         if args.scenario in ['campaign', 'all']:
-            if raw()['page'] != 'characters':
-                tap('ChooseHero')
+            assert raw()['page'] == 'characters'
             tap('Select_aion')
             page.wait_for_selector('canvas[data-page="characters"][data-ui-ready="true"]')
             tap('ConfirmHero')

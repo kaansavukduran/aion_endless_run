@@ -65,7 +65,7 @@ def screen_layout(*extra, main=True):
 
 
 def roster_layout(point=(100, 200), orientation='portrait'):
-    names = sorted(ROSTER_BUTTONS) + ['ConfirmHero', 'CharacterBack', 'LanguageMenu']
+    names = sorted(ROSTER_BUTTONS) + ['ConfirmHero', 'OpenSettings', 'LanguageMenu']
     return {'page': 'characters', 'orientation': orientation, 'guide': False,
             'buttons': [{'name': name, 'point': list(point)} for name in names],
             'regions': {'HeroSelection': [24, 74, 492, 862]}}
@@ -151,7 +151,7 @@ class ReadinessTests(unittest.TestCase):
     def test_first_launch_roster_requires_all_six_and_real_start(self):
         self.assertTrue(roster_layout_ready(roster_layout(), BOUNDS))
         self.assertFalse(roster_layout_ready(layout(), BOUNDS))
-        for missing in ['Select_frog', 'ConfirmHero', 'CharacterBack', 'LanguageMenu']:
+        for missing in ['Select_frog', 'ConfirmHero', 'OpenSettings', 'LanguageMenu']:
             with self.subTest(missing=missing):
                 incomplete = roster_layout()
                 incomplete['buttons'] = [item for item in incomplete['buttons'] if item['name'] != missing]

@@ -1,7 +1,6 @@
 class_name CampaignWorkshop
 extends RefCounted
 
-const REVISION := 1
 const SECTION := "workshop"
 const LENGTH := 4490.
 const PLATFORM := Rect2(270., -72., 175., 18.)
@@ -9,17 +8,20 @@ const BEAM := Rect2(540., -126., 100., 70.)
 const WORKBENCH := 3395.
 const EXIT := 4290.
 const KEEPER := "workshop:keeper"
-const STOPS := ["jump", "crawl", "dash", "aim", "high", "punch", "bomb", "rescue", "gift", "hero", "exit"]
+const STOPS := ["jump", "crawl", "dash", "aim", "high", "punch", "bomb", "rescue", "gift", "hero", "moving_fire"]
+const ADVANCED_STOPS := ["board", "drive", "dismount", "equip", "last_round", "empty"]
 const POSITIONS := {
 	"jump": Vector2(355., -72.), "crawl": Vector2(600., -8.), "dash": Vector2(780., -4.),
 	"aim": Vector2(1210., -30.), "high": Vector2(1440., -145.), "punch": Vector2(1650., -30.),
 	"bomb": Vector2(1980., -30.), "rescue": Vector2(2200., -32.), "gift": Vector2(2200., 0.),
-	"hero": Vector2(2670., -35.), "exit": Vector2(EXIT, -24.), "board": Vector2(3490., -40.),
+	"hero": Vector2(2670., -35.), "moving_fire": Vector2(3160., -30.),
+	"exit": Vector2(EXIT, -24.), "board": Vector2(3490., -40.),
 	"drive": Vector2(3700., 0.), "dismount": Vector2(3720., -38.), "equip": Vector2(3850., -28.),
 	"last_round": Vector2(4010., -30.), "empty": Vector2(4140., -30.),
 }
 const COPY := {
 	"title": ["Ölümsüz Dede’nin Atölyesi", "Immortal Elder’s Workshop"],
+	"elder": ["Ölümsüz Dede", "Immortal Elder"],
 	"go": ["Göreve geç", "Start mission"], "return": ["Göreve dön", "Return to mission"],
 	"open": ["Atölyede dene", "Practice in the workshop"],
 	"retry": ["Atölyeyi baştan al", "Restart practice"],
@@ -29,7 +31,7 @@ const COPY := {
 	"map_hint": ["Sahadaki bayraklar kontrol noktasını kaydeder. Harita izlediğin yolu gösterir.", "Flags save checkpoints in the field. The map shows the route you took."],
 	"jump": ["Platforma çık", "Jump onto the platform"],
 	"jump_tap": ["Zıplamaya kısa basıp bırak ve platforma çık", "Tap and release Jump to reach the platform"],
-	"welcome": ["Dede · Ayağın tahtaya değsin. Sonra kıyıya ineriz.", "Elder · Land on the plank. Then we'll head to the shore."],
+	"welcome": ["Önce şu tahtaya çık. Altın işaret sıradaki denemeyi gösterir.", "Start on that plank. The gold marker points to your next exercise."],
 	"crawl": ["Kirişin altından eğilerek geç", "Crouch under the beam"],
 	"dash": ["Çizgiyi deparla geç", "Sprint across the line"],
 	"aim": ["Öndeki hedefe uzaktan ateş et", "Shoot the target ahead from a distance"],
@@ -44,6 +46,7 @@ const COPY := {
 	"armadillo": ["Kabuğa girip kuklaya çarp", "Roll into the dummy"],
 	"frog_jump": ["Yüksek sıçramak için zıplamayı basılı tutup bırak", "Hold and release Jump for a higher leap"],
 	"frog": ["Küçük kuklayı yut, aynı tuşla fırlat", "Swallow the small dummy, then press again to spit"],
+	"moving_fire": ["Yürürken son hedefi vur", "Hit the final target while walking"],
 	"exit": ["Çıkış fenerine ilerle", "Walk to the exit lantern"],
 	"board": ["Skimmer’a bin", "Board the skimmer"],
 	"drive": ["Skimmer’la ilerle", "Drive the skimmer forward"],
@@ -51,6 +54,27 @@ const COPY := {
 	"equip": ["Yerdeki silahı al", "Pick up the weapon"],
 	"last_round": ["Son mermini ateşle", "Fire your last round"],
 	"empty": ["Cephanen bitti. Yaklaş ve yumruk at", "Out of ammo. Get close and punch"],
+}
+const COACHING := {
+	"crawl": ["Başını kirişin altında tut ve karşı taraftan çık.", "Stay low until you clear the other side of the beam."],
+	"dash": ["Biraz hızlan ve yerdeki çizgiyi geç.", "Build up some speed and cross the line on the floor."],
+	"aim": ["Aranda boşluk bırak. Yaklaşırsan silah yerine yumruk kullanırsın.", "Leave some room. Get too close and you'll punch instead of firing."],
+	"high": ["Asılı hedefin altına gel. Nişan yukarıdayken ateş et.", "Stand below the hanging target. Aim up as you fire."],
+	"punch": ["Kuklanın kol mesafesine gir. Aynı ateş düğmesi bu kez yumruk atar.", "Get within arm's reach. Your Fire button now throws a punch."],
+	"bomb": ["Altın çizgiden atarsan bomba hedefin yanına düşer.", "Throw from the gold line to land the grenade near the target."],
+	"rescue": ["Yakından ateş düğmesine basarsan bıçakla ipi kesersin.", "Press Fire up close to cut the rope with your knife."],
+	"gift": ["Bekçi çantasını açınca hediyenin üzerine yürü.", "When the keeper opens her bag, walk over the gift."],
+	"aion": ["Her ek sıçrama için düğmeyi bırakıp yeniden bas.", "Release and press Jump again for each extra jump."],
+	"sheep": ["Kurtardığın yedek koyun seni takip eder. Altın işarete birlikte ulaşın.", "Your rescued sheep follows you. Reach the gold marker together."],
+	"rabbit": ["Önce sıçramayı şarj et. Yere inince kuklaya doğru depar at.", "Charge a jump first. After landing, sprint into the dummy."],
+	"armadillo": ["Kabuğa kapanmadan önce kuklaya dön.", "Face the dummy before you tuck into your shell."],
+	"frog_jump": ["Düğmeyi basılı tut ve çömelince bırak.", "Hold Jump and release after you crouch."],
+	"frog": ["Küçük hedefin karşısında dilini kullan. Aynı düğme hedefi geri fırlatır.", "Use your tongue facing the small target. The same button spits it back out."],
+	"moving_fire": ["Adımlarını kesmeden ateş et. Önündeki kukla hareketli atışı algılar.", "Keep your feet moving as you fire. This dummy registers a shot on the move."],
+	"exit": ["Talim tamam. İleri talim için tezgâha uğra ya da çıkış fenerine yürü.", "Practice complete. Visit the bench for advanced practice or walk to the exit lantern."],
+	"advanced_exit": ["İleri talim tamam. Fener seni kıyıya götürecek.", "Advanced practice complete. The lantern will take you to the shore."],
+	"last_round": ["Bir mermin kaldı. Tükendiğinde yumruk atabilirsin.", "You have one round left. Once it's gone, you can still punch."],
+	"exit_ahead": ["İşaretli alıştırmaya geri dön. İstersen Göreve geç düğmesini kullan.", "Return to the marked exercise or use Start mission to leave now."],
 }
 
 var lesson := "jump"
@@ -60,9 +84,22 @@ var charged := false
 var swallowed := false
 var advanced := false
 var advanced_finished := false
+var lesson_started := 0.
 
 static func word(language: String, key: String) -> String:
 	return str(COPY[key][1 if language == "en" else 0])
+
+func coaching(language: String, world) -> String:
+	var key := "advanced_exit" if lesson == "exit" and advanced_finished else hint_key(world)
+	if world.player.x >= EXIT and lesson != "exit": key = "exit_ahead"
+	if key in ["jump", "jump_tap"]: return word(language, "welcome")
+	return str(COACHING[key][1 if language == "en" else 0]) if COACHING.has(key) else ""
+
+func progress_text(language: String) -> String:
+	var steps := ADVANCED_STOPS if advanced else STOPS
+	var index: int = steps.find(lesson)
+	var title := word(language, "advanced" if advanced else "title")
+	return "%s  ·  %d/%d" % [title, steps.size() if index < 0 else index+1, steps.size()]
 
 static func set_up(world) -> void:
 	world.section = SECTION
@@ -88,9 +125,11 @@ static func defeated(world, id: String) -> bool:
 func set_lesson(world, next: String) -> void:
 	lesson = next
 	marker = POSITIONS[next]
+	lesson_started = world.time
 	match next:
 		"aim", "high": target(world, next, marker.x, marker.y + 30., "")
 		"punch", "empty": target(world, next, marker.x, 0., "melee")
+		"moving_fire": target(world, next, marker.x, 0., "moving_shot")
 		"bomb": target(world, next, marker.x, 0., "practice_grenade")
 		"rescue":
 			world.npcs.append({"id":KEEPER, "x":marker.x, "home_x":marker.x, "y":0., "freed":false, "variant":0, "role":"keeper", "gift":"grenade", "free_age":0., "phase":"bound", "thank_age":0., "facing":-1, "roam_clock":0., "secret":""})
@@ -137,7 +176,9 @@ func step(world) -> void:
 				if str(item.get("rescue_id", "")) == KEEPER: marker = Vector2(item.x, item.y)
 			if world.taken.has(KEEPER + ":supply"): set_lesson(world, "hero")
 		"hero":
-			if hero_practised(world): set_lesson(world, "exit")
+			if hero_practised(world): set_lesson(world, "moving_fire")
+		"moving_fire":
+			if defeated(world, lesson): set_lesson(world, "exit")
 		"board":
 			if world.mount.ridden and world.mount_transition.is_empty(): set_lesson(world, "drive")
 		"drive":
