@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.66.0 · Fener Kavşağı ve Kök Motoru
+
+Kırık İskele’nin son devriyesini taş siperlerden geçerek aş veya üst tabliyelerden kavşağa in. Roketatar, devriye ikmali ve pompa kendi girişlerinde işaretlenir. Fener Kıyısı’ndaki kesik hattı onarabilir, Bakır Röle’de sahte emrin izini bulabilirsin. Kök Motoru’nun son evresinde ikinci dalgadan ve hücumdan sonra çekirdek ayrı ayrı açılır. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
 ## 0.65.0 · En az 128 px görseller
 
 Kaynak PNG’lerin ve oyun için hazırlanan sprite dokularının iki kenarı da en az 128 px. Karakterlerin ekrandaki boyutu ile ayak, el, silah ve zemin hizaları aynı çizim ölçülerini kullanır. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

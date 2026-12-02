@@ -6,5 +6,6 @@
 - `mission1-workshop.ogg` is **Fener Taslağı**, the original 30-second Ölümsüz Dede workshop loop. It uses a C-Dorian melody, synthesized wooden taps, plucked bass and soft chimes. It contains no outside recordings or samples and is covered by the repository's MPL-2.0 license. Regenerate it with `python3 packaging/prepare_workshop_audio.py` using NumPy and FFmpeg with libvorbis.
 - `fire-*.wav` and `root-charge.wav` are original, code-authored synthesizer effects with no external samples. Each weapon and vehicle triggers its sound on the projectile and muzzle-flash event. The charge alert plays when the danger lane first appears.
 - `sprint-ignite.wav` is the original 420 ms ember and rushing-air cue for Ayça and Eren. Each powered sprint plays it once at ignition.
+- `m1-hive-ready.wav`, `m1-hive-drop.wav`, `m1-hive-splash.wav`, `m1-assist-stone.wav` and `m1-assist-bite.wav` are original synthesized cues under MPL-2.0. Their generator is `packaging/prepare_m1_finale_forge_audio.py`. They trigger on the hive's real windup, release and landing, Ömer's release frame and Melun's bite contact.
 
 Rebuild the original theme and effects with `python3 packaging/prepare_finale_audio.py` using NumPy and FFmpeg with libvorbis. The game uses the same sound and volume settings for all tracks.

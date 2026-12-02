@@ -52,3 +52,8 @@ static func trap(v,p: Vector2,kind: String,phase: float,animated: bool) -> void:
 	elif kind in ROUTE_TRAPS:
 		cel=RunnerSourcePixels.render_cell(ROUTE_HAZARDS.resource_path,Rect2i(64*frame,72*ROUTE_TRAPS.find(kind),64,72));height=144.
 	if cel!=null:v.draw_texture_rect(cel,Rect2(p-Vector2(64.,height),Vector2(128.,height)),false)
+	if frame==1 and kind in ["electric","vines","claw"]:
+		for side in [-1.,1.]:
+			var edge:=p+Vector2(side*50.,-3.)
+			v.draw_line(edge-Vector2(0.,7.),edge,Color("e9b47c"),2.)
+			v.draw_line(edge,edge-Vector2(side*10.,0.),Color("e9b47c"),2.)

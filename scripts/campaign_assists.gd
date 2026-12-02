@@ -8,6 +8,7 @@ const DROP_POSE := .32
 const DROP_FRAME_SECONDS := DROP_POSE/6.
 const DROP_RELEASE_FRAME := 3
 const DROP_CONTACT := DROP_FRAME_SECONDS * DROP_RELEASE_FRAME
+const DROP_HEIGHT := 180.
 # Registered lower edge of the foreground rock, measured from its center.
 const STONE_FOOT := 11.
 
@@ -86,6 +87,7 @@ static func bite(w,a: Dictionary) -> void:
 				if victim.id=="boss":w.damage_boss(5)
 				else:w.damage_enemy(victim,maxi(5,int(victim.hp)+int(victim.get("armour",0))))
 				a.hit_ids.append(str(victim.id));a.remaining=int(a.remaining)-1;w.assist_attacks+=1;a.clock=.55
+				w.pending_events.append("assist_bite")
 	if float(a.phase_age)>=BITE_DURATION:
 		a.target=""
 		set_phase(a,"follow")
@@ -105,6 +107,7 @@ static func step(w,dt: float) -> void:
 			a.stones.append({"x":origin.x,"y":origin.y,"vy":50.,"age":0.})
 			a.remaining=int(a.remaining)-1;a.clock=1.;a.hit_ids.append(str(a.target));a.target=""
 			a.phase="drop_recover"
+			w.pending_events.append("assist_stone")
 		if a.phase in ["drop","drop_recover"] and float(a.phase_age)<DROP_POSE:continue
 		if int(a.remaining)<=0:
 			set_phase(a,"depart")
@@ -123,8 +126,9 @@ static func step(w,dt: float) -> void:
 		if a.kind=="owl":
 			set_phase(a,"fly")
 			move(w,a,float(e.x),500.,dt,12.)
-			a.y=move_toward(float(a.y),minf(w.player.y-160.,float(e.y)-180.),250.*dt)
-			if absf(dx)<20. and float(a.clock)<=0.:
+			var attack_y:=minf(w.player.y-160.,float(e.y)-DROP_HEIGHT)
+			a.y=move_toward(float(a.y),attack_y,250.*dt)
+			if absf(float(e.x)-float(a.x))<20. and absf(float(a.y)-attack_y)<20. and float(a.clock)<=0.:
 				set_phase(a,"drop")
 		elif absf(dx)<43. and float(a.clock)<=0. and absf(float(e.y)-float(a.y))<72.:
 			a.facing=1 if dx>=0. else -1

@@ -4,6 +4,8 @@ extends RefCounted
 const SIGNAL_X := 1160.
 const FIRST_CROW := "shore:enemy:3"
 const LANTERN_X := 720.
+const LANTERN_ID := "shore:lamp:0"
+const RELAY_SWITCH_ID := "relay:signal_disconnect"
 const PLATE_X := 720.
 # Read the plaque on the hollow floor before reaching the ammo cache at x7830.
 const ROOT_COPY_X := 7748.
@@ -16,6 +18,8 @@ const WORDS := {
 	"story_hero_armadillo": ["Doğukan · Bakım yolunu açmak bana düştü.", "Doğukan · I’ll reopen the service path."],
 	"story_hero_frog": ["Light · Su kanalında kalanları arıyorum.", "Light · I’m looking for survivors in the canal."],
 	"story_lantern": ["Feneri röleye bağlayan tel kesilmiş.", "Someone cut the wire linking this lantern to the relay."],
+	"story_lantern_repaired": ["Fener yandı. Öteki uçtan hâlâ yanlış sinyal geliyor.", "The lantern is lit. The far end is still sending the wrong signal."],
+	"story_relay_signal": ["Devriye hattı sustu. Aynı sahte emir Kök Motoru’na da gitmiş.", "The patrol line is quiet. The same forged order reached the Root Engine."],
 	"story_signal": ["Karga röle sinyaliyle dalıyor. Ahşap siper dalışı keser.", "The crow dives on the relay’s signal. The timber shelter stops its dive."],
 	"story_keeper": ["Bekçi · Al bu ikmali. Kıyıda hâlâ yardım bekleyenler var.", "Keeper · Take these supplies. Others on the coast still need help."],
 	"story_technician": ["Teknisyen · Bakım rölesine ulaş. Fenerlerin hattı oradan geçiyor.", "Technician · Reach the relay. The lanterns are wired through it."],
@@ -40,8 +44,8 @@ const ROLE_CLUES := {
 	"gardener": "story_gardener", "observer": "story_observer", "archivist": "story_archivist"
 }
 const NOTE_ORDER := [
-	"story_roots_secret", "story_archivist", "story_roots", "story_observer", "story_water", "story_terrace", "story_gardener", "story_top",
-	"story_pump", "story_courier", "story_technician", "story_keeper", "story_signal", "story_lantern"
+	"story_relay_signal", "story_roots_secret", "story_archivist", "story_roots", "story_observer", "story_water", "story_terrace", "story_gardener", "story_top",
+	"story_pump", "story_courier", "story_technician", "story_keeper", "story_signal", "story_lantern_repaired", "story_lantern"
 ]
 
 static func line(language: String, key: String) -> String:
@@ -99,6 +103,36 @@ static func reads_ground_plate(w, x: float, reach: float) -> bool:
 	var floor: float = w.floor_at(foot.x)
 	return CampaignGround.has_floor(floor) and absf(foot.y - floor) < 5.
 
+static func relay_switch_x(w) -> float:
+	return w.length()-580.
+
+static func context_action(w) -> String:
+	# Optional repairs require stopping. A moving or rolling hero still has its
+	# normal skill in this slot, even while passing through the repair radius.
+	if absf(w.move_axis.x)>.18 or MissionHeroAbilities.rolling(w):return ""
+	if w.section=="shore" and not w.activated.has(LANTERN_ID) and reads_ground_plate(w,LANTERN_X,52.):
+		if w.objects.any(func(o):return o.id==LANTERN_ID):return "arc_splice_lantern"
+	if w.section=="relay" and not w.activated.has(RELAY_SWITCH_ID) and reads_ground_plate(w,relay_switch_x(w),64.):
+		return "arc_isolate_signal"
+	return ""
+
+static func use_context(w,action: String) -> bool:
+	match action:
+		"arc_splice_lantern":
+			w.activated[LANTERN_ID]=true
+			w.discovered[clue_id("story_lantern")]=true
+			for lamp: Dictionary in w.objects:
+				if lamp.id!=LANTERN_ID:continue
+				lamp.active=true;lamp.changed=0.
+				break
+			record(w,"story_lantern_repaired")
+		"arc_isolate_signal":
+			w.activated[RELAY_SWITCH_ID]=true
+			record(w,"story_relay_signal")
+		_:return false
+	w.pending_events.append("mechanism")
+	return true
+
 static func step(w) -> void:
 	if w.state != "playing":
 		return
@@ -136,6 +170,16 @@ static func draw(v) -> void:
 			v.draw_polyline(PackedVector2Array([foot + Vector2(35., -36.), foot + Vector2(46., -23.), foot + Vector2(55., -22.)]), Color("3a2a38"), 4.)
 			v.draw_rect(Rect2(foot + Vector2(21., -43.), Vector2(4., 3.)), Color("c38d5b"))
 			v.draw_rect(Rect2(foot + Vector2(33., -38.), Vector2(4., 3.)), Color("c38d5b"))
+			if w.activated.has(LANTERN_ID):
+				v.draw_line(foot+Vector2(23,-41),foot+Vector2(35,-36),Color("f5c384"),2.)
+				v.draw_circle(foot+Vector2(0.,-53.),24.,Color("f6ae5a",.17))
+	elif w.section=="relay":
+		var x:=relay_switch_x(w)
+		if x>=v.camera_x-40. and x<=v.camera_x+v.scene_w+40.:
+			var p: Vector2=v.at(Vector2(x,w.floor_at(x)))
+			CampaignForgePropArt.draw(v,"shore_signal",p,0 if w.activated.has(RELAY_SWITCH_ID) else 3)
+			if w.activated.has(RELAY_SWITCH_ID):
+				v.draw_circle(p+Vector2(0.,-47.),22.,Color("a7ca91",.20))
 	elif ROUTE_CLUES.has(w.section):
 		var route: Array = ROUTE_CLUES[w.section]
 		draw_plate(v, PLATE_X, route[0], route[1])

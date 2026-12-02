@@ -161,6 +161,7 @@ static func step(w, e: Dictionary, dt: float) -> void:
 		e.pass_end=float(e.x)+dir*PASS_SPEED*(DROP_INTERVAL*2.+.12)
 		e.pass_dir=dir
 		e.windup=WINDUP
+		w.pending_events.append("hive_ready")
 
 static func drop(w,e: Dictionary) -> void:
 	if bool(e.get("defeated",false)):return
@@ -244,6 +245,11 @@ static func draw_warning(view,e: Dictionary) -> void:
 		var ground: float=view.world.floor_at(fall_x)
 		if not CampaignGround.has_floor(ground):continue
 		var a: Vector2=view.at(Vector2(fall_x,ground))
-		view.draw_rect(Rect2(a.x-BLAST_RADIUS,a.y-4.,BLAST_RADIUS*2.,4.),color)
-		view.draw_rect(Rect2(a.x-3.,a.y-13.,6.,9.),color)
+		view.draw_rect(Rect2(a.x-BLAST_RADIUS,a.y-4.,BLAST_RADIUS*2.,4.),Color("754836"))
+		view.draw_rect(Rect2(a.x-BLAST_RADIUS,a.y-6.,BLAST_RADIUS*2.,2.),color)
+		for side in [-1.,1.]:
+			var lip:=a+Vector2(side*BLAST_RADIUS,-6.)
+			view.draw_line(lip,lip+Vector2(-side*7.,-9.),color,2.)
+		var centre:=a-Vector2(0.,18.)
+		view.draw_polyline(PackedVector2Array([centre+Vector2(-8,-2),centre+Vector2(-4,5),centre+Vector2(4,5),centre+Vector2(8,-2),centre+Vector2(4,-9),centre+Vector2(-4,-9),centre+Vector2(-8,-2)]),color,2.)
 	view.caption("!",view.at(Vector2(float(e.x)-4.,float(e.y)-165.)),21)

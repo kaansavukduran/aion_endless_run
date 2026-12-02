@@ -16,6 +16,7 @@ const LANTERN_ORDER := [0, 1, 2, 1, 2]
 const FITTINGS_PATH := "res://assets/m1-root-engine-fittings.png"
 const TELEMETRY_PATH := "res://assets/m1-root-engine-telemetry.png"
 const CELL := 64.
+const FITTING_SOURCE_CELL := 128.
 const SHEET_COLUMNS := 5
 const SIGNAL_CELL := 32.
 const SIGNAL_COLUMNS := 4
@@ -28,7 +29,8 @@ static func motion_enabled(view) -> bool:
 	return view.host.motion_enabled and not view.host.options.reduced_motion
 
 static func prewarm() -> void:
-	RunnerSourcePixels.sheet(FITTINGS_PATH)
+	for cel in 15:
+		RunnerSourcePixels.render_cell(FITTINGS_PATH,fitting_region(cel))
 	RunnerSourcePixels.sheet(TELEMETRY_PATH)
 
 static func collapse_clock(w) -> float:
@@ -147,10 +149,13 @@ static func draw_engine(view,moving: bool) -> void:
 		var scatter:=12.+(floorf(impact*35.)*4. if moving else 0.)
 		draw_sparks(view,view.at(core)+Vector2(side*(35.+scatter),-6.))
 
+static func fitting_region(cel: int) -> Rect2i:
+	var cell:=int(FITTING_SOURCE_CELL)
+	return Rect2i(Vector2i(cel%SHEET_COLUMNS,floori(float(cel)/SHEET_COLUMNS))*cell,Vector2i.ONE*cell)
+
 static func draw_piece(view,origin: Vector2,cel: int,flip: float=1.,angle: float=0.,tint: Color=Color.WHITE,growth: float=CampaignBossPressure.BODY_SCALE) -> void:
-	var source:=Rect2(Vector2(cel%SHEET_COLUMNS,floori(float(cel)/SHEET_COLUMNS))*CELL,Vector2.ONE*CELL)
 	view.draw_set_transform(view.at(origin).round(),angle,Vector2(flip*growth,growth))
-	view.draw_texture_rect(RunnerSourcePixels.render_cell(FITTINGS_PATH,Rect2i(source)),Rect2(Vector2.ONE*(-CELL*.5),Vector2.ONE*CELL),false,tint)
+	view.draw_texture_rect(RunnerSourcePixels.render_cell(FITTINGS_PATH,fitting_region(cel)),Rect2(Vector2.ONE*(-CELL*.5),Vector2.ONE*CELL),false,tint)
 	view.draw_set_transform(Vector2.ZERO)
 
 static func draw_signal(view,point: Vector2,cel: Cue,scale: Vector2=Vector2.ONE,tint: Color=Color.WHITE) -> void:

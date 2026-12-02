@@ -21,6 +21,7 @@ const PORT_SPEED := 265.
 const PORT_LIFE := 2.
 const PORT_SPREAD := [-.24,-.12,0.,.12,.24]
 const ECHO_DELAY := .77
+const ECHO_RECOVERY := 1.10
 const WAVE_SPEED := 320.
 const WAVE_OFFSET := 101.
 const WAVE_LIFE := 2.65
@@ -36,9 +37,9 @@ const COLLAPSE_BEATS := [.24, .64, 1.28]
 const LANTERN_BEATS := [1.76, 2.10, 2.48]
 # The service alcove is outside the main charge lane, reachable on foot by
 # every hero. The station refills only the low sidearm, never premium ammo.
-const SUPPLY_X := 1740.
+const SUPPLY_X := 1670.
 const SUPPLY_LOW := 14
-const SUPPLY_GUIDANCE := 5
+const SUPPLY_GUIDANCE := 10
 const SUPPLY_ROUNDS := 32
 const SUPPLY_RECHARGE := [2.2, 2.6, 3.]
 
@@ -123,16 +124,24 @@ static func step(w,dt: float) -> void:
 			boss.wait=1.15
 		elif int(boss.attack)%3==1:
 			fire_wave(w)
-			boss.wait=ECHO_DELAY+WAVE_LIFE+.24
+			boss.wait=.24
+			boss.echo_recovery_pending=true
 		else:boss.wait=.65
 		boss.attack=int(boss.attack)+1
-		boss.wait=2.15-float(phase-1)*.25
 	else:
 		boss.wait=float(boss.wait)-dt
 		if float(boss.wait)<=0.:
-			if phase==3 and w.bullets.any(func(b):return b.get("boss_shot",false) and b.kind=="wave" and float(b.age)<float(b.life)):
-				boss.wait=.12
-				return
+			if phase==3:
+				var wave_in_flight: bool=w.bullets.any(func(b):return b.get("boss_shot",false) and b.kind=="wave" and float(b.age)<float(b.life))
+				if wave_in_flight or float(boss.get("echo_wait",0.))>0.:
+					boss.wait=.12
+					return
+				if bool(boss.get("echo_recovery_pending",false)):
+					boss.echo_recovery_pending=false
+					boss.recover=ECHO_RECOVERY
+					boss.wait=.35
+					w.pending_events.append("boss_core_open")
+					return
 			arm_warning(w)
 
 static func active_port(w) -> int:
@@ -321,6 +330,7 @@ static func on_phase_change(w,old_phase: int,new_phase: int) -> void:
 	w.boss.strip_gap=0.
 	w.boss.root_open=0.
 	w.boss.echo_wait=0.
+	w.boss.echo_recovery_pending=false
 	w.boss.lane_direction=0.
 	w.boss.windup=0.
 	w.boss.dash=0.
@@ -464,6 +474,7 @@ static func begin_victory(w) -> void:
 	w.boss.beam_warning=0.
 	w.boss.eruption=0.
 	w.boss.echo_wait=0.
+	w.boss.echo_recovery_pending=false
 	w.boss.windup=0.
 	w.boss.dash=0.
 	w.boss.recover=0.

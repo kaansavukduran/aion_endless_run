@@ -36,6 +36,14 @@ func run() -> void:
 	for tick in 220:w.step(1./60.)
 	await snap("shore-bridge")
 	check(w.grounded() and w.crossing_floor(6220.,-42.,-39.,10.)==-40.,"Both visible bridge decks still support the player after the old collapse delay")
+	w.begin("aion");w.load_section("fork_one");w.player=Vector2(140.,0.);game.view.camera_x=0.;game.view.camera_y=0.
+	await snap("junction-entrance-landscape")
+	check(game.subtitle.text==CampaignFieldUI.region(game),"The first junction sightline shows one short location line")
+	root.size=Vector2i(393,873);await process_frame
+	w.player.x=530.;game.view.camera_x=270.
+	await snap("junction-entrance-portrait")
+	check(game.subtitle.text==CampaignFieldUI.region(game),"Portrait mode also reserves the junction sightline for the world markers")
+	root.size=Vector2i(1280,720);await process_frame
 	w.begin("aion");w.load_section("arena");w.boss.engaged=true
 	w.player=Vector2(1810.,w.floor_at(1810.));game.view.camera_x=1600.
 	w.boss.y=w.floor_at(float(w.boss.x));w.boss.ports=[3,3];w.ammunition=8

@@ -2,6 +2,15 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.66.0 · Kavşak, savaş ritmi ve canlı fener hattı
+
+- Kırık İskele’nin son çatışması kara nişancısı, taş siperler ve iki basamaklı üst iniş ile kavşağa bağlanır. Kavşakta büyük panonun yerini asansörde roketatar, orta yol girişinde devriye ikmali ve aşağı inişte pompa işareti alır. Harita bunların tam açıklamasını korur. İlk görüş hattında sadece konum başlığı kalır. Eski kayıtlar yeni geçiş tabliyelerini aynı konumda alır.
+- Su Kanalı’nda akıntı ve üst iskele iki farklı yaklaşım sunar. Su çanağı ve Kök Geçidi’nde zemine bağlı mermi siperleri var. Bahçe’de rüzgâr ikmali, Bakır Röle’de üst tabliye ve alçak ızgara kendi girişinden okunur. Üç bölgenin seçili dövüşlerinde üst üste binen uçan ve genel atıcı rolleri azaltıldı. Fener Kıyısı’nın zorunlu köprüsü ve açık geçişleri korunuyor.
+- Kovan ikazı, petek bırakışı ve zemin sıçraması üç ayrı ses kullanır. Ömer, taşa geçmeden önce hem x hem yükseklik olarak yerini alır ve taşı pençesinin açıldığı karede bırakır. Melun’un temas sesi yalnız isabetli ısırışta çalar. Root Engine donanımı yerel üretimle 15 özgün 128×128 kaynak hücreye işlendi. Top enkazı, pompa ve ikmal kasası kendi kayıtlı oturma noktalarında yeni malzeme ayrıntıları kullanır.
+- Kök Motoru 270 canla kalır. İkinci dalga bittikten sonra yeni bir çekirdek penceresi var. Daha gerideki düşük stok ikmali, son evre hücumunun erişim alanından ayrılır. Boyutlar, gerçek çarpışmalar, sonuç ve kurtarma puanı mevcut sahiplerinde kalır.
+- Dede’nin çıkış feneri kıyıdaki kabloyu işaret eder. İlk fenerin etkileşimi kabloyu birleştirir ve feneri yakar. Bakır Röle’deki kesici sahte emrin izini Harita notlarına kaydeder. Önceden toplanmış ekipman ve kullanılabilir eski kontrol noktaları korunur.
+- Gerçek Chromium tuş/fare koşusu yerel `cb67c520ae46d8eb` adayında iki fiziksel üst geçidi, Bahçe Terasları’nı ve Bakır Röle’yi geçti. Röle kesicisi ipucunu kaydetti. Kök Motoru üç evrede sıfır cana ulaştı ve sonuç kaydı sekiz Devam ile doğrulandı. Bu paket son fener giriş çakışması düzeltmesinden öncedir. Ayrı Godot arena kurulumunda sıfır tabanca mermisi ve sıfır bombayla üçüncü evreden başlanarak normal girdilerle ikmal ve zafer doğrulandı. Son fener düzeltmesi, Doğukan’ın hareket hâlinde aynı tuşla yuvarlanmasını korur.
+
 ## 0.65.0 · Kaynak ve sprite dokularında 128 px alt sınırı
 
 - PNG denetimi iki kenarı da en az 128 px olan RGBA8 veya RGBA16 kaynakları kabul eder. Önceki küçük PNG’ler özgün çizim ızgarasını kayıpsız koruyan tam sayı ölçekleriyle saklanır. Çizim, atlas kayıtlarını [özgün ızgaradan](../assets/SOURCE-PIXEL-GRIDS.json) okur.

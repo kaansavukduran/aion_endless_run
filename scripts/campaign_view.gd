@@ -52,9 +52,14 @@ static func npc_draw_direction(facing: int) -> int:
 	# to compensate for a sprite flip.
 	return -1 if facing>0 else 1
 
-func draw_flag(position: Vector2,growth: float=1.) -> void:
+func draw_flag(position: Vector2,growth: float=1.,saved: bool=false) -> void:
 	var frame: int=posmod(int(world.time*5.),4) if host.motion_enabled and not host.options.reduced_motion else 0
 	draw_pose(effects_art.flag(frame),position,1,growth)
+	if saved:
+		var light:=at(position)+Vector2(0.,-72.*growth)
+		draw_rect(Rect2(light-Vector2(3.,3.),Vector2(9.,9.)),Color("312b31"))
+		draw_rect(Rect2(light-Vector2(1.,1.),Vector2(5.,5.)),Color("afe6a0"))
+		draw_rect(Rect2(light-Vector2(0.,1.),Vector2(2.,2.)),Color("f5f5bf"))
 
 func hero_reference_height() -> float:
 	# Actual alpha silhouette, without texture padding, muzzle/particles or UI.
@@ -178,7 +183,8 @@ func draw_scenery() -> void:
 			draw_rect(Rect2(at(platform.position),Vector2(platform.size.x,3)),Color("e8a36c"))
 	for x in CampaignRecovery.points(world):
 		if x<camera_x-80. or x>camera_x+scene_w+80.:continue
-		draw_flag(Vector2(x,world.floor_at(x)),.55)
+		var saved: bool=world.rally.get("section")==world.section and is_equal_approx(float(world.rally.get("x",-1.)),x)
+		draw_flag(Vector2(x,world.floor_at(x)),.55,saved)
 	CampaignRoutes.draw_landmarks(self)
 	CampaignRoutes.draw_approach_board(self)
 
@@ -601,8 +607,8 @@ func draw_embark() -> void:
 		draw_pose(climb,visual+correction*Vector2(direction,1.),direction)
 	else:draw_pose(standing,visual,direction)
 
-func caption(value: String,p: Vector2,size: int) -> void:
-	if font!=null: draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color("fff2d4"))
+func caption(value: String,p: Vector2,size: int,ink: Color=Color("fff2d4")) -> void:
+	if font!=null: draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,ink)
 
 func small_health(p: Vector2,width: float,ratio: float) -> void:
 	draw_rect(Rect2(p,Vector2(width,7)),Color("332638"))

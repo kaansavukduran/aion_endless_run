@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 
 
 DESTINATION = Path(__file__).resolve().parents[1] / "assets" / "m1-root-engine-fittings.png"
-SIZE = 64
+SIZE = 128
 COLS = 5
 INK = "#211d25"
 WOOD = "#563932"
@@ -20,6 +20,68 @@ ASH = "#514b4a"
 MOSS = "#77794e"
 TEAL = "#578a83"
 ICE = "#b4e4c6"
+
+
+class PixelDraw:
+    """Structural landmarks stay on the old 64-unit drawing grid."""
+
+    def __init__(self, image):
+        self.image = image
+        self.native = ImageDraw.Draw(image)
+
+    def polygon(self, points, fill):
+        self.native.polygon([(2*x, 2*y) for x, y in points], fill=fill)
+
+    def line(self, points, fill, width=1):
+        self.native.line([(2*x, 2*y) for x, y in points], fill=fill, width=2*width)
+
+    def rectangle(self, box, fill):
+        x, y, right, bottom = box
+        self.native.rectangle((2*x, 2*y, 2*right+1, 2*bottom+1), fill=fill)
+
+
+def material_detail(cel, index):
+    """Add native single-pixel bevels, casting, oxide and bark clusters."""
+    texture = cel.image.load()
+    pigments = {
+        (86, 57, 50, 255): ("#47312d", "#6f4c36"),
+        (117, 78, 65, 255): ("#5b4037", "#8d6046"),
+        (164, 113, 81, 255): ("#8c5c45", "#bc8b5e"),
+        (197, 148, 97, 255): ("#a87652", "#dab17a"),
+        (119, 121, 78, 255): ("#56553d", "#9d9d5c"),
+        (87, 138, 131, 255): ("#446a58", "#8ca986"),
+        (185, 94, 69, 255): ("#8f503b", "#d78154"),
+    }
+    marks = cel.native
+    # Shape the darkest outline against the illuminated wood of the body.
+    for y in range(2, SIZE-2):
+        for x in range(2, SIZE-2):
+            current = texture[x, y]
+            if current == (33, 29, 37, 255) and texture[x-1, y][3] == 0:
+                marks.point((x, y), fill="#4b382e")
+                continue
+            colors = pigments.get(current)
+            if colors is None or texture[x, y-1][3] == 0:
+                continue
+            band = (x*23 + y*17 + x*y + (x//9 + y//6)*13) % 53
+            if band == 6 and texture[x+1, y] == current:
+                marks.line((x, y, x+1, y), fill=colors[0])
+            elif band == 21 and texture[x-1, y] == current:
+                marks.point((x, y), fill=colors[1])
+    if index in (10, 11, 12, 13, 14):
+        # The moss sits on a bevel, with root veins growing over the bronze.
+        points = [(36, 61), (44, 56), (52, 55), (62, 49)] if index < 13 else [(32, 99), (43, 91), (53, 88), (64, 81)]
+        marks.line(points, fill="#524e37", width=3)
+        marks.line(points, fill="#898652")
+        for x, y in points[1:-1]:
+            marks.line((x, y, x+3, y-3), fill="#acac6d")
+    if index in (3, 4, 8):
+        for x, y in ((32, 54), (45, 38), (79, 38), (92, 54), (46, 86), (80, 90)):
+            marks.rectangle((x-1, y, x+2, y+2), fill="#624435")
+            marks.point((x, y), fill="#edbb82")
+    elif index in (5, 9):
+        for x, y in ((45, 46), (44, 77), (82, 46), (83, 77)):
+            marks.line((x, y, x+2, y+1), fill="#f5e1a1" if index == 5 else "#d5f1cc")
 
 
 def socket(draw, warning=False, broken=False):
@@ -169,6 +231,8 @@ if __name__ == "__main__":
     atlas = Image.new("RGBA", (SIZE * COLS, SIZE * ((len(CELS) + COLS - 1) // COLS)))
     for index, cel in enumerate(CELS):
         tile = Image.new("RGBA", (SIZE, SIZE))
-        cel(ImageDraw.Draw(tile))
+        pen = PixelDraw(tile)
+        cel(pen)
+        material_detail(pen, index)
         atlas.paste(tile, (SIZE * (index % COLS), SIZE * (index // COLS)))
     atlas.save(DESTINATION)

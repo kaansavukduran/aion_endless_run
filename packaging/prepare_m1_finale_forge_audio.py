@@ -71,6 +71,33 @@ def hive_impact(t, rng):
     return thud + rim + rattle + 0.19 * chirp(syrup, 347, -895) * math.exp(-12 * syrup)
 
 
+def hive_ready(t, _rng):
+    rotor = 0.27 * chirp(t, 102, 168) * (0.62 + 0.38 * chirp(t, 21))
+    coil = 0.12 * chirp(t, 490, 730) * math.exp(-3.9 * t)
+    return min(1, t / 0.045) * (rotor + coil) * math.exp(-1.8 * t)
+
+
+def hive_drop(t, rng):
+    hinge = 0.10 * rng.uniform(-1, 1) * math.exp(-37 * t)
+    return hinge + 0.33 * chirp(t, 412, -1280) * math.exp(-16 * t)
+
+
+def hive_splash(t, rng):
+    lobes = chirp(t, 164, -330) + 0.4 * chirp(t, 315, -820)
+    pop = 0.16 * rng.uniform(-1, 1) * math.exp(-29 * t)
+    return 0.32 * lobes * math.exp(-8.4 * t) + pop
+
+
+def assist_stone(t, rng):
+    feathers = 0.10 * rng.uniform(-1, 1) * math.exp(-14 * t)
+    return feathers + 0.21 * chirp(t, 515, -1560) * math.exp(-12 * t)
+
+
+def assist_bite(t, rng):
+    claws = 0.16 * rng.uniform(-1, 1) * math.exp(-24 * t)
+    return claws + 0.26 * chirp(t, 250, -820) * math.exp(-15 * t)
+
+
 def landing(t, rng):
     foot = 0.24 * chirp(t, 127, -85) * math.exp(-23 * t)
     grit = 0.08 * rng.uniform(-1, 1) * math.exp(-29 * t)
@@ -87,4 +114,9 @@ if __name__ == "__main__":
     ]:
         write_cue(*cue)
     write_cue("hive-impact", 0.42, hive_impact, "m1")
+    write_cue("hive-ready", 0.43, hive_ready, "m1")
+    write_cue("hive-drop", 0.18, hive_drop, "m1")
+    write_cue("hive-splash", 0.37, hive_splash, "m1")
+    write_cue("assist-stone", 0.20, assist_stone, "m1")
+    write_cue("assist-bite", 0.19, assist_bite, "m1")
     write_cue("defeat-landing", 0.16, landing, "m1")
