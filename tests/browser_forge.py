@@ -240,10 +240,25 @@ with sync_playwright() as playwright:
             check({b for b in names if b.startswith('Select_')} == {'Select_'+hero for hero in roster},'The first selection screen contains all six portraits together')
             check('NextPage' not in names and 'ConfirmHero' in names,'No empty or paged roster and Start is reachable')
             for hero in roster:
+                # The blink is brief. Observe the game's published rendered
+                # frames before tapping so the action's settling wait cannot
+                # hide the very cel the probe is meant to observe.
+                page.evaluate("""hero => {
+                    const canvas = document.querySelector('canvas');
+                    window.qaObservedBlink = null;
+                    const monitor = new MutationObserver(() => {
+                        const preview = JSON.parse(canvas.dataset.front || '{}').previews?.[hero];
+                        if (preview?.state === 'select' && preview.frame === 2) {
+                            window.qaObservedBlink = preview;
+                            monitor.disconnect();
+                        }
+                    });
+                    monitor.observe(canvas, {attributes: true, attributeFilter: ['data-front']});
+                }""", hero)
                 tap('Select_'+hero)
                 check(raw()['character'] == hero and front()['previews'][hero]['state']=='select','Real card selects its hero: '+hero)
-                page.wait_for_function("id=>JSON.parse(document.querySelector('canvas').dataset.front).previews[id]?.frame===2",arg=hero,timeout=7000)
-                check(front()['previews'][hero]['source_key']=='m1-selection-portraits','The selected hero blinks using the portrait sheet: '+hero)
+                page.wait_for_function('window.qaObservedBlink',timeout=15000)
+                check(page.evaluate('qaObservedBlink.source_key')=='m1-selection-portraits','The selected hero blinks using the portrait sheet: '+hero)
             for size, label in [({'width': 393, 'height': 873}, 'portrait'), ({'width': 873, 'height': 393}, 'landscape')]:
                 page.set_viewport_size(size)
                 page.wait_for_timeout(500)

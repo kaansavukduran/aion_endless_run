@@ -47,13 +47,13 @@ func run():
  for dims in [Vector2i(1152,648),Vector2i(393,873),Vector2i(873,393)]:
   root.size=dims;await process_frame;g.touch_mode=true
   for scale_value in [1.0,2.0]:
-   g.interface_options.text_scale=scale_value;g.build_theme();g.ui.theme=g.ui_theme;g.main_menu();await process_frame;await process_frame;await process_frame
+   g.interface_options.text_scale=scale_value;g.build_theme();g.ui.theme=g.ui_theme;g.show_page("main");await process_frame;await process_frame;await process_frame
    var panel: PanelContainer=g.menu_layer.get_node("PagePanel")
    var content: VBoxContainer=panel.get_child(0)
    var inset: Vector2=panel.get_theme_stylebox("panel").get_minimum_size()
    var measured: float=g.menu_pages.measure(content,panel.size.x-inset.x)
    check(panel.size.y<=measured+inset.y+2,"Main background fits real content without a blank slab "+str(dims)+str(scale_value)+" actual="+str(panel.size.y)+" content="+str(measured)+" minimum="+str(content.get_combined_minimum_size()))
-   g.show_page("characters");await process_frame;await process_frame
+   g.main_menu();await process_frame;await process_frame
    var choices: Array=g.menu_layer.find_children("Select_*","Button",true,false)
    check(choices.size()==6,"All six portraits fit the same picker")
    for choice in choices:
