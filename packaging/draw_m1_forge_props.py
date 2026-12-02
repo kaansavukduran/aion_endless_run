@@ -74,13 +74,17 @@ def ammo(f):
  for x in [17,44]:box(d,(x,28,x+2,44),'copper_d');line(d,[(x,29),(x,42)],'copper_l');rivet(d,x,29);rivet(d,x,41)
  if f<2:
   tube(d,16,24 if f==0 else 22,47,29 if f==0 else 27);box(d,(28,29,34,34),'ink');box(d,(29,30,33,32),'copper_l');dot(d,31,31,'copper_h')
+  line(d,[(21,25 if f==0 else 23),(25,25 if f==0 else 23)],'glass_l',2)
+  line(d,[(38,26 if f==0 else 24),(43,26 if f==0 else 24)],'copper_h')
   # Three engraved pistol cartridges distinguish ammunition from fruit/chests.
   for x in [27,31,35]:box(d,(x,37,x+2,40),'copper_d');dot(d,x+1,36,'copper_h');line(d,[(x+1,37),(x+1,39)],'copper_l')
  else:
   poly(d,[(17,26),(20,22),(44,22),(46,26)],'ink');line(d,[(20,23),(43,23)],'copper_l');box(d,(20,27,43,31),'deep')
   if f==2:
+   line(d,[(20,33),(25,33),(30,35),(39,35),(44,33)],'glass_d',2)
    for x,y in [(23,26),(29,25),(35,26)]:
     box(d,(x,y,x+4,y+8),'ink');box(d,(x+1,y+1,x+3,y+7),'copper');line(d,[(x+1,y+2),(x+1,y+5)],'copper_h');box(d,(x+1,y-1,x+3,y),'stone_h');dot(d,x+2,y-2,'stone_l')
+    line(d,[(x+1,y+7),(x+3,y+7)],'amber_l')
   else:line(d,[(23,29),(40,29)],'wood_d');dot(d,25,29,'copper_d')
  return im
 
@@ -133,6 +137,11 @@ def pump(f):
  spokes=[[(18,25),(18,33),(14,29),(22,29)],[(15,26),(21,32),(15,32),(21,26)],[(18,25),(18,33),(14,29),(22,29)],[(15,26),(21,32),(15,32),(21,26)]][f]
  line(d,spokes[:2],'copper_l');line(d,spokes[2:],'copper_l');box(d,(17,28,19,30),'copper_h')
  for x in [14,44]:rivet(d,x,10);rivet(d,x,39)
+ for x,y in [(15,15),(15,36),(46,27),(46,34)]:
+  line(d,[(x,y),(x+4,y)],'copper');dot(d,x,y,'copper_h')
+ for x,y in [(24,16),(36,16),(24,38),(36,38)]:rivet(d,x,y)
+ line(d,[(24,40),(27,41),(37,41),(39,39)],'moss_d')
+ dot(d,28,41,'moss_l');dot(d,37,41,'moss')
  box(d,(30,11,34,13),'glass_d' if not f else 'amber');dot(d,31,11,'glass' if not f else 'amber_l')
  return im
 

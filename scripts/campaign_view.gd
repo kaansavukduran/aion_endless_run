@@ -601,8 +601,8 @@ func draw_embark() -> void:
 		draw_pose(climb,visual+correction*Vector2(direction,1.),direction)
 	else:draw_pose(standing,visual,direction)
 
-func caption(value: String,p: Vector2,size: int) -> void:
-	if font!=null: draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color("fff2d4"))
+func caption(value: String,p: Vector2,size: int,ink: Color=Color("fff2d4")) -> void:
+	if font!=null: draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,ink)
 
 func small_health(p: Vector2,width: float,ratio: float) -> void:
 	draw_rect(Rect2(p,Vector2(width,7)),Color("332638"))

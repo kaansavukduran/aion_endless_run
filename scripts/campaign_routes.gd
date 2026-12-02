@@ -54,10 +54,14 @@ const ROOF_DEFLECTION_SECONDS := .30
 const NOTICE_SECONDS := 2.8
 const SHORE_WATCH_FRUIT := {"id":"shore:watch:fruit","x":5350.,"y":-147.,"kind":"fruit_3"}
 const QUAY_DISPATCH_ROOF := Rect2(8536.,-139.,182.,18.)
+const QUAY_DESCENT := [Rect2(8760.,-92.,134.,18.),Rect2(8940.,-46.,146.,18.)]
 const QUAY_DISPATCH_AMMO := {"id":"quay:dispatch:ammo","x":8625.,"y":-170.,"kind":"pistol_ammo"}
 const APPROACH_BOARDS := {
 	"shore":[5080.,"shore_roof_route","shore_below_route"],
 	"quay":[8046.,"quay_roof_route","quay_below_route"],
+	"water":[5100.,"water_roof_route","water_below_route"],
+	"terrace":[7090.,"terrace_roof_route","terrace_below_route"],
+	"roots":[7100.,"roots_roof_route","roots_below_route"],
 	"relay":[3928.,"relay_roof_route","relay_below_route"],
 }
 const SHELTERS := {
@@ -240,7 +244,10 @@ static func install_shelters(w) -> void:
 	for deck in SHELTERS.get(w.section,[]):
 		if deck not in w.platforms:w.platforms.append(deck)
 	if w.section=="shore":install_pickup(w,SHORE_WATCH_FRUIT)
-	if w.section=="quay":install_pickup(w,QUAY_DISPATCH_AMMO)
+	if w.section=="quay":
+		install_pickup(w,QUAY_DISPATCH_AMMO)
+		for deck: Rect2 in QUAY_DESCENT:
+			if deck not in w.platforms:w.platforms.append(deck)
 
 static func clear_open_route_locks(w) -> void:
 	# Kept in the encounter schema to read old saves, never restored as active locks.
@@ -314,6 +321,8 @@ static func nearby_open_cage(w) -> Dictionary:
 
 static func context_action(w) -> String:
 	if w.state!="playing" or bool(w.mount.ridden) or not w.grounded():return ""
+	var story_action:=CampaignStory.context_action(w)
+	if not story_action.is_empty():return story_action
 	if w.section=="fork_one" and not pump_open(w) and absf(w.player.x-PUMP_X)<50. and absf(w.player.y-LOWER_FLOOR)<28.:
 		return "arc_run_pump" if w.activated.has(PUMP_PART_ID) else "arc_inspect_pump"
 	return "arc_arm_cage" if not nearby_open_cage(w).is_empty() else ""
@@ -323,7 +332,9 @@ static func notify(w,message: String) -> void:
 	w.notice_time=NOTICE_SECONDS
 
 static func use_context(w) -> bool:
-	match context_action(w):
+	var action:=context_action(w)
+	if CampaignStory.use_context(w,action):return true
+	match action:
 		"arc_run_pump":
 			w.activated[PUMP_ID]=true
 			install_dry_alcove(w)
@@ -654,34 +665,25 @@ static func draw_route_sign(v,position: Vector2,vertical: float) -> void:
 	v.draw_line(end-Vector2(5,1.+vertical*5.),end,ink,2.)
 	v.draw_line(end-Vector2(5,-4.+vertical*5.),end,ink,2.)
 
-static func draw_junction_board(v) -> void:
-	const LEFT := 233.
-	const WIDTH := 400.
-	const ROW_HEIGHT := 33.
-	const TOP_ABOVE_DECK := 222.
-	if v.world.player.x>540. or v.world.player.y<LIFT_DOCK.position.y-44.:return
-	if LEFT+WIDTH<v.camera_x or LEFT>v.camera_x+v.scene_w:return
-	var p: Vector2=v.at(Vector2(LEFT,WALKWAYS[0].position.y-TOP_ABOVE_DECK)).round()
-	var post_top:=ROW_HEIGHT*3.-3.
-	var post_height:=TOP_ABOVE_DECK-post_top
-	for x in [64.,264.]:
-		v.draw_rect(Rect2(p+Vector2(x,post_top),Vector2(9.,post_height)),Color("494044"))
-		v.draw_rect(Rect2(p+Vector2(x+2.,post_top+1.),Vector2(2.,post_height-2.)),Color("a68160"))
-	var labels := ["fork_reward_upper","fork_reward_middle","fork_reward_lower"]
-	var arrows := [Vector2.UP,Vector2.RIGHT,Vector2.DOWN]
-	var colors := [Color("f2cf86"),Color("e5a777"),Color("a5dfd3")]
-	v.draw_rect(Rect2(p-Vector2(2,2),Vector2(WIDTH+4.,ROW_HEIGHT*3.+4.)),Color("342c35"))
-	for i in labels.size():
-		var row: Vector2=p+Vector2(0.,i*ROW_HEIGHT)
-		v.draw_rect(Rect2(row,Vector2(WIDTH,ROW_HEIGHT-1.)),Color("765844"))
-		v.draw_rect(Rect2(row+Vector2(2,2),Vector2(WIDTH-4.,ROW_HEIGHT-5.)),Color("352f39"))
-		var direction: Vector2=arrows[i]
-		var tip: Vector2=row+Vector2(18,16)+direction*7.
-		var corner: Vector2=direction.orthogonal()*5.
-		v.draw_line(tip-direction*14.,tip,colors[i],2.)
-		v.draw_line(tip-direction*5.+corner,tip,colors[i],2.)
-		v.draw_line(tip-direction*5.-corner,tip,colors[i],2.)
-		v.caption(CampaignFieldUI.text(v.host,labels[i]),row+Vector2(39,23),23)
+static func show_entry_marker(w: AionCampaignWorld) -> bool:
+	return w.section=="fork_one" and w.player.x<DROP_X and w.player.y>-135.
+
+static func draw_junction_marker(v,foot: Vector2,label: String,direction: Vector2,ink: Color) -> void:
+	const WIDTH := 164.
+	if foot.x+WIDTH*.5<v.camera_x or foot.x-WIDTH*.5>v.camera_x+v.scene_w:return
+	var p: Vector2=v.at(foot).round()
+	var board:=p+Vector2(-WIDTH*.5,-88.)
+	v.draw_rect(Rect2(p+Vector2(-4,-57),Vector2(8,57)),Color("3b3238"))
+	v.draw_rect(Rect2(p+Vector2(-2,-57),Vector2(2,57)),Color("987953"))
+	v.draw_rect(Rect2(board,Vector2(WIDTH,31)),Color("322937"))
+	v.draw_rect(Rect2(board+Vector2(2,2),Vector2(WIDTH-4.,27)),Color("8e7358"))
+	v.draw_rect(Rect2(board+Vector2(4,4),Vector2(WIDTH-8.,23)),Color("2b2530"))
+	var tip:=board+Vector2(15,15)+direction*5.
+	var corner:=direction.orthogonal()*4.
+	v.draw_line(tip-direction*11.,tip,ink,2.)
+	v.draw_line(tip-direction*4.+corner,tip,ink,2.)
+	v.draw_line(tip-direction*4.-corner,tip,ink,2.)
+	v.caption(CampaignFieldUI.text(v.host,label),board+Vector2(28,22),20,ink)
 
 static func draw_approach_board(v) -> void:
 	const WIDTH := 288.
@@ -761,9 +763,9 @@ static func draw_landmarks(v) -> void:
 	for p in exit_flag_positions(v.world):
 		v.draw_flag(p,.84)
 	if v.world.section=="fork_one":
-		draw_junction_board(v)
-		draw_route_sign(v,Vector2(532.,0.),-1.)
-		draw_route_sign(v,Vector2(619.,0.),1.)
+		draw_junction_marker(v,Vector2(207.,LIFT_CANOPY.position.y),"fork_marker_upper",Vector2.UP,Color("f2cf86"))
+		draw_junction_marker(v,Vector2(452.,0.),"fork_marker_middle",Vector2.RIGHT,Color("f0b68d"))
+		draw_junction_marker(v,Vector2(619.,0.),"fork_marker_lower",Vector2.DOWN,Color("a5dfd3"))
 		draw_route_sign(v,Vector2(1286.,MIDDLE_WALKWAYS[0].position.y),-1.)
 		draw_route_sign(v,Vector2(1440.,MIDDLE_FLOOR),0.)
 		draw_pump(v)

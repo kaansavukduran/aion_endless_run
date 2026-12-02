@@ -71,8 +71,8 @@ const COACHING := {
 	"frog_jump": ["Düğmeyi basılı tut ve çömelince bırak.", "Hold Jump and release after you crouch."],
 	"frog": ["Küçük hedefin karşısında dilini kullan. Aynı düğme hedefi geri fırlatır.", "Use your tongue facing the small target. The same button spits it back out."],
 	"moving_fire": ["Adımlarını kesmeden ateş et. Önündeki kukla hareketli atışı algılar.", "Keep your feet moving as you fire. This dummy registers a shot on the move."],
-	"exit": ["Talim tamam. İleri talim için tezgâha uğra ya da çıkış fenerine yürü.", "Practice complete. Visit the bench for advanced practice or walk to the exit lantern."],
-	"advanced_exit": ["İleri talim tamam. Fener seni kıyıya götürecek.", "Advanced practice complete. The lantern will take you to the shore."],
+	"exit": ["Kıyıda bu fenerlerin hattı kesildi. Çıkıştan onları bulabilir veya tezgâhta talime devam edebilirsin.", "The lantern line went dark at the shore. Take the exit to help, or keep practising at the bench."],
+	"advanced_exit": ["Hazırsın. Kıyıdaki ilk fenerin tellerine bak.", "You're ready. Look at the first lantern's wires on the shore."],
 	"last_round": ["Bir mermin kaldı. Tükendiğinde yumruk atabilirsin.", "You have one round left. Once it's gone, you can still punch."],
 	"exit_ahead": ["İşaretli alıştırmaya geri dön. İstersen Göreve geç düğmesini kullan.", "Return to the marked exercise or use Start mission to leave now."],
 }

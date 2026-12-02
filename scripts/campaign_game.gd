@@ -24,6 +24,11 @@ const ENCOUNTER_SOUNDS := {
 	"boss_core_open":"res://assets/audio/m1-finale-forge-core.wav",
 	"boss_lantern":"res://assets/audio/m1-finale-forge-lantern.wav",
 	"hive_crash":"res://assets/audio/m1-hive-impact.wav",
+	"hive_ready":"res://assets/audio/m1-hive-ready.wav",
+	"hive_drop":"res://assets/audio/m1-hive-drop.wav",
+	"hive_splash":"res://assets/audio/m1-hive-splash.wav",
+	"assist_stone":"res://assets/audio/m1-assist-stone.wav",
+	"assist_bite":"res://assets/audio/m1-assist-bite.wav",
 	"defeat_landing":"res://assets/audio/m1-defeat-landing.wav",
 	"turret_ready":"res://assets/audio/m1-turret-ready.wav",
 	"turret_fire":"res://assets/audio/m1-turret-fire.wav",
@@ -1402,7 +1407,7 @@ func _process(dt: float) -> void:
 			sound("hurt" if event=="vehicle_impact" else "blast")
 		if event.begins_with("shot:"):sound_weapon(event.trim_prefix("shot:"))
 		elif event=="rocket_impact" or ENCOUNTER_SOUNDS.has(event):sound(event)
-		elif event in ["melee","grenade","grenade_bounce","grenade_blast","hero_roll","hero_tongue","hero_contact","sprint_ignite","blast","pickup","rescue","hurt","cut","rescue_gift","gift_drop","npc_contact","secret","mechanism","enemy_shot","scout_shot","lob_throw","hive_drop","hive_splash","guardian","boss_attack","boss_port","boss_wave","boss_beam","boss_charge_warning","complete","checkpoint","enemy","armour_hit","shield_hit"]:sound(event)
+		elif event in ["melee","grenade","grenade_bounce","grenade_blast","hero_roll","hero_tongue","hero_contact","sprint_ignite","blast","pickup","rescue","hurt","cut","rescue_gift","gift_drop","npc_contact","secret","mechanism","enemy_shot","scout_shot","lob_throw","guardian","boss_attack","boss_port","boss_wave","boss_beam","boss_charge_warning","complete","checkpoint","enemy","armour_hit","shield_hit"]:sound(event)
 	if checkpoint_dirty and menu_kind!="briefing":save_checkpoint()
 	world.pending_events.clear()
 	# Camera movement follows physics, never an atlas bounding box or ear tip.
@@ -1419,8 +1424,16 @@ func update_hud() -> void:
 	if not is_instance_valid(hud_panel):return
 	hud_panel.refresh()
 	var objective:=CampaignFieldUI.objective(self) if workshop==null else workshop_word(workshop.hint_key(world))+"  ·  "+workshop_input_hint()
+	var junction_entry:=workshop==null and CampaignRoutes.show_entry_marker(world)
+	if junction_entry and CampaignFieldUI.goal_key(world)=="fork_goal":objective=CampaignFieldUI.region(self)
+	if workshop==null and not touch_mode and world.notice_time<=0. and not bool(world.mount.ridden):
+		var story_action:=CampaignStory.context_action(world)
+		if not story_action.is_empty():
+			var input_label:=str(pad.NAMES[interact_binding()]) if active_input=="gamepad" else "E"
+			objective=CampaignFieldUI.region(self)+" · "+t(story_action)+" ("+input_label+")"
 	if workshop==null and not bool(world.mount.ridden) and world.ammunition in [1,2,3]:objective+=" · "+t("low_ammo")
-	if workshop==null and world.notice_time>0. and world.notice!="" and (save_ok or world.notice!="arc_checkpoint"):objective+="\n"+t(world.notice)
+	if workshop==null and world.notice_time>0. and world.notice!="":
+		if world.notice!="arc_checkpoint" or (save_ok and not junction_entry):objective+="\n"+t(world.notice)
 	if workshop!=null:
 		var coaching:=workshop.coaching(language,world)
 		if not coaching.is_empty():objective+="\n"+coaching
@@ -1558,8 +1571,6 @@ func sound(event: String) -> void:
 			elif event=="armour_hit":pitch=1140.
 			elif event=="scout_shot":pitch=410.;count=1400
 			elif event=="lob_throw":pitch=155.;count=2800
-			elif event=="hive_drop":pitch=195.;count=2100
-			elif event=="hive_splash":pitch=95.;count=3500
 			elif event=="tally_tick":pitch=990.;count=850
 			elif event=="shield_hit":pitch=875.;count=2600
 			bytes.resize(count*2)

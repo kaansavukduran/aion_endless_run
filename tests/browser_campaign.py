@@ -332,17 +332,29 @@ with sync_playwright() as pw:
             page.wait_for_function('()=>{const d=JSON.parse(document.querySelector("canvas").dataset.campaign);return d.state==="playing" && Math.abs(d.aim[0]-.707)<.025 && Math.abs(d.aim[1]+.707)<.025}',timeout=10000)
             before_shots=data()['shots'];page.keyboard.down('f')
             page.wait_for_function('n=>JSON.parse(document.querySelector("canvas").dataset.campaign).shots>n',arg=before_shots,timeout=10000)
-            page.evaluate("""window.sweepPackets=[];window.sweepTimer=setInterval(()=>{const d=JSON.parse(document.querySelector('canvas').dataset.campaign);sweepPackets.push({aim:d.aim,shots:d.shots,projectiles:d.hero_projectiles,grounded:d.grounded})},8)""")
+            page.evaluate("""()=>{
+                const canvas=document.querySelector('canvas');
+                window.sweepPackets=[];
+                window.sweepStart=JSON.parse(canvas.dataset.campaign).shots;
+                window.sweepObserver=new MutationObserver(()=>{
+                    const d=JSON.parse(canvas.dataset.campaign);
+                    sweepPackets.push({aim:d.aim,shots:d.shots,projectiles:d.hero_projectiles,grounded:d.grounded});
+                });
+                sweepObserver.observe(canvas,{attributes:true,attributeFilter:['data-campaign']});
+            }""")
             page.keyboard.down('Space');page.keyboard.up('d');page.keyboard.up('Space')
+            # This isolated run previously fired only at the settled diagonal.
+            # Test the next shot's actual velocity even if a slow renderer
+            # delivers the telemetry packet after more than 140 simulation ms.
+            intermediate='sweepPackets.some(q=>q.shots>sweepStart && q.projectiles.some(b=>b.v[1]<-30 && b.v[0]>30 && Math.abs(Math.abs(b.v[0])-Math.abs(b.v[1]))>30))'
             try:
-                original_wait('sweepPackets.some(q=>q.projectiles.some(b=>b.age<.14 && b.v[1]<-30 && b.v[0]>30 && Math.abs(Math.abs(b.v[0])-Math.abs(b.v[1]))>30))',timeout=10000)
+                original_wait(intermediate,timeout=10000)
             except Exception:
-                (a.evidence/'sweep-packets-failure.json').write_text(json.dumps(page.evaluate('clearInterval(sweepTimer);sweepPackets'),indent=2)+'\n')
+                (a.evidence/'sweep-packets-failure.json').write_text(json.dumps(page.evaluate('sweepObserver.disconnect();sweepPackets'),indent=2)+'\n')
                 raise
             page.keyboard.up('w');page.keyboard.up('f')
-            packets=page.evaluate('clearInterval(sweepTimer);sweepPackets');(a.evidence/'sweep-packets.json').write_text(json.dumps(packets,indent=2)+'\n')
-            mid=[b for q in packets for b in q['projectiles'] if b['age']<.14 and abs(b['v'][1])>30 and abs(abs(b['v'][0])-abs(b['v'][1]))>30]
-            check(bool(mid),'Held fire emits an actual projectile between the eight primary angles')
+            packets=page.evaluate('sweepObserver.disconnect();sweepPackets');(a.evidence/'sweep-packets.json').write_text(json.dumps(packets,indent=2)+'\n')
+            check(page.evaluate(intermediate),'Held fire emits an actual projectile between the eight primary angles')
             restart_mission()
             check(data()['section']=='shore' and data()['attempts']==3,'A new run isolates the independent gamepad input probe')
             canvas.focus();page.evaluate('qaPadConnect(true)');page.wait_for_timeout(150)

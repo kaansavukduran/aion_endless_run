@@ -35,8 +35,9 @@ const ROOT_COVER_X := 7700.
 const RELAY_COVERS := [Rect2(4480.,60.,96.,36.),Rect2(4749.,-124.,96.,36.)]
 const QUAY_COVERS := [Rect2(8178.,-36.,96.,36.),Rect2(8580.,-36.,96.,36.)]
 const CAUSEWAY_COVERS := [Rect2(803.,34.,96.,36.),Rect2(2280.,-90.,96.,36.)]
-const WATER_COVERS := [Rect2(5930.,-4.,96.,36.)]
+const WATER_COVERS := [Rect2(5930.,-4.,96.,36.),Rect2(5990.,172.,96.,36.)]
 const TERRACE_COVERS := [Rect2(7560.,-94.,96.,36.)]
+const HOLLOW_COVER := Rect2(7820.,40.,96.,36.)
 
 ## Handcrafted 8-encounter arcs per leaf route (0.31.0).
 ## Each beat pairs a clear cue -> player decision -> counterplay -> reward,
@@ -46,7 +47,7 @@ const LEAF_PLANS := {
 		{"ratio":0.10,"role":"teach_leech","enemies":[["leech",0.,0.],["leech",210.,0.]],"platforms":[[60.,-72.,165.]],"crate":340.,"fruit":[40.,-112.,3]},
 		{"ratio":0.20,"role":"teach_hopper","enemies":[["hopper",0.,0.],["hopper",240.,0.],["slime",410.,0.]],"platforms":[[120.,-75.,150.],[340.,-120.,145.]],"pit":[165.,255.],"fruit":[175.,-115.,3]},
 		{"ratio":0.29,"role":"teach_siphon","enemies":[["siphon",60.,-125.],["leech",250.,0.],["siphon",440.,-135.]],"platforms":[[0.,-68.,155.],[280.,-95.,175.]],"crate":490.},
-		{"ratio":0.40,"role":"current_combo","enemies":[["leech",0.,0.],["hopper",195.,0.],["siphon",360.,-125.],["seed",510.,-72.]],"platforms":[[455.,-72.,150.],[120.,-85.,155.]],"pit":[230.,325.],"fruit":[235.,-125.,3]},
+		{"ratio":0.40,"role":"current_combo","enemies":[["leech",0.,0.],["hopper",195.,0.],["siphon",465.,-125.]],"platforms":[[455.,-72.,150.],[120.,-85.,155.]],"pit":[230.,325.],"fruit":[235.,-125.,3]},
 		{"ratio":0.52,"role":"channel_ambush","enemies":[["hopper",0.,0.],["siphon",165.,-130.],["beetle",320.,0.],["leech",470.,0.]],"platforms":[[70.,-78.,170.],[310.,-132.,165.]],"crate":560.},
 		{"ratio":0.63,"role":"heavy_sweeper","enemies":[["siphon",90.,-130.],["leech",260.,0.],["hopper",450.,0.]],"platforms":[[40.,-75.,160.],[290.,-125.,165.]],"crate":-120.,"fruit":[70.,-118.,3]},
 		{"ratio":0.76,"role":"sluice_gauntlet","enemies":[["hopper",0.,0.],["siphon",180.,-135.],["leech",340.,0.],["drone",490.,-125.]],"platforms":[[95.,-80.,165.],[345.,-78.,170.]],"pit":[220.,310.],"crate":580.},
@@ -56,7 +57,7 @@ const LEAF_PLANS := {
 		{"ratio":0.10,"role":"teach_kite","enemies":[["kite",40.,-125.],["kite",260.,-135.]],"platforms":[[80.,-75.,165.],[265.,-135.,155.]],"crate":360.,"fruit":[95.,-115.,3]},
 		{"ratio":0.20,"role":"teach_mirror","enemies":[["mirror",80.,0.],["crow",290.,-120.]],"platforms":[[0.,-72.,155.],[210.,-132.,160.]],"pit":[135.,230.],"fruit":[145.,-112.,3]},
 		{"ratio":0.29,"role":"teach_vine","enemies":[["vine",110.,0.],["kite",285.,-130.],["vine",450.,0.]],"platforms":[[40.,-82.,165.],[275.,-138.,170.]],"crate":520.},
-		{"ratio":0.40,"role":"updraft_combo","enemies":[["kite",0.,-135.],["mirror",190.,0.],["vine",370.,0.],["moth",500.,-125.]],"platforms":[[90.,-78.,160.],[270.,-142.,170.]],"pit":[205.,295.],"fruit":[215.,-175.,3]},
+		{"ratio":0.40,"role":"updraft_combo","enemies":[["kite",120.,-135.],["mirror",310.,0.],["vine",460.,0.]],"platforms":[[90.,-78.,160.],[270.,-142.,170.]],"pit":[205.,295.],"fruit":[215.,-175.,3]},
 		{"ratio":0.52,"role":"garden_vantage","enemies":[["mirror",0.,0.],["kite",185.,-135.],["seed",350.,-75.],["vine",495.,0.]],"platforms":[[295.,-75.,155.],[85.,-132.,165.]],"crate":570.},
 		{"ratio":0.63,"role":"heavy_glider","enemies":[["kite",110.,-135.],["vine",290.,0.],["mirror",470.,0.]],"platforms":[[55.,-78.,165.],[260.,-138.,175.]],"crate":-120.,"fruit":[75.,-120.,3]},
 		{"ratio":0.76,"role":"gust_gauntlet","enemies":[["vine",0.,0.],["kite",175.,-135.],["mirror",345.,0.],["drone",500.,-125.]],"platforms":[[105.,-78.,165.],[310.,-140.,165.]],"pit":[220.,315.],"crate":585.},
@@ -66,7 +67,7 @@ const LEAF_PLANS := {
 		{"ratio":0.10,"role":"teach_burrow","enemies":[["burrow",40.,0.],["burrow",275.,0.]],"platforms":[[110.,-72.,165.]],"crate":370.,"fruit":[130.,-112.,3]},
 		{"ratio":0.20,"role":"teach_conductor","enemies":[["conductor",150.,0.],["beetle",320.,0.],["burrow",460.,0.]],"platforms":[[60.,-75.,160.],[285.,-122.,155.]],"fruit":[85.,-115.,3]},
 		{"ratio":0.29,"role":"teach_mimic","enemies":[["mimic",70.,0.],["burrow",260.,0.],["wisp",430.,-120.]],"platforms":[[130.,-76.,165.],[340.,-120.,155.]],"crate":510.},
-		{"ratio":0.40,"role":"dark_combo","enemies":[["burrow",0.,0.],["conductor",195.,0.],["mimic",365.,0.],["seed",515.,-72.]],"platforms":[[460.,-72.,150.],[125.,-82.,160.]],"fruit":[150.,-122.,3]},
+		{"ratio":0.40,"role":"dark_combo","enemies":[["burrow",0.,0.],["conductor",345.,0.],["mimic",495.,0.]],"platforms":[[460.,-72.,150.],[125.,-82.,160.]],"fruit":[150.,-122.,3]},
 		{"ratio":0.52,"role":"hollow_ambush","enemies":[["mimic",0.,0.],["burrow",175.,0.],["conductor",350.,0.],["slime",490.,0.]],"platforms":[[85.,-76.,165.],[305.,-126.,165.]],"crate":565.},
 		{"ratio":0.63,"role":"heavy_borer","enemies":[["conductor",100.,0.],["burrow",290.,0.],["mimic",470.,0.]],"platforms":[[45.,-78.,165.],[270.,-128.,170.]],"crate":-120.,"fruit":[65.,-120.,3]},
 		{"ratio":0.76,"role":"crystal_gauntlet","enemies":[["burrow",0.,0.],["mimic",185.,0.],["conductor",365.,0.],["wisp",515.,-125.]],"platforms":[[100.,-76.,165.],[325.,-124.,170.]],"crate":590.},
@@ -89,7 +90,7 @@ const MAIN_PLANS := {
 		{"x":2150.,"role":"quay_skimmer_intro","enemies":[["gnome",0.,0.],["drone",190.,-120.],["gnome",350.,0.]],"platforms":[[120.,-82.,170.]],"crate":430.,"fruit":[145.,-122.,3]},
 		{"x":4100.,"role":"quay_armour_air","enemies":[["beetle",0.,0.],["drone",180.,-125.],["beetle",350.,0.],["drone",510.,-120.]],"platforms":[[95.,-84.,175.],[310.,-136.,165.]],"crate":580.,"fruit":[115.,-124.,3]},
 		{"x":6250.,"role":"quay_crossfire","enemies":[["seed",0.,0.],["beetle",205.,0.],["drone",355.,-125.],["seed",505.,0.]],"platforms":[[140.,-82.,175.],[360.,-138.,165.]],"prop":["turret",315.],"crate":565.,"fruit":[380.,-178.,3]},
-		{"x":7950.,"role":"quay_approach","enemies":[["drone",40.,-125.],["beetle",200.,0.],["gnome",340.,0.],["beetle",490.,0.],["drone",610.,-120.]],"platforms":[[120.,-84.,175.],[355.,-132.,170.]],"crate":-130.,"fruit":[145.,-124.,3]}
+		{"x":7950.,"role":"quay_approach","enemies":[["drone",40.,-125.],["beetle",200.,0.],["lantern_scout",348.,0.],["beetle",490.,0.]],"platforms":[[120.,-84.,175.],[355.,-132.,170.]],"crate":-130.,"fruit":[145.,-124.,3]}
 	],
 	"canopy": [
 		{"x":1250.,"role":"canopy_high_entry","enemies":[["crow",0.,-120.],["seed",210.,0.],["crow",380.,-130.]],"platforms":[[70.,-74.,165.],[265.,-136.,165.]],"crate":440.,"fruit":[90.,-114.,3]},
@@ -151,6 +152,7 @@ static func field_covers(section: String) -> Array:
 		"causeway":return CAUSEWAY_COVERS
 		"water":return WATER_COVERS
 		"terrace":return TERRACE_COVERS
+		"roots":return [HOLLOW_COVER]
 		"relay":return RELAY_COVERS
 	return []
 

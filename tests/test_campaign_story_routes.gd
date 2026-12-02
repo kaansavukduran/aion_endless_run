@@ -249,6 +249,21 @@ func pump_retry() -> void:
 	var restored := AionCampaignWorld.new()
 	check(restored.restore(w.snapshot()) and CampaignRoutes.pump_frame(restored, false) == 2 and restored.floor_at(CampaignRoutes.DRY_EXIT_X) == CampaignRoutes.DRY_FLOOR, "A Continue preserves the pump animation state and the traversable dry exit")
 
+func repair_and_isolate() -> void:
+	var w:=world_in("shore")
+	var x:=CampaignStory.LANTERN_X
+	w.player=Vector2(x,w.floor_at(x))
+	check(CampaignRoutes.context_action(w)=="arc_splice_lantern" and w.interact(),"The grounded context action repairs the actual first lantern")
+	var lamp: Dictionary=w.objects.filter(func(o):return o.id==CampaignStory.LANTERN_ID).front()
+	check(lamp.active and w.discovered.has("story:lantern_repaired") and not w.interact(),"The repair lights the actual lamp and is saved once")
+	var restored:=AionCampaignWorld.new()
+	check(restored.restore(w.snapshot()) and restored.activated.has(CampaignStory.LANTERN_ID) and restored.discovered.has("story:lantern_repaired"),"Continuing preserves the repaired lamp and its clue")
+	w.load_section("relay")
+	x=CampaignStory.relay_switch_x(w)
+	w.player=Vector2(x,w.floor_at(x))
+	check(CampaignRoutes.context_action(w)=="arc_isolate_signal" and w.interact(),"The relay switch is reachable on foot through the existing action")
+	check(w.activated.has(CampaignStory.RELAY_SWITCH_ID) and w.discovered.has("story:relay_signal"),"The switch writes its physical state and forged-order clue")
+
 func run() -> void:
 	first_signal()
 	committed_dive()
@@ -256,5 +271,6 @@ func run() -> void:
 	crow_visibility_and_reentry()
 	lower_copy()
 	pump_retry()
+	repair_and_isolate()
 	print("RESULT: %d campaign story and route checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

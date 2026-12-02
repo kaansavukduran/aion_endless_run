@@ -71,6 +71,8 @@ const FIELD_TEXT := {
 	"arm_cage":["Mandalı kur","Set latch"],
 	"run_pump":["Pompayı çalıştır","Start pump"],
 	"inspect_pump":["Pompayı incele","Inspect pump"],
+	"splice_lantern":["Feneri onar","Fix lantern"],
+	"isolate_signal":["Hattı kes","Cut signal"],
 	"relay_part":["Röle parçası","Relay coupler"],
 	"route_pump_open":["Su çekildi. Bekçiye ve bakım merdivenine ulaş.","Water drained. Reach the keeper and service steps."],
 	"route_patrol_clear":["Devriye dağıtıldı. +450 puan ve tabanca ikmali","Patrol cleared. +450 points and pistol rounds"],

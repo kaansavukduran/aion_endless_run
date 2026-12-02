@@ -115,9 +115,13 @@ func check_attack_timing() -> void:
 	CampaignBossPressure.step_echo(world,.02)
 	check(world.bullets.size()==2 and world.bullets[1].get("echo")==true and world.bullets[0].v.x==world.bullets[1].v.x and "boss_wave_echo" in world.pending_events,"The second travelling wave uses the committed lane and its own cue")
 	world.boss.wait=0.;world.boss.windup=0.
+	world.boss.echo_recovery_pending=true
 	world.step_boss(.01)
-	check(world.boss.windup==0. and float(world.boss.wait)>0.,"A charge cannot begin while a committed wave is still on the ground")
+	check(world.boss.windup==0. and float(world.boss.wait)>0. and not CampaignBossPressure.core_exposed(world),"A charge or core recovery cannot begin while a committed wave is still on the ground")
 	world.bullets.clear()
+	world.step_boss(.13)
+	check(CampaignBossPressure.core_exposed(world) and not world.boss.echo_recovery_pending and world.boss.recover>=CampaignBossPressure.ECHO_RECOVERY,"The expired echo opens one distinct core window ahead of the charge")
+	world.boss.recover=0.
 	world.boss.x=CampaignBossPressure.DASH_MIN_X
 	world.player.x=float(world.boss.x)-60.
 	world.boss.attack=2
