@@ -107,8 +107,11 @@ static func relay_switch_x(w) -> float:
 	return w.length()-580.
 
 static func context_action(w) -> String:
+	# Optional repairs require stopping. A moving or rolling hero still has its
+	# normal skill in this slot, even while passing through the repair radius.
+	if absf(w.move_axis.x)>.18 or MissionHeroAbilities.rolling(w):return ""
 	if w.section=="shore" and not w.activated.has(LANTERN_ID) and reads_ground_plate(w,LANTERN_X,52.):
-		return "arc_splice_lantern"
+		if w.objects.any(func(o):return o.id==LANTERN_ID):return "arc_splice_lantern"
 	if w.section=="relay" and not w.activated.has(RELAY_SWITCH_ID) and reads_ground_plate(w,relay_switch_x(w),64.):
 		return "arc_isolate_signal"
 	return ""

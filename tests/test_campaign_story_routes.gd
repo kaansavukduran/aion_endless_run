@@ -265,6 +265,10 @@ func repair_and_isolate() -> void:
 	w.player=Vector2(x,w.floor_at(x))
 	check(CampaignRoutes.context_action(w)=="arc_isolate_signal" and w.interact(),"The relay switch is reachable on foot through the existing action")
 	check(w.activated.has(CampaignStory.RELAY_SWITCH_ID) and w.discovered.has("story:relay_signal"),"The switch writes its physical state and forged-order clue")
+	w.begin("armadillo");w.load_section("shore")
+	w.player=Vector2(CampaignStory.LANTERN_X,0.)
+	w.move_axis=Vector2.RIGHT
+	check(w.interact() and w.roll_charges==2 and not w.activated.has(CampaignStory.LANTERN_ID),"Moving Doğukan keeps his roll input beside the repairable lantern")
 
 func run() -> void:
 	first_signal()
