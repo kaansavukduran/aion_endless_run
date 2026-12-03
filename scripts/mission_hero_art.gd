@@ -133,16 +133,6 @@ static func body_spec(w) -> Dictionary:
 	else:frame=M1CombatArt.backstep_frame(action,frame)
 	return {"hero":w.character,"action":action,"frame":frame,"mirror":face,"key":"mission-hero"}
 
-static func preview_spec(hero: String,action: String,clock: float) -> Dictionary:
-	var name: String=action
-	if action in ["focus","select"]:name="idle_fire"
-	elif action in ["launch","ability"]:name="skill"
-	elif action=="backwalk":name="walk_back"
-	if not DATA.data.clips.has(name):name="idle"
-	var clip:=clip_spec(hero,name)
-	var frame: int=posmod(int(clock*float(clip.fps)),int(clip.frames)) if bool(clip.loop) else clampi(int(clock*float(clip.fps)),0,int(clip.frames)-1)
-	return {"hero":hero,"action":name,"frame":frame,"mirror":1,"key":"mission-hero"}
-
 ## Three small earth chips arc backward from the actual shell contact point.
 static func draw_shell_contacts(view) -> void:
 	for contact in view.world.shell_contacts:

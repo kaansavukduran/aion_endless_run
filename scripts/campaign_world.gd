@@ -10,8 +10,6 @@ const RABBIT_JUMP_HOLD := 1.0
 const RABBIT_CHARGE_SECONDS := .72
 const HEROES := ["aion", "sheep", "rabbit", "eren", "armadillo", "frog"]
 const COLORS := {"aion":"ef86b7", "sheep":"f5d6a6", "wolf":"aa84d2", "owl":"e8a34f", "rabbit":"f08d55", "eren":"58c4bb", "armadillo":"c49268", "frog":"80bd64"}
-const HERO_ART=preload("res://assets/PIXEL-HEROES-PROVENANCE.json")
-const ABILITY_ART=preload("res://assets/POLISH-PROVENANCE.json")
 const VEHICLE_GUN_ART=preload("res://scripts/forge_vehicle_art.gd")
 const ARMED_ART=preload("res://assets/FORGE-HEROES-PROVENANCE.json")
 const ARMED_HEROES := ["aion","wolf","sheep","owl","rabbit","eren"]
@@ -298,7 +296,8 @@ func spawn_enemy(kind: String, x: float, y: float, index: int, mini: bool = fals
 
 func load_section(id: String) -> void:
 	assert(STAGES.has(id))
-	RunnerSourcePixels.current_section=id
+	# Only the played world records which sheets a section draws (not the title demo).
+	RunnerSourcePixels.current_section=id if prewarm_art else ""
 	paused_crouch=false
 	CampaignGrenade.cancel(self,true)
 	MissionHeroAbilities.cancel(self)
@@ -389,6 +388,7 @@ func load_section(id: String) -> void:
 	# first time, then decode its world sheets last so they stay resident.
 	if prewarm_art:CampaignPrewarm.section(self)
 	RunnerSourcePixels.enter_section(id)
+	if not prewarm_art:RunnerSourcePixels.current_section=""
 
 func choose_route(choice: String) -> bool:
 	if state == "fork_one" and choice in ["canopy", "causeway", "water"]:
@@ -536,18 +536,6 @@ func muzzle_offset() -> Vector2:
 
 func muzzle_flashing() -> bool:
 	return shot_flash>.122
-
-func legacy_muzzle_offset() -> Vector2:
-	if character=="eren" and (charging or not grounded()):
-		var atlas: Dictionary=ABILITY_ART.data.atlases["polish-abilities"]
-		var row: int=2 if charging else 3
-		var col: int=clampi(int(charge_ratio()*6),0,5) if charging else RunnerWorld.flight_frame_for(velocity.y,air_time,6)
-		var f: Dictionary=atlas.frames[row][col]
-		return (Vector2(f.weapon_grip[0],f.weapon_grip[1])-Vector2(f.origin[0],f.origin[1]))*float(atlas.scale[row])+Vector2(23,-5)
-	var atlas: Dictionary=HERO_ART.data.atlases["pixel-"+character]
-	var frame: int=clampi(int((.18-shot_flash)/.18*6.),0,5) if shot_flash>0. else 0
-	var point: Array=atlas.frames[4 if shot_flash>0. else 3][frame].muzzle
-	return Vector2(point[0],point[1])+Vector2(0,14 if charging else 0)
 
 func attack() -> void:
 	if fire_time > 0. or state != "playing" or CampaignVehicles.stunned(self) or rescue_time>0. or mount_transition!="" or MissionHeroAbilities.compact(self) or not grenade_throw.is_empty(): return

@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.66.1 · Bölüm içinde takılma yok
+
+Bir bölümde ilk kez görünen düşman, eşya ve efektler artık oyun sırasında tam görüntü sayfası çözmüyor. Bu çözmeler 35–60 ms takılmaya yol açıyordu. Gereken sayfalar bölüm geçişindeki siyah ekranın arkasında hazırlanıyor. Kullanılmayan 11 fonksiyon ve iki boş veri sabiti kaldırıldı. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
 ## 0.66.0 · Fener Kavşağı ve Kök Motoru
 
 Kırık İskele’nin son devriyesini taş siperlerden geçerek aş veya üst tabliyelerden kavşağa in. Roketatar, devriye ikmali ve pompa kendi girişlerinde işaretlenir. Fener Kıyısı’ndaki kesik hattı onarabilir, Bakır Röle’de sahte emrin izini bulabilirsin. Kök Motoru’nun son evresinde ikinci dalgadan ve hücumdan sonra çekirdek ayrı ayrı açılır. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

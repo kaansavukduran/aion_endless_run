@@ -15,10 +15,6 @@ func play_campaign() -> void:
 func confirm_hero() -> void:
 	if host.page=="characters" and not host.language_picker_open:host.start_campaign()
 
-func refresh_preview_state(tile: Button,image: RunnerHeroPreview,id: String) -> void:
-	if not is_instance_valid(image):return
-	image.set_select_state("select" if id==host.character else ("focus" if tile.has_focus() or tile.is_hovered() else "idle"))
-
 func stage_y() -> float:
 	return host.view_h*.74
 

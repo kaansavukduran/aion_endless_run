@@ -32,8 +32,5 @@ func mouth(hero: String, frame: int, flapping: bool = false, firing: bool = fals
 func aim(hero: String, direction_index: int) -> Dictionary:
 	return pose("eightway", HEROES.find(hero), posmod(direction_index, 8))
 
-func mouth_aim(hero: String, direction_index: int) -> Dictionary:
-	return pose("mouth-aim", 0 if hero == "owl" else 1, posmod(direction_index, 8))
-
 func embark(hero: String, frame: int) -> Dictionary:
 	return pose("embark", HEROES.find(hero), frame)

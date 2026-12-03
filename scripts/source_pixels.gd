@@ -127,13 +127,23 @@ static func enter_section(id: String) -> void:
 	if known_sections.is_empty() and ResourceLoader.exists(SECTION_SHEETS):
 		var data=load(SECTION_SHEETS).data
 		if data is Dictionary and data.get("sections") is Dictionary:known_sections=data.sections
-	var warm: Array=[]
+	# Sheets seen here earlier in the session come first and the generated list
+	# last, so when the budget is short the generated list is what stays warm.
+	# Hero sheets are excluded: the hero keeps them resident by drawing them.
+	var known: Array=[]
 	for path in known_sections.get(id,[]):
-		if ResourceLoader.exists(str(path)):warm.append(str(path))
+		if ResourceLoader.exists(str(path)):known.append(str(path))
+	var warm: Array=[]
 	for path in section_paths.get(id,{}):
-		if not path in warm:warm.append(path)
-	# Warm only what fits: the most recent entries within the byte budget.
-	var keep: Array=[];var bytes:=0
+		if not path in known and not hero_sheet(path):warm.append(path)
+	warm.append_array(known)
+	# Resident hero sheets are touched first so the warm-up evicts world sheets
+	# from earlier sections instead, and their size is reserved in the budget.
+	var bytes:=0
+	for path in recent.duplicate():
+		if hero_sheet(path):recent.erase(path);recent.append(path);bytes+=sheet_bytes(path)
+	# Warm only what fits: the last entries within the byte budget.
+	var keep: Array=[]
 	for i in range(warm.size()-1,-1,-1):
 		bytes+=sheet_bytes(str(warm[i]))
 		if keep.size()>=SHEET_LIMIT or (bytes>SHEET_BUDGET and not keep.is_empty()):break

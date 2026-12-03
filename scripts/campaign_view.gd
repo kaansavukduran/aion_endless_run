@@ -130,22 +130,6 @@ func follower_render_spec(index: int) -> Dictionary:
 	if not host.motion_enabled or host.options.reduced_motion:frame=0
 	return {"pose":m1_heroes.pose("sheep",action,frame),"p":Vector2(sample.p),"facing":int(sample.facing),"growth":.67,"action":action,"frame":frame}
 
-func held_gun(hero: String,p: Vector2,direction: int) -> void:
-	var row: int = frames.hero_row(hero)
-	var key: String="gun-fire" if world.shot_flash>0. else "gun-run"
-	var frame: int=clampi(int((.18-world.shot_flash)/.18*6.),0,5) if world.shot_flash>0. else 0
-	var cache_key:=hero+key+str(frame)
-	var point: Array=frames.PIXEL.data.atlases["pixel-"+hero].frames[4 if world.shot_flash>0. else 3][frame].muzzle
-	if not gun_parts.has(cache_key):
-		var pose: Dictionary = frames.pose(key,row,frame,true)
-		var factor: float = pose.scale
-		var from: Vector2 = ((Vector2(point[0],point[1])-Vector2(24,5))/factor-Vector2(pose.offset)).floor()
-		var image: Image = RunnerSourcePixels.logical_image(pose.texture)
-		var region := Rect2i(Vector2i(from),Vector2i(ceilf(37/factor),ceilf(12/factor))).intersection(Rect2i(Vector2i.ZERO,image.get_size()))
-		gun_parts[cache_key] = {"texture":RunnerSourcePixels.render_texture(image.get_region(region)),"offset":Vector2(pose.offset)+Vector2(region.position),"scale":factor}
-	var hand_offset: Vector2=world.muzzle_offset()-Vector2(float(point[0])*direction,float(point[1]))
-	draw_pose(gun_parts[cache_key],p+hand_offset,direction)
-
 func _draw() -> void:
 	if world==null: return
 	# The camera can move the foreground floor to the bottom of the viewport.
@@ -565,18 +549,6 @@ func draw_vehicle_barrel(machine: Dictionary,p: Vector2) -> void:
 	if CampaignVehicles.firing(world) and world.muzzle_flashing():
 		var muzzle: Vector2=at(world.player+world.armed_muzzle())
 		CampaignProjectileArt.draw_muzzle(self,muzzle,world.aim_direction,type,Color("b4eee6"))
-
-func draw_special_weapon() -> void:
-	# A modular weapon attachment uses the same measured muzzle as hit physics.
-	# These are twenty registered item drawings, not extra hero animation frames.
-	var gun: Dictionary=item_bank.pose(world.weapon)
-	var dimensions: Vector2=gun.size
-	dimensions*=minf(1.,42./maxf(1.,dimensions.x))
-	var muzzle: Vector2=at(world.player+world.armed_muzzle())
-	var aim: Vector2=world.aim_direction.normalized()
-	draw_set_transform(muzzle,aim.angle(),Vector2.ONE)
-	draw_texture_rect(gun.texture,Rect2(Vector2(-dimensions.x,-dimensions.y*.5),dimensions),false)
-	draw_set_transform(Vector2.ZERO)
 
 func draw_vehicle_pilot(pose: Dictionary,body: Vector2,lip: Vector2,facing: int) -> void:
 	var anchor:=at(body)
