@@ -4,7 +4,7 @@ Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVER
 
 ## 0.66.1 · Bölüm içi sayfa çözmeleri kaldırıldı (3 Aralık 2026)
 
-- Ölçüm: 11 bölümlük ilk ziyaret turunda (sabit adım, ateş ve bıçak, gerçek çizim) oyun içinde 18 sayfa çözülüyordu. Bunların yedisi tam sayfaydı ve 35–60 ms sürüyordu. Kaynaklar: `campaign-environment`, `polish-pickups`, `forge-items` (iki kez), `mission1-hive`, `m1-redraw-aion-actions`, `polish-enemies`. Şimdi 0–1 küçük şerit çözülüyor, tam sayfa çözülmüyor.
+- Ölçüm: 11 bölümlük ilk ziyaret turunda (sabit adım, ateş ve bıçak, gerçek çizim) oyun içinde 18 sayfa çözülüyordu. Bunların sekizi tam sayfaydı ve 35–60 ms sürüyordu. Kaynaklar: `campaign-environment`, `polish-pickups`, `forge-items` (iki kez), `mission1-hive`, `m1-redraw-aion-actions`, `polish-enemies`. Şimdi 0 çözülüyor (tur testi 8/8 geçti).
 - Üç neden vardı:
   - `assets/SECTION-SHEETS.json` 0.59–0.66 sanatından önceki hâlinde kalmıştı.
   - Oturum kayıtları (başlık demosunun çizdikleri dâhil) ısındırma listesinin sonuna eklendiği için bütçe dolunca üretilmiş liste dışarıda kalıyordu.
@@ -13,12 +13,12 @@ Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVER
   - Üretilmiş liste her zaman en son ısınır.
   - Ekranda olan kahraman sayfaları bütçeden önce ayrılır.
   - Başlık demosu bölüm kaydı yazmaz.
-  - `CampaignPrewarm` ayrıca kahramanın geri yürüme, bomba, yaralanma ve ölüm karelerini ve bölümdeki eşya/sandık ikonlarını keser.
+  - `CampaignPrewarm` ayrıca kahramanın 5 temel klibini (30 kare), geri yürüme, bomba, yaralanma ve ölüm karelerini ve 20 eşya ikonunun tamamını keser. Kesilen kareler süreç boyunca saklandığı için bu iş oturumda bir kez yapılır.
 - Üretici (`tests/gen_section_sheets.gd`):
   - Her bölümü ayrı bir alt süreçte tarar. Kare bankaları kestikleri kareleri süreç boyunca tuttuğu için, tek süreçte sonraki bölümler önceki bölümün kestiği sayfaları istemiyordu.
   - 40 px adımla ve savaşarak tarar.
   - Yeni sanat eklendiğinde yeniden çalıştırılmalıdır.
-- Bedel: bölüm yüklemeleri toplamda yaklaşık 1,14 s'den 1,79 s'ye çıktı (en kötü tek yükleme 291 → 427 ms, yerel). Bu süre karartmanın tam siyah orta noktasında geçer. Sonraki kare `dt` 0,05 ile sınırlı olduğu için animasyon atlamaz. Tepe bellek 72 MB bütçede kalır. 96 MB bütçe ek kazanç getirmedi.
+- Bedel: 11 bölüm yüklemesinin toplamı yaklaşık 1,14 s'den 1,41 s'ye çıktı (en kötü tek yükleme 291 → ~500 ms, yerel Xvfb). Bu süre karartmanın tam siyah orta noktasında geçer. Sonraki kare `dt` 0,05 ile sınırlı olduğu için animasyon atlamaz. Tepe bellek 72 MB bütçede kalır. 96 MB bütçe ek kazanç getirmedi.
 - Koruma:
   - `tests/render_section_tour.gd` (CI adımı) tam sayfa çözen bölümde düşer.
   - `test_perf_paths`'e 4 yeni denetim eklendi: oturum kayıtları listeyi itmez, kahraman sayfası korunur, demo kayıt yazmaz, prewarm sonrası ilk kullanımlar çözme gerektirmez.

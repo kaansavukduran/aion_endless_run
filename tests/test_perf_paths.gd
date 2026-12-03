@@ -101,8 +101,10 @@ func run() -> void:
 			if M1HeroActionArt.supports("aion",action):
 				for frame in int(M1HeroActionArt.clip_spec("aion",action).frames):M1HeroActionArt.pose("aion",action,frame)
 		var items:=ForgeItemBank.new()
-		for thing in w.pickups+w.crates:
-			if ForgeItemBank.DATA.data.frames.has(str(thing.kind)) or ForgeItemBank.SUPPLY_CELLS.has(str(thing.kind)):items.pose(str(thing.kind))
+		for kind in ForgeItemBank.DATA.data.frames:items.pose(kind)
+		var bodies:=M1HeroArt.new()
+		for action in M1HeroArt.ACTIONS:
+			for frame in int(M1HeroArt.clip_spec("aion",action).frames):bodies.pose("aion",action,frame)
 		check(RunnerSourcePixels.decodes==decodes_before,"Section %s: death, knife, rescue, captive, step-back, hit and item frames need no in-play decode"%section)
 	RunnerSourcePixels.current_section=""
 	# Loose budget: generous for slower CI runners; catches a return of per-frame scans.
