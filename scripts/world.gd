@@ -126,9 +126,6 @@ func speed() -> float:
 func boosting() -> bool:
 	return character == "wolf" and boost_held and state == "running"
 
-func max_jumps() -> int:
-	return 2 if character == "aion" else 1
-
 func release_controls() -> void:
 	cancel_charge()
 	jump_held = false

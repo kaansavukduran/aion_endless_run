@@ -2,6 +2,29 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.66.1 · Bölüm içi sayfa çözmeleri kaldırıldı (3 Aralık 2026)
+
+- Ölçüm: 11 bölümlük ilk ziyaret turunda (sabit adım, ateş ve bıçak, gerçek çizim) oyun içinde 18 sayfa çözülüyordu. Bunların sekizi tam sayfaydı ve 35–60 ms sürüyordu. Kaynaklar: `campaign-environment`, `polish-pickups`, `forge-items` (iki kez), `mission1-hive`, `m1-redraw-aion-actions`, `polish-enemies`. Şimdi 0 çözülüyor (tur testi 8/8 geçti).
+- Üç neden vardı:
+  - `assets/SECTION-SHEETS.json` 0.59–0.66 sanatından önceki hâlinde kalmıştı.
+  - Oturum kayıtları (başlık demosunun çizdikleri dâhil) ısındırma listesinin sonuna eklendiği için bütçe dolunca üretilmiş liste dışarıda kalıyordu.
+  - Isındırma, ekranda olan kahraman sayfalarını da bellekten atabiliyordu.
+- Kurallar:
+  - Üretilmiş liste her zaman en son ısınır.
+  - Ekranda olan kahraman sayfaları bütçeden önce ayrılır.
+  - Başlık demosu bölüm kaydı yazmaz.
+  - `CampaignPrewarm` ayrıca kahramanın 5 temel klibini (30 kare), geri yürüme, bomba, yaralanma ve ölüm karelerini ve 20 eşya ikonunun tamamını keser. Kesilen kareler süreç boyunca saklandığı için bu iş oturumda bir kez yapılır.
+- Üretici (`tests/gen_section_sheets.gd`):
+  - Her bölümü ayrı bir alt süreçte tarar. Kare bankaları kestikleri kareleri süreç boyunca tuttuğu için, tek süreçte sonraki bölümler önceki bölümün kestiği sayfaları istemiyordu.
+  - 40 px adımla ve savaşarak tarar.
+  - Yeni sanat eklendiğinde yeniden çalıştırılmalıdır.
+- Bedel: 11 bölüm yüklemesinin toplamı yaklaşık 1,14 s'den 1,41 s'ye çıktı (en kötü tek yükleme 291 → ~500 ms, yerel Xvfb). Bu süre karartmanın tam siyah orta noktasında geçer. Sonraki kare `dt` 0,05 ile sınırlı olduğu için animasyon atlamaz. Tepe bellek 72 MB bütçede kalır. 96 MB bütçe ek kazanç getirmedi.
+- Koruma:
+  - `tests/render_section_tour.gd` (CI adımı) tam sayfa çözen bölümde düşer.
+  - `test_perf_paths`'e 4 yeni denetim eklendi: oturum kayıtları listeyi itmez, kahraman sayfası korunur, demo kayıt yazmaz, prewarm sonrası ilk kullanımlar çözme gerektirmez.
+- Ölü kod: hiçbir yerden çağrılmayan 11 fonksiyon (`held_gun`, `draw_special_weapon`, `legacy_muzzle_offset`, `character_portrait`, `runner_region`, `max_jumps`, `mouth_aim`, `refresh_preview_state`, `endless_limited_label`, `endless_availability`, `preview_spec`) ve kullanılmayan `RUNNER_DATA`, `HERO_ART`, `ABILITY_ART` sabitleri silindi.
+- Değişmeyenler: oynanış, sonuç ve kayıt biçimi aynı. Kaynak PNG'ler bayt bayt aynı.
+
 ## 0.66.0 · Kavşak, savaş ritmi ve canlı fener hattı
 
 - Kırık İskele’nin son çatışması kara nişancısı, taş siperler ve iki basamaklı üst iniş ile kavşağa bağlanır. Kavşakta büyük panonun yerini asansörde roketatar, orta yol girişinde devriye ikmali ve aşağı inişte pompa işareti alır. Harita bunların tam açıklamasını korur. İlk görüş hattında sadece konum başlığı kalır. Eski kayıtlar yeni geçiş tabliyelerini aynı konumda alır.

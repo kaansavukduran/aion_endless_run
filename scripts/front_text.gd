@@ -59,12 +59,6 @@ const MISSION_ABILITIES := {
 	}
 }
 
-static func endless_limited_label(language: String) -> String:
-	return "Sonsuz · 4" if GameText.language_for_locale(language)=="tr" else "Endless · 4"
-
-static func endless_availability(language: String) -> String:
-	return "Sonsuz: ilk dört kahramanla." if GameText.language_for_locale(language)=="tr" else "Endless: original four heroes."
-
 static func mission_ability(language: String,hero: String) -> String:
 	var tr:=GameText.language_for_locale(language)=="tr"
 	match hero:

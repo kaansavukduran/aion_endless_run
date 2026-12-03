@@ -9,12 +9,14 @@ extends RefCounted
 static var effects: CampaignEffectsArt
 static var catalogue: CampaignCatalog
 static var heroes: M1HeroArt
+static var items: ForgeItemBank
 
 static func section(w) -> void:
 	if effects==null:
 		effects=CampaignEffectsArt.new()
 		catalogue=CampaignCatalog.new()
 		heroes=M1HeroArt.new()
+		items=ForgeItemBank.new()
 	if w.section == "arena":M1FinaleForgeArt.prewarm()
 	var kinds:={}
 	for e in w.enemies:
@@ -24,6 +26,10 @@ static func section(w) -> void:
 		for frame in 12:CampaignHive.death_pose(frame)
 	for kind in kinds:
 		for frame in 6:effects.death(kind,frame)
+	# All twenty item icons (pickups, crate contents, drops and gifts), so the
+	# first one on screen does not decode the item sheet. Cut once per session.
+	for kind in ForgeItemBank.DATA.data.frames:items.pose(kind)
+	for kind in ForgeItemBank.SUPPLY_CELLS:items.pose(kind)
 	var variants:={}
 	for npc in w.npcs:variants[int(npc.get("variant",0))]=true
 	if w.section=="fork_one":variants[CampaignRoutes.DRY_KEEPER_VARIANT]=true
@@ -31,11 +37,14 @@ static func section(w) -> void:
 		for frame in 12:catalogue.pose("rescue-npcs",variant,frame)
 	var actions: Array=M1HeroActionArt.CONTACT_ACTIONS.duplicate()
 	if str(w.section)=="fork_one":actions.append_array(M1HeroActionArt.TUNNEL_ACTIONS)
-	if w.character=="aion":
-		# Decode the shared low sheet during the travel fade, before the first duck.
-		for action in ["crouch_walk","crouch_fire"]:
-			for frame in int(M1HeroArt.clip_spec("aion",action).frames):heroes.pose("aion",action,frame)
-		actions.append_array(M1HeroActionArt.LOW_ACTIONS)
+	if str(w.character) in M1HeroArt.HEROES:
+		# Every base clip frame (30 cels), so a pose first reached mid-play does
+		# not decode the hero sheet after a warm-up released it.
+		for action in M1HeroArt.ACTIONS:
+			for frame in int(M1HeroArt.clip_spec(str(w.character),action).frames):heroes.pose(str(w.character),action,frame)
+	if w.character=="aion":actions.append_array(M1HeroActionArt.LOW_ACTIONS)
+	# The first step back, grenade or hit reads the hero's redraw sheet.
+	actions.append_array(M1HeroActionArt.ACTIONS);actions.append_array(M1HeroActionArt.REACTION_ACTIONS)
 	for action in actions:
 		if not M1HeroActionArt.supports(str(w.character),action):continue
 		for frame in int(M1HeroActionArt.clip_spec(str(w.character),action).frames):M1HeroActionArt.pose(str(w.character),action,frame)

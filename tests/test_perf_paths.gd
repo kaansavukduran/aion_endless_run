@@ -65,6 +65,21 @@ func run() -> void:
 	RunnerSourcePixels.enter_section("water")
 	check(listed.water.all(func(path):return RunnerSourcePixels.sheets.has(str(path))),"Entering water pre-decodes every listed water sheet")
 	check(RunnerSourcePixels.hero_sheet("res://assets/m1-redraw-aion.png") and not RunnerSourcePixels.hero_sheet("res://assets/aionverse-flora.png"),"Hero art is recognised without catching world art named after Aion")
+	# Sheets recorded earlier in the session never crowd out the generated list,
+	# and resident hero sheets survive the warm-up.
+	RunnerSourcePixels.sheets.clear();RunnerSourcePixels.recent.clear();RunnerSourcePixels.section_paths.clear()
+	var hero_path:="res://assets/m1-redraw-aion.png";RunnerSourcePixels.sheet(hero_path)
+	var extras:={}
+	for path in paths:
+		if not path in listed.water and not RunnerSourcePixels.hero_sheet(path) and extras.size()<RunnerSourcePixels.SHEET_LIMIT:extras[path]=true
+	RunnerSourcePixels.section_paths["water"]=extras
+	RunnerSourcePixels.enter_section("water")
+	check(listed.water.all(func(path):return RunnerSourcePixels.sheets.has(str(path))),"Session-recorded sheets do not displace the generated water list")
+	check(RunnerSourcePixels.sheets.has(hero_path),"A resident hero sheet survives a section warm-up")
+	check(RunnerSourcePixels.resident_bytes()<=RunnerSourcePixels.SHEET_BUDGET,"Warm-up with hero art stays within the byte budget")
+	RunnerSourcePixels.section_paths.clear()
+	var demo:=AionCampaignWorld.new();demo.prewarm_art=false;demo.begin("aion");demo.load_section("quay")
+	check(RunnerSourcePixels.current_section=="","The title demo world records no section sheets")
 	RunnerSourcePixels.current_section=""
 	# Prewarm: after a section load, its first kill, knife, rescue cut and
 	# captive frames are already cut, so drawing them decodes no sheet.
@@ -81,7 +96,16 @@ func run() -> void:
 		for action in actions:
 			if M1HeroActionArt.supports("aion",action):
 				for frame in int(M1HeroActionArt.clip_spec("aion",action).frames):M1HeroActionArt.pose("aion",action,frame)
-		check(RunnerSourcePixels.decodes==decodes_before,"Section %s: death, knife, rescue and captive frames need no in-play decode"%section)
+		var hero_actions: Array=M1HeroActionArt.ACTIONS+M1HeroActionArt.REACTION_ACTIONS
+		for action in hero_actions:
+			if M1HeroActionArt.supports("aion",action):
+				for frame in int(M1HeroActionArt.clip_spec("aion",action).frames):M1HeroActionArt.pose("aion",action,frame)
+		var items:=ForgeItemBank.new()
+		for kind in ForgeItemBank.DATA.data.frames:items.pose(kind)
+		var bodies:=M1HeroArt.new()
+		for action in M1HeroArt.ACTIONS:
+			for frame in int(M1HeroArt.clip_spec("aion",action).frames):bodies.pose("aion",action,frame)
+		check(RunnerSourcePixels.decodes==decodes_before,"Section %s: death, knife, rescue, captive, step-back, hit and item frames need no in-play decode"%section)
 	RunnerSourcePixels.current_section=""
 	# Loose budget: generous for slower CI runners; catches a return of per-frame scans.
 	w=world("water");w.player.x=w.length()*.8

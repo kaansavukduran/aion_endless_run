@@ -6,11 +6,10 @@ const SHEET = preload("res://assets/aion-runner.png")
 const FONT = preload("res://assets/PixelifySans.ttf")
 var title_font: FontFile=FONT.duplicate()
 const RUNNER_SHEETS = {"owl":preload("res://assets/owl-runner.png")}
-const RUNNER_DATA = preload("res://assets/FULL-RUNNER-PROVENANCE.json")
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.66.0"
+const GAME_VERSION = "0.66.1"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -654,21 +653,6 @@ func focus_language_option(generation: int) -> void:
 	var option: Control = language_picker.find_child("Language_"+language,true,false)
 	option.grab_focus()
 	refresh_interface_metadata.call_deferred(generation)
-
-func character_portrait(id: String) -> TextureRect:
-	var picture := TextureRect.new()
-	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture.custom_minimum_size = Vector2(58, 66)
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var atlas := AtlasTexture.new()
-	picture.texture = menu_hero_art.pose(id,"idle_fire",0).texture if menu_hero_art.has(id) else frames.pose("runner-"+id,1,0).texture
-	if id != "aion":
-		var mat := ShaderMaterial.new()
-		mat.shader = preload("res://scripts/companion_alpha.gdshader")
-		picture.material = mat
-	return picture
 
 func focus_later(item: Control) -> void:
 	if is_instance_valid(item) and item.is_inside_tree() and item.is_visible_in_tree() and not item.is_queued_for_deletion():
@@ -1612,11 +1596,6 @@ func prepare_web_update(_arguments: Array) -> bool:
 	if world.state == "running": pause_run()
 	save_settings()
 	return not save_failed
-
-func runner_region(id: String, row: int, frame: int) -> Rect2:
-	var data: Dictionary = RUNNER_DATA.data.characters[id]
-	var ys: Array = data.row_y
-	return Rect2(frame * 181, ys[row], 181, ys[row + 1] - ys[row])
 
 func update_friend() -> void:
 	world.pose_motion_enabled=motion
