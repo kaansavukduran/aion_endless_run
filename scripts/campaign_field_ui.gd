@@ -332,9 +332,10 @@ static func build_map(host) -> void:
 		map.custom_minimum_size.y=106. if compact else (142. if host.options.text_scale>=1.5 else 178.)
 		host.column.add_child(map)
 		detail(host,text(host,goal_key(host.world)))
-		var done:=CampaignProgress.completion(progress_profile(host))
-		detail(host,host.t("completion")%[int(done.percent),int(done.medals),int(done.medal_total),int(done.berries),int(done.berry_total)])
-		if not compact:detail(host,checkpoint(host))
+		if not compact:
+			var done:=CampaignProgress.completion(progress_profile(host))
+			detail(host,host.t("completion")%[int(done.percent),int(done.medals),int(done.medal_total),int(done.berries),int(done.berry_total)])
+			detail(host,checkpoint(host))
 	var next_page: int=(current_page+1)%(3 if compact else 2)
 	var pane: Button=host.action(text(host,["map","passages","notes"][next_page]),func():page(host,next_page))
 	var back: Button=host.action(text(host,"back"),func():open(host,"paused"))
