@@ -58,6 +58,16 @@ func run() -> void:
 	var game:=AionCampaignGame.new()
 	root.add_child(game)
 	await process_frame
+	game.world.begin("aion")
+	game.world.notice="arc_checkpoint"
+	game.world.notice_time=2.
+	game.hud_goal_context=""
+	check(game.field_hud_message()==game.t("arc_checkpoint"),"Checkpoint occupies a single contextual message slot")
+	game.world.time+=2.1
+	game.world.notice_time=0.
+	check(game.field_hud_message().contains(CampaignFieldUI.text(game,"shore_goal")),"The new objective still appears after the checkpoint notice")
+	game.world.time+=3.
+	check(game.field_hud_message().is_empty(),"The objective slot clears after its reading window")
 	game.set_process(false)
 	game.audio_enabled=false
 	game.begin_new()
@@ -88,10 +98,13 @@ func run() -> void:
 	check(CampaignFieldUI.visited(game.world).has("canopy"),"Previously seen map sections remain visited")
 	check(CampaignFieldUI.goal_key(game.world)=="pump_hint","Actual part provides the next pump goal")
 	check(CampaignFieldUI.checkpoint(game).contains(CampaignFieldUI.text(game,"checkpoint_flag")),"Last checkpoint reads real supply flag")
+	check(not CampaignFieldUI.screen_summary(game).contains(CampaignFieldUI.exploration_summary(game)),"Map overview prioritizes navigation over collections")
 	await activate(game,"CampaignMapPassages")
 	check(CampaignFieldUI.screen_summary(game).contains(CampaignFieldUI.text(game,"visited")),"Map branch status has a textual equivalent")
 	for key in ["fork_reward_upper","fork_reward_middle","fork_reward_lower"]:
 		check(CampaignFieldUI.screen_summary(game).contains(CampaignFieldUI.text(game,key)),"Map lists the same route reward as the junction sign: "+key)
+	await activate(game,"CampaignMapExploration")
+	check(CampaignFieldUI.screen_summary(game).contains(CampaignFieldUI.exploration_summary(game)),"Exploration shows actual profile progress")
 	check(CampaignFieldUI.screen_summary(game).contains(CampaignStory.latest_note(game.world,game.language)),"Discovered story clue has a textual equivalent")
 	game.world.player.y=CampaignRoutes.LOWER_FLOOR+72.
 	game.world.activated["fork_one:pump"]=true
@@ -145,6 +158,7 @@ func run() -> void:
 				game.resize(false)
 				game.menu_kind=""
 				game.world.state="playing"
+				game.hud_goal_context=""
 				game.build_ui()
 				await process_frame
 				var objective:=game.subtitle.get_global_rect()
@@ -155,7 +169,7 @@ func run() -> void:
 				check(game.subtitle.get_theme_stylebox("normal") is StyleBoxFlat,"Objective text has a theme-aware backing")
 				game.world.state="paused"
 				for kind in ["paused","map","equipment"]:
-					var pages: Array=[0] if kind=="paused" else ([0,1,2] if CampaignFieldUI.compact_panel(game) else [0,1])
+					var pages: Array=[0] if kind=="paused" else ([0,1,2] if kind=="map" or CampaignFieldUI.compact_panel(game) else [0,1])
 					for index in pages:
 						game.menu_kind=kind
 						game.set_meta("field_page",index)

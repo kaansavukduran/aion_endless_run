@@ -2,7 +2,7 @@
 
 No campaign state setters, save injection, invulnerability or debug advance API.
 """
-import argparse,json,math,time,os,shutil
+import argparse,json,math,time,os,re,shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -102,7 +102,8 @@ with sync_playwright() as pw:
         def select(name):
             if semantic:
                 label=next(b['text'] for b in front_buttons() if b['name']==name)
-                page.get_by_role('button',name=label,exact=True).press('Enter')
+                name_matches=label if name!='ContinueCampaign' else re.compile('^'+re.escape(label)+'(?: · |$)')
+                page.get_by_role('button',name=name_matches,exact=isinstance(name_matches,str)).press('Enter')
             else:
                 front_tap(name)
         if resume:
@@ -122,6 +123,8 @@ with sync_playwright() as pw:
                 return d.section === 'workshop' && d.ui_ready && d.buttons.WorkshopGo;
             }""", timeout=15000)
             button('WorkshopGo')
+            if data()['menu']=='confirm_restart':
+                button('CampaignConfirmRestart')
             page.wait_for_function("JSON.parse(document.querySelector('canvas').dataset.campaign).section === 'shore'", timeout=15000)
     last_observation={}
     def data():
@@ -211,6 +214,8 @@ with sync_playwright() as pw:
             page.wait_for_timeout(200)
         assert data()['menu'] in ('paused','dead'), data()['state']
         button('CampaignRestart')
+        if data()['menu']=='confirm_restart':
+            button('CampaignConfirmRestart')
         page.wait_for_function("""()=>{const d=JSON.parse(document.querySelector('canvas').dataset.campaign);
             return d.state==='playing' && !d.presentation && !d.menu && d.hp===1 && d.section==='shore' && d.attempts===3
         }""",timeout=15000)

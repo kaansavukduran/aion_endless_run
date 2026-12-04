@@ -35,12 +35,13 @@ static func background(view) -> void:
 
 static func draw(view, workshop) -> void:
 	var diagram_height := clampf(float(view.scene_h) * .32, 274., 485.)
-	for panel in PANELS:
-		var x: float = panel[0]
-		if visible_x(view, x, 150.):
-			var key: String = panel[1]
-			var active: bool = key == workshop.lesson or (key == "rescue" and workshop.lesson == "gift")
-			panel_art(view, view.at(Vector2(x, -diagram_height)), key, active)
+	if workshop.lesson!="jump":
+		for panel in PANELS:
+			var x: float = panel[0]
+			if visible_x(view, x, 150.):
+				var key: String = panel[1]
+				var active: bool = key == workshop.lesson or (key == "rescue" and workshop.lesson == "gift")
+				panel_art(view, view.at(Vector2(x, -diagram_height)), key, active)
 	draw_floor(view)
 	for platform: Rect2 in view.world.platforms:
 		if not visible_x(view, platform.get_center().x, platform.size.x * .5 + 4.): continue
@@ -56,7 +57,23 @@ static func draw(view, workshop) -> void:
 		if workshop.lesson == "bomb" and visible_x(view, marker.x - 375., 60.):
 			draw_throw_strip(view, view.at(Vector2(marker.x - 375., 0.)))
 		if visible_x(view, marker.x, 60.):
-			draw_marker(view, view.at(marker + Vector2(0, -62.)), true)
+			if workshop.lesson=="jump":draw_jump_target(view,marker)
+			else:draw_marker(view, view.at(marker + Vector2(0, -62.)), true)
+
+static func draw_jump_target(view, marker: Vector2) -> void:
+	var top: Vector2=view.at(CampaignWorkshop.PLATFORM.position)
+	view.draw_line(top,top+Vector2(CampaignWorkshop.PLATFORM.size.x,0.),GOLD,3.)
+	var point: Vector2=view.at(marker+Vector2(0.,-29.))
+	draw_marker(view,point,true)
+	if view.font==null:return
+	var caption: String=view.host.workshop_word("jump")
+	var font_size: int=view.host.font_size(34 if view.host.portrait else 23)
+	var width: float=view.font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+	var height: float=view.font.get_height(font_size)
+	var x:=clampf(point.x-width*.5,14.,maxf(14.,float(view.scene_w)-width-14.))
+	var origin:=Vector2(x,point.y-height-18.).round()
+	view.draw_rect(Rect2(origin-Vector2(8,5),Vector2(width+16.,height+10.)),INK)
+	view.draw_string(view.font,origin+Vector2(0,view.font.get_ascent(font_size)),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,GOLD)
 
 static func visible_x(view, x: float, margin: float) -> bool:
 	return x >= float(view.camera_x) - margin and x < float(view.camera_x) + float(view.scene_w) + margin

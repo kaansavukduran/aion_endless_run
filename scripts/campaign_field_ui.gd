@@ -7,7 +7,9 @@ const TEXT := {
 	"kit":["Ekipman","Kit"],
 	"upgrades":["Gelişim","Upgrades"],
 	"passages":["Geçitler","Passages"],
-	"notes":["Notlar","Notes"],
+	"exploration":["Keşif","Exploration"],
+	"next_goal":["Sıradaki hedef","Next objective"],
+	"no_clues":["Henüz kayıtlı ipucu yok.","No clues recorded yet."],
 	"effects":["Etkiler","Effects"],
 	"shore_short":["Kıyı","Shore"],
 	"quay_short":["İskele","Quay"],
@@ -237,12 +239,12 @@ static func upgrade_effect(host, key: String, compact: bool=false) -> String:
 
 static func screen_summary(host) -> String:
 	if host.menu_kind=="map":
-		var summary:=location(host)+" · "+checkpoint(host)+" · "+text(host,goal_key(host.world))
-		if int(host.get_meta("field_page",0))>0:
-			summary+=" · "+" · ".join(map_routes(host))
-			var note:=CampaignStory.latest_note(host.world,host.language)
-			if not note.is_empty():summary+=" · "+note
-		return summary
+		match int(host.get_meta("field_page",0)):
+			1:return " · ".join(map_routes(host))
+			2:
+				var note:=CampaignStory.latest_note(host.world,host.language)
+				return exploration_summary(host)+" · "+(text(host,"no_clues") if note.is_empty() else note)
+		return location(host)+" · "+checkpoint(host)+" · "+text(host,goal_key(host.world))
 	var w: AionCampaignWorld=host.world
 	var status:=equipment_status(host)
 	if w.weapon!="pistol":status+=" · "+text(host,"sidearm_stock")+" %d"%w.pistol_reserve
@@ -277,13 +279,14 @@ static func page(host, index: int) -> void:
 	host.set_meta("field_page",index)
 	host.build_ui()
 
-static func pair(host, left: Button, right: Button) -> void:
+static func pair(host, left: Button, right: Button) -> HBoxContainer:
 	var row:=HBoxContainer.new()
 	row.add_theme_constant_override("separation",8)
 	host.column.add_child(row)
 	for button in [left,right]:
 		button.reparent(row,false)
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	return row
 
 static func detail(host, caption: String, accent: bool=false) -> void:
 	var line: Label=host.paragraph(caption,16)
@@ -304,20 +307,20 @@ static func progress_profile(host) -> Dictionary:
 	CampaignProgress.merge_profile(Dictionary(host.saved),host.world,data)
 	return data
 
+static func exploration_summary(host) -> String:
+	var done:=CampaignProgress.completion(progress_profile(host))
+	return host.t("completion")%[int(done.percent),int(done.medals),int(done.medal_total),int(done.berries),int(done.berry_total)]
+
 static func build_map(host) -> void:
 	var compact:=compact_panel(host)
 	if compact:prepare_compact(host)
-	var current_page:=clampi(int(host.get_meta("field_page",0)),0,2 if compact else 1)
-	if current_page>0:
-		var routes:=map_routes(host)
-		if current_page==1:
-			for index in mini(routes.size(),3) if compact else routes.size():detail(host,routes[index])
-		if current_page==2 or not compact:
-			if current_page==2:
-				detail(host,checkpoint(host))
-				if routes.size()>3:detail(host,routes[3])
-			var clue:=CampaignStory.latest_note(host.world,host.language)
-			if not clue.is_empty():detail(host,clue,true)
+	var current_page:=clampi(int(host.get_meta("field_page",0)),0,2)
+	if current_page==1:
+		for route in map_routes(host):detail(host,route)
+	elif current_page==2:
+		detail(host,exploration_summary(host),true)
+		var clue:=CampaignStory.latest_note(host.world,host.language)
+		detail(host,text(host,"no_clues") if clue.is_empty() else clue)
 	else:
 		detail(host,location(host),true)
 		var map:=FieldMap.new()
@@ -329,18 +332,31 @@ static func build_map(host) -> void:
 		map.font=host.ui.theme.default_font
 		if host.options.text_scale<1.5:
 			for id in ["shore","quay","relay","arena"]:map.labels[id]=text(host,id+"_short")
-		map.custom_minimum_size.y=106. if compact else (142. if host.options.text_scale>=1.5 else 178.)
+		map.custom_minimum_size.y=92. if compact else (142. if host.options.text_scale>=1.5 else 178.)
 		host.column.add_child(map)
-		detail(host,text(host,goal_key(host.world)))
-		if not compact:
-			var done:=CampaignProgress.completion(progress_profile(host))
-			detail(host,host.t("completion")%[int(done.percent),int(done.medals),int(done.medal_total),int(done.berries),int(done.berry_total)])
-			detail(host,checkpoint(host))
-	var next_page: int=(current_page+1)%(3 if compact else 2)
-	var pane: Button=host.action(text(host,["map","passages","notes"][next_page]),func():page(host,next_page))
+		detail(host,text(host,"next_goal")+" · "+text(host,goal_key(host.world)))
+		detail(host,checkpoint(host))
+	var links:=["map","passages","exploration"]
+	var names:=["CampaignMapOverview","CampaignMapPassages","CampaignMapExploration"]
+	if compact:
+		var next_page: int=(current_page+1)%links.size()
+		var next_view: Button=host.action(text(host,links[next_page]),func():page(host,next_page))
+		next_view.name=names[next_page]
+		var close: Button=host.action(text(host,"back"),func():open(host,"paused"))
+		close.name="CampaignMapBack"
+		pair(host,next_view,close).set_meta("menu_pin",true)
+		return
+	var panes: Array[Button]=[]
+	for index in links.size():
+		var pane_index:=index
+		var pane: Button=host.action(text(host,links[index]),func():page(host,pane_index))
+		pane.name=names[index]
+		pane.disabled=index==current_page
+		panes.append(pane)
 	var back: Button=host.action(text(host,"back"),func():open(host,"paused"))
-	pane.name="CampaignMapPassages";back.name="CampaignMapBack"
-	pair(host,pane,back)
+	back.name="CampaignMapBack"
+	pair(host,panes[0],panes[1]).set_meta("menu_pin",true)
+	pair(host,panes[2],back).set_meta("menu_pin",true)
 
 static func build_equipment(host) -> void:
 	var w: AionCampaignWorld=host.world

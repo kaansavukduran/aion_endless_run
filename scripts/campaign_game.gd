@@ -60,9 +60,10 @@ var workshop_camera := Vector3.ZERO
 var workshop_go: Button
 var workshop_advanced: Button
 var workshop_map: Button
-var workshop_touch_scale := 1.
+var touch_scale := 1.
 var workshop_title: Label
 var workshop_portrait: TextureRect
+var workshop_exit_blocked := false
 var impact_hold := 0.
 var impact_cooldown := 0.
 var defeat_sound_wait := 0.
@@ -91,6 +92,10 @@ var camera_direction := 1.
 var camera_landing := Vector2.INF
 var camera_pan_x := 0.
 var menu_kind := "briefing"
+var restart_from := ""
+var restart_daily := ""
+var hud_goal_context := ""
+var hud_goal_until := 0.
 var saved: Dictionary = {}
 var save_ok := true
 var buttons: Array[Button] = []
@@ -246,8 +251,11 @@ func old(key: String) -> String: return GameText.get_text(language,key)
 func font_size(size: int) -> int: return roundi(size*options.text_scale)
 func world_hud_bottom() -> float: return hud_panel.strip_height
 func menu_title() -> String:
+	if menu_kind=="confirm_restart":return t("confirm_new_title" if restart_from in ["","workshop_pause","briefing"] else "confirm_restart_title")
 	if menu_kind=="workshop_map":return workshop_word("map")
-	if menu_kind in ["map","equipment"]:return CampaignFieldUI.text(self,menu_kind)
+	if menu_kind=="map":
+		return CampaignFieldUI.text(self,["map","passages","exploration"][clampi(int(get_meta("field_page",0)),0,2)])
+	if menu_kind=="equipment":return CampaignFieldUI.text(self,menu_kind)
 	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","result_details":"details","outro":"won","settings":"settings"}.get(menu_kind,"title"))
 
 func safe_rect(raw: Vector2) -> Rect2:
@@ -272,10 +280,10 @@ func resize(rebuild: bool=true) -> void:
 	var factor: float=safe.size.x/view_w
 	screen_transform=Transform2D(0,Vector2.ONE*factor,0,safe.position)
 	if touch_mode:
-		workshop_touch_scale=factor
+		touch_scale=factor
 		if OS.has_feature("web"):
-			workshop_touch_scale*=float(JavaScriptBridge.eval("window.innerWidth"))/maxf(1.,raw.x)
-		else:workshop_touch_scale/=maxf(1.,DisplayServer.screen_get_scale())
+			touch_scale*=float(JavaScriptBridge.eval("window.innerWidth"))/maxf(1.,raw.x)
+		else:touch_scale/=maxf(1.,DisplayServer.screen_get_scale())
 	layer.transform=screen_transform
 	var zoom:=.72 if portrait else 1.
 	view.transform=screen_transform*Transform2D(0,Vector2.ONE*zoom,0,Vector2.ZERO)
@@ -290,9 +298,14 @@ func label(value: String,size: int=20) -> Label:
 	return item
 func paragraph(value: String,size: int=20) -> Label:
 	var item:=label(value,size);item.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;return item
+func touch_target() -> float:
+	return ceilf(44./maxf(.01,touch_scale)) if touch_mode else 0.
+
 func action(value: String,callback: Callable,primary: bool=false) -> Button:
 	var item:=Button.new();item.text=value;item.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	item.custom_minimum_size.y=maxf(48.,font_size(20)*1.4+12.)
+	if menu_kind in ["paused","map","equipment","settings","confirm_restart"]:
+		item.custom_minimum_size.y=maxf(item.custom_minimum_size.y,touch_target())
 	item.add_theme_font_size_override("font_size",font_size(20));item.pressed.connect(func():sound("menu_confirm");callback.call())
 	item.focus_entered.connect(func():sound("menu_focus"))
 	if primary:item.add_theme_stylebox_override("normal",options.style("primary","accent",8))
@@ -313,7 +326,8 @@ func build_ui() -> void:
 	hud_panel=CampaignHUD.new();hud_panel.host=self;hud_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(hud_panel);hud_panel.refresh()
 	var band_height: float=hud_panel.strip_height
 	pause_button=Button.new();pause_button.name="CampaignPause";pause_button.text="II";pause_button.tooltip_text=old("pause");pause_button.add_theme_font_size_override("font_size",font_size(20));ui.add_child(pause_button)
-	pause_button.position=Vector2(view_w-72,4);pause_button.size=Vector2(64,maxf(44.,band_height-8));pause_button.pressed.connect(toggle_pause)
+	var pause_width:=maxf(64.,touch_target())
+	pause_button.position=Vector2(view_w-pause_width-8.,4.);pause_button.size=Vector2(pause_width,maxf(44.,maxf(touch_target(),band_height-8.)));pause_button.pressed.connect(toggle_pause)
 	subtitle=paragraph("",19);ui.add_child(subtitle);subtitle.position=Vector2(12,band_height+6)
 	var objective_backing:=StyleBoxFlat.new()
 	objective_backing.bg_color=options.color("background")
@@ -391,11 +405,11 @@ func build_menu() -> void:
 			column.add_child(paragraph(t("brief")))
 			if saved_can_resume():
 				action(t("continue")+" · "+old("name_"+str(saved.get("character","aion"))),resume_saved,true).name="CampaignContinue"
-			action(t("restart") if saved_can_resume() else t("start"),begin_new,true).name="CampaignBegin"
+			action(t("restart") if saved_can_resume() else t("start"),request_restart,true).name="CampaignBegin"
 			var today:=CampaignProgress.daily_key()
 			var today_best: int=int(Dictionary(saved.get("daily_best",{})).get(today,0))
 			var daily_label: String=t("daily_route")+" · "+old("name_"+CampaignProgress.daily_hero(today))+(" · "+t("daily_best")%today_best if today_best>0 else "")
-			action(daily_label,func():begin_new(today)).name="CampaignDaily"
+			action(daily_label,request_restart.bind(today)).name="CampaignDaily"
 			if not saved.is_empty() and bool(saved.get("completed",false)):
 				action(t("report"),func():
 					if world.restore(saved):menu_kind="complete";new_best=false;build_ui()).name="CampaignLastReport"
@@ -431,16 +445,25 @@ func build_menu() -> void:
 				action(workshop_word("retry"),begin_workshop).name="WorkshopRestart"
 				action(workshop_word("map"),open_workshop_map).name="WorkshopPauseMap"
 				action(workshop_word("go" if workshop_return==null else "return"),finish_workshop).name="WorkshopPauseExit"
+				if workshop_return==null:
+					action(t("back"),return_main).name="WorkshopPauseMain"
 			else:
 				CampaignFieldUI.add_pause_actions(self)
 				var controls:=action(t("controls"),func():help_return="paused";menu_kind="help";help_step=0;build_ui())
 				var settings:=action(t("settings"),func():menu_previous="paused";menu_kind="settings";settings_page=0;build_ui())
 				controls.name="CampaignControls";settings.name="CampaignSettings"
-				var restart:=action(t("restart_mission"),begin_new);restart.name="CampaignRestart"
+				var restart:=action(t("restart_mission"),request_restart);restart.name="CampaignRestart"
 				var main:=action(t("back"),return_main);main.name="CampaignPauseMain"
-				if view_h<620. and options.text_scale>=1.5:
+				if touch_mode or (view_h<620. and options.text_scale>=1.5):
 					CampaignFieldUI.pair(self,controls,settings)
 					CampaignFieldUI.pair(self,restart,main)
+		"confirm_restart":
+			var warning:=paragraph(t("confirm_restart_body"),18)
+			warning.accessibility_name=warning.text
+			column.add_child(warning)
+			action(t("confirm_restart_cancel"),cancel_restart,true).name="CampaignCancelRestart"
+			var confirm_key: String="restart" if restart_from in ["","workshop_pause","briefing"] else "restart_mission"
+			action(t(confirm_key),confirm_restart).name="CampaignConfirmRestart"
 		"map":CampaignFieldUI.build_map(self)
 		"equipment":CampaignFieldUI.build_equipment(self)
 		"dead":
@@ -508,8 +531,24 @@ func update_result_score(dt: float) -> void:
 	result_tick=tick
 
 func fit_menu(target: PanelContainer) -> void:
-	if menu_kind in ["complete","paused","map","equipment"]:await get_tree().process_frame
+	if menu_kind in ["complete","paused","map","equipment","settings","confirm_restart"]:await get_tree().process_frame
 	if not is_instance_valid(target) or not target.is_inside_tree() or not target.is_visible_in_tree(): return
+	if menu_kind in ["paused","map","equipment","settings","confirm_restart"] and target.get_combined_minimum_size().y>view_h-16.:
+		var scroll:=ScrollContainer.new()
+		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.follow_focus=true
+		var frame:=VBoxContainer.new()
+		frame.add_theme_constant_override("separation",6)
+		target.add_child(frame)
+		frame.add_child(scroll)
+		var body_height:=view_h-16.-target.get_theme_stylebox("panel").get_minimum_size().y
+		for child in column.get_children():
+			if child is Control and child.get_meta("menu_pin",false):
+				body_height-=child.get_combined_minimum_size().y+6.
+				child.reparent(frame,false)
+		scroll.custom_minimum_size.y=maxf(1.,body_height)
+		column.reparent(scroll,false)
+		column.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	target.reset_size()
 	var height: float=target.get_combined_minimum_size().y
 	target.size.y=height
@@ -522,6 +561,7 @@ func menu_back() -> bool:
 	match menu_kind:
 		"paused":close_menu();return true
 		"workshop_map":close_menu();return true
+		"confirm_restart":cancel_restart();return true
 		"map","equipment":menu_kind="paused";build_ui();return true
 		"settings":menu_kind=menu_previous;build_ui();return true
 		"result_details":menu_kind="complete";build_ui();return true
@@ -745,6 +785,7 @@ func workshop_word(key: String) -> String:
 
 func begin_workshop() -> void:
 	release_all()
+	workshop_exit_blocked=false
 	if touch_mode and active_input=="keyboard":active_input="touch"
 	workshop=CampaignWorkshop.new()
 	world=AionCampaignWorld.new()
@@ -763,15 +804,40 @@ func open_workshop_replay() -> void:
 
 func finish_workshop() -> void:
 	if workshop==null:return
-	release_all()
-	workshop=null
 	if workshop_return!=null:
+		release_all()
+		workshop=null
 		world=workshop_return;view.world=world;workshop_return=null
 		view.camera_x=workshop_camera.x;view.camera_y=workshop_camera.y;camera_pan_x=workshop_camera.z
 		menu_kind="paused"
 		build_ui()
 		return
-	begin_new()
+	request_restart()
+
+func request_restart(daily_key: String="") -> void:
+	if saved_can_resume():
+		restart_from="workshop_pause" if workshop!=null and menu_kind=="paused" else menu_kind
+		restart_daily=daily_key
+		menu_kind="confirm_restart"
+		build_ui()
+		return
+	restart_daily=daily_key
+	confirm_restart()
+
+func cancel_restart() -> void:
+	menu_kind="paused" if restart_from=="workshop_pause" else restart_from
+	restart_from=""
+	restart_daily=""
+	# Crossing the exit again can reopen the prompt without moving the hero.
+	workshop_exit_blocked=workshop!=null and world.player.x>=CampaignWorkshop.EXIT
+	build_ui()
+
+func confirm_restart() -> void:
+	var daily_key:=restart_daily
+	restart_from=""
+	restart_daily=""
+	workshop=null
+	begin_new(daily_key)
 
 func open_workshop_map() -> void:
 	if workshop==null:return
@@ -838,7 +904,8 @@ func workshop_input_hint() -> String:
 
 func layout_workshop_controls() -> void:
 	if not is_instance_valid(workshop_go):return
-	var header:=workshop.progress_text(language)
+	var first_lesson:=workshop.lesson=="jump"
+	var header:=workshop_word("title") if first_lesson else workshop.progress_text(language)
 	workshop_title.position=Vector2(12.,8.)
 	workshop_title.size.x=pause_button.position.x-24.
 	if workshop_title.text!=header:workshop_title.text=header
@@ -846,18 +913,19 @@ func layout_workshop_controls() -> void:
 	# width changes. Lay out the button using the actual wrapped line count.
 	var title_bottom:=workshop_title.position.y+workshop_title.get_line_count()*workshop_title.get_line_height()
 	var y: float=maxf(title_bottom,pause_button.position.y+pause_button.size.y)+8.
-	var hit_height:=maxf(50.,ceilf(44./maxf(.01,workshop_touch_scale))) if touch_mode else 45.
+	var hit_height:=maxf(50.,touch_target()) if touch_mode else 45.
 	for button in [workshop_go,workshop_advanced,workshop_map]:
 		button.size=Vector2(button.get_combined_minimum_size().x+10.,maxf(hit_height,button.get_combined_minimum_size().y))
 	workshop_go.position=Vector2(view_w-workshop_go.size.x-12.,y)
 	var guide_y:=y+workshop_go.size.y+8.
 	workshop_portrait.position=Vector2(12.,guide_y)
 	workshop_portrait.size=Vector2(64.,64.)
+	workshop_portrait.visible=not first_lesson
 	var cell:=WorkshopArt.elder_frame(world.time,world.time-workshop.lesson_started,motion_enabled and not options.reduced_motion,true)
 	var portrait_region:=Rect2i(cell*WorkshopArt.ELDER_CELL+9,3,98,81)
 	var portrait_art:=RunnerSourcePixels.render_cell(WorkshopArt.elder_texture().resource_path,portrait_region)
 	if workshop_portrait.texture!=portrait_art:workshop_portrait.texture=portrait_art
-	subtitle.position=Vector2(82.,guide_y)
+	subtitle.position=Vector2(12. if first_lesson else 82.,guide_y)
 	workshop_advanced.visible=workshop.at_bench(world) and not workshop.advanced
 	workshop_map.visible=workshop.at_bench(world)
 	workshop_advanced.position=Vector2(12.,subtitle.position.y+subtitle.size.y+12.)
@@ -865,6 +933,7 @@ func layout_workshop_controls() -> void:
 
 func begin_new(daily_key: String="") -> void:
 	release_all()
+	hud_goal_context=""
 	walk_assist_needs_step=false
 	var hero: String=CampaignProgress.daily_hero(daily_key) if daily_key!="" else selected_hero
 	checkpoint_invalid=false;world.begin(hero,false,daily_key);world.state="playing";menu_kind=""
@@ -878,6 +947,7 @@ func resume_saved() -> void:
 	if not saved_can_resume():return
 	if not world.restore(saved):checkpoint_invalid=true;world.begin(selected_hero);build_ui();return
 	walk_assist_needs_step=world.entry_guard
+	hud_goal_context=""
 	selected_hero=world.character
 	menu_kind="continue_offer" if world.state=="continue_offer" else ""
 	help_step=0;boss_announced=bool(world.boss.get("engaged",false))
@@ -1378,7 +1448,10 @@ func _process(dt: float) -> void:
 			world.step(simulation_dt,dt)
 			if workshop!=null:
 				workshop.step(world)
-				if workshop.lesson=="exit" and world.player.x>=CampaignWorkshop.EXIT and world.grounded(): finish_workshop();return
+				if world.player.x<CampaignWorkshop.EXIT:workshop_exit_blocked=false
+				if workshop.lesson=="exit" and not workshop_exit_blocked and world.player.x>=CampaignWorkshop.EXIT and world.grounded():
+					finish_workshop()
+					return
 	if world.state=="travel" and fade<0. and application_active:
 		if last_state!="travel":release_all()
 		if world.advance_exit(dt):start_travel()
@@ -1438,28 +1511,23 @@ func _process(dt: float) -> void:
 func update_hud() -> void:
 	if not is_instance_valid(hud_panel):return
 	hud_panel.refresh()
-	var objective:=CampaignFieldUI.objective(self) if workshop==null else workshop_word(workshop.hint_key(world))+"  ·  "+workshop_input_hint()
-	var junction_entry:=workshop==null and CampaignRoutes.show_entry_marker(world)
-	if junction_entry and CampaignFieldUI.goal_key(world)=="fork_goal":objective=CampaignFieldUI.region(self)
-	if workshop==null and not touch_mode and world.state=="playing" and not bool(world.mount.ridden):
-		var story_action:=CampaignStory.context_action(world)
-		if not story_action.is_empty():
-			var input_label:=str(pad.NAMES[interact_binding()]) if active_input=="gamepad" else "E"
-			objective=CampaignFieldUI.region(self)+" · "+t(story_action)+" ("+input_label+")"
-	if workshop==null and not bool(world.mount.ridden) and world.ammunition in [1,2,3]:objective+=" · "+t("low_ammo")
-	if workshop==null and world.notice_time>0. and world.notice!="":
-		if world.notice!="arc_checkpoint" or (save_ok and not junction_entry):objective+="\n"+t(world.notice)
+	var objective: String
 	if workshop!=null:
-		var coaching:=workshop.coaching(language,world)
-		if not coaching.is_empty():objective+="\n"+coaching
-	if not save_ok:objective+="\n"+t("save_failed")
+		objective=workshop_input_hint()
+		if workshop.lesson=="jump":
+			if workshop.hint_key(world)=="jump_tap":objective+=" · "+workshop_word("tap_jump")
+		else:
+			objective=workshop_word(workshop.hint_key(world))+"  ·  "+objective
+			var coaching:=workshop.coaching(language,world)
+			if not coaching.is_empty():objective+="\n"+coaching
+	else:
+		objective=field_hud_message()
 	var active_controls: bool=menu_kind=="" and fade<0. and world.state=="playing" and presentation_stage==""
 	pause_button.visible=active_controls
-	var pause_height:=maxf(44.,hud_panel.strip_height-8.)
+	var pause_height:=maxf(44.,maxf(touch_target(),hud_panel.strip_height-8.))
 	if not is_equal_approx(pause_button.size.y,pause_height):pause_button.size.y=pause_height
 	var interface_visible:=menu_kind=="" and presentation_stage==""
 	hud_panel.visible=interface_visible and workshop==null
-	subtitle.visible=interface_visible
 	boss_health.position.y=hud_panel.strip_height+6.
 	if boss_health.position.x+boss_health.size.x>pause_button.position.x:
 		boss_health.position.y=maxf(boss_health.position.y,pause_button.position.y+pause_button.size.y+6.)
@@ -1472,6 +1540,8 @@ func update_hud() -> void:
 		if world.notice=="boss_supply_taken" and world.notice_time>0.:objective+="\n"+t(world.notice)
 		elif CampaignBossPressure.supply_ready(world) and CampaignWeapons.sidearm_stock(world)<=CampaignBossPressure.SUPPLY_GUIDANCE and world.player.x>CampaignBossPressure.SUPPLY_X+160.:
 			objective+="\n← "+t("boss_supply_ready")
+	if not save_ok:objective=(objective+"\n" if not objective.is_empty() else "")+t("save_failed")
+	subtitle.visible=interface_visible and not objective.is_empty()
 	if subtitle.text!=objective or (workshop!=null and subtitle.size.x>view_w-94.):
 		var objective_width:=0.
 		var objective_font:=subtitle.get_theme_font("font")
@@ -1490,6 +1560,8 @@ func update_hud() -> void:
 	for key in actions:
 		var item: AionCampaignTouch=actions[key]
 		var prev_vis:=item.visible;var prev_p:=item.pressed;var prev_act:=item.action;var prev_cap:=item.caption;var prev_dis:=item.disabled;var prev_cd:=item.cooldown
+		var prev_hint:=item.lesson_highlight
+		item.lesson_highlight=key=="jump" and workshop!=null and workshop.lesson=="jump"
 		if key!="context":item.visible=active_controls
 		item.pressed=not Dictionary(held.get(key,{})).is_empty()
 		if key=="attack":
@@ -1505,8 +1577,32 @@ func update_hud() -> void:
 			item.caption=t("dive") if diving else old("control_jump");item.action="dive" if diving else "jump"
 			item.disabled=MissionHeroAbilities.compact(world)
 		if key=="context":update_touch_context(item,active_controls)
-		if item.visible and (item.visible!=prev_vis or item.pressed!=prev_p or item.action!=prev_act or item.caption!=prev_cap or item.disabled!=prev_dis or not is_equal_approx(item.cooldown,prev_cd)):
+		if item.visible and (item.visible!=prev_vis or item.pressed!=prev_p or item.action!=prev_act or item.caption!=prev_cap or item.disabled!=prev_dis or item.lesson_highlight!=prev_hint or not is_equal_approx(item.cooldown,prev_cd)):
 			item.queue_redraw()
+
+func field_hud_message() -> String:
+	var region:=CampaignFieldUI.region(self)
+	var goal:=CampaignFieldUI.goal_key(world)
+	var context:=world.section+"|"+region+"|"+goal
+	if context!=hud_goal_context:
+		hud_goal_context=context
+		hud_goal_until=world.time+3.4
+	var junction_entry:=CampaignRoutes.show_entry_marker(world)
+	if not touch_mode and world.state=="playing" and not bool(world.mount.ridden):
+		var story_action:=CampaignStory.context_action(world)
+		if not story_action.is_empty():
+			var input_label:=str(pad.NAMES[interact_binding()]) if active_input=="gamepad" else "E"
+			return t(story_action)+" ("+input_label+")"
+	if world.notice_time>0. and not world.notice.is_empty():
+		if not (world.notice=="arc_checkpoint" and (junction_entry or not save_ok)):
+			if not world.notice.begins_with("story_hero_") or world.time>=hud_goal_until:
+				# A reward or checkpoint can temporarily take the same slot.
+				if world.time<hud_goal_until:
+					hud_goal_until=maxf(hud_goal_until,world.time+world.notice_time+2.5)
+				return t(world.notice)
+	if world.time<hud_goal_until:
+		return region if junction_entry and goal=="fork_goal" else region+" · "+CampaignFieldUI.text(self,goal)
+	return ""
 
 func update_touch_context(item: AionCampaignTouch,active_controls: bool) -> void:
 	if not active_controls or not world.mount_transition.is_empty() or CampaignVehicles.stunned(world):
@@ -1709,7 +1805,8 @@ func accessible_update() -> void:
 	var entries:=[]
 	for item in ui.find_children("*","Button",true,false):
 		if item.is_visible_in_tree():entries.append({"id":str(item.get_instance_id()),"label":item.tooltip_text if item.text in ["II","‹","›"] else item.text,"disabled":item.disabled,"toggle":false,"pressed":false})
-	var summary: String=menu_title() if menu_kind!="" else hud_panel.summary
+	var summary: String=menu_title() if menu_kind!="" else (workshop_word("title") if workshop!=null else hud_panel.summary)
+	if menu_kind=="confirm_restart":summary+=" · "+t("confirm_restart_body")
 	if menu_kind in ["map","equipment"]:summary+=" · "+CampaignFieldUI.screen_summary(self)
 	if menu_kind=="" and presentation_stage=="":
 		summary+=" · "+(CampaignFieldUI.objective(self) if workshop==null else workshop_word(workshop.hint_key(world)))

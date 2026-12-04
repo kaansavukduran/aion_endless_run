@@ -105,7 +105,7 @@ func finish(expected: int) -> void:
 	previous=host.button("‹",func():select(current-1),false);previous.name="PreviousPage"
 	following=host.button("›",func():select(current+1),false);following.name="NextPage"
 	for b in [previous,following]:
-		b.custom_minimum_size=Vector2(58,maxf(56,host.ui_size(28)+12))
+		b.custom_minimum_size=Vector2(maxf(58.,host.menu_touch_target),maxf(host.menu_touch_target,maxf(56.,host.ui_size(28)+12.)))
 		b.add_theme_font_size_override("font_size",host.ui_size(22))
 	previous.accessibility_name=host.text("page_previous")
 	following.accessibility_name=host.text("page_next")
