@@ -80,6 +80,7 @@ static func atlas_cell(texture: Texture2D,index: int,cell: Vector2) -> AtlasText
 	return result
 
 static func registered_body(w,moving: bool) -> Dictionary:
+	if body_cache.is_empty():prewarm()
 	var old_frame:=body_frame(w,moving)
 	var index: int
 	if w.completed:
