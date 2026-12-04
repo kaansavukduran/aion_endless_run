@@ -59,7 +59,7 @@ static func clue_id(key: String) -> String:
 
 static func opening(w) -> void:
 	w.notice = "story_hero_" + str(w.character)
-	w.notice_time = NOTICE_SECONDS
+	w.notice_time = 7.
 
 static func latest_note(w, language: String) -> String:
 	for key: String in NOTE_ORDER:

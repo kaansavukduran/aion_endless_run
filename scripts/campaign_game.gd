@@ -1596,6 +1596,9 @@ func field_hud_message() -> String:
 	if world.notice_time>0. and not world.notice.is_empty():
 		if not (world.notice=="arc_checkpoint" and (junction_entry or not save_ok)):
 			if not world.notice.begins_with("story_hero_") or world.time>=hud_goal_until:
+				# A reward or checkpoint can temporarily take the same slot.
+				if world.time<hud_goal_until:
+					hud_goal_until=maxf(hud_goal_until,world.time+world.notice_time+2.5)
 				return t(world.notice)
 	if world.time<hud_goal_until:
 		return region if junction_entry and goal=="fork_goal" else region+" · "+CampaignFieldUI.text(self,goal)

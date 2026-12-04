@@ -58,6 +58,16 @@ func run() -> void:
 	var game:=AionCampaignGame.new()
 	root.add_child(game)
 	await process_frame
+	game.world.begin("aion")
+	game.world.notice="arc_checkpoint"
+	game.world.notice_time=2.
+	game.hud_goal_context=""
+	check(game.field_hud_message()==game.t("arc_checkpoint"),"Checkpoint occupies a single contextual message slot")
+	game.world.time+=2.1
+	game.world.notice_time=0.
+	check(game.field_hud_message().contains(CampaignFieldUI.text(game,"shore_goal")),"The new objective still appears after the checkpoint notice")
+	game.world.time+=3.
+	check(game.field_hud_message().is_empty(),"The objective slot clears after its reading window")
 	game.set_process(false)
 	game.audio_enabled=false
 	game.begin_new()

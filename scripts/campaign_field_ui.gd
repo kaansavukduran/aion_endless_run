@@ -7,7 +7,6 @@ const TEXT := {
 	"kit":["Ekipman","Kit"],
 	"upgrades":["Gelişim","Upgrades"],
 	"passages":["Geçitler","Passages"],
-	"notes":["Notlar","Notes"],
 	"exploration":["Keşif","Exploration"],
 	"next_goal":["Sıradaki hedef","Next objective"],
 	"no_clues":["Henüz kayıtlı ipucu yok.","No clues recorded yet."],
