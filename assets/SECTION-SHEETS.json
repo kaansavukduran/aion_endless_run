@@ -8,7 +8,6 @@
 		],
 		"canopy": [
 			"res://assets/aionverse-landscapes.png",
-			"res://assets/campaign-environment.png",
 			"res://assets/campaign-timber.png",
 			"res://assets/m1-forge-props.png",
 			"res://assets/m1-junction-materials.png",
@@ -18,7 +17,6 @@
 		],
 		"causeway": [
 			"res://assets/aionverse-landscapes.png",
-			"res://assets/campaign-environment.png",
 			"res://assets/campaign-timber.png",
 			"res://assets/forge-items.png",
 			"res://assets/m1-forge-props.png",
@@ -29,7 +27,6 @@
 		],
 		"fork_one": [
 			"res://assets/aionverse-landscapes.png",
-			"res://assets/campaign-environment.png",
 			"res://assets/forge-items.png",
 			"res://assets/m1-forge-props.png",
 			"res://assets/m1-junction-materials.png",
@@ -39,10 +36,7 @@
 			"res://assets/polish-pickups.png"
 		],
 		"fork_two": [
-			"res://assets/campaign-environment.png",
-			"res://assets/campaign-garden-enemies.png",
 			"res://assets/campaign-panorama.png",
-			"res://assets/campaign-root-enemies.png",
 			"res://assets/m1-melee-hands.png",
 			"res://assets/m1-root-hatch.png",
 			"res://assets/polish-pickups.png"
@@ -50,7 +44,6 @@
 		"quay": [
 			"res://assets/aionverse-landscapes.png",
 			"res://assets/arcade-machines.png",
-			"res://assets/campaign-environment.png",
 			"res://assets/campaign-field-supplies.png",
 			"res://assets/campaign-timber.png",
 			"res://assets/m1-forge-props.png",
@@ -64,8 +57,6 @@
 		"relay": [
 			"res://assets/aionverse-flora.png",
 			"res://assets/aionverse-landscapes.png",
-			"res://assets/campaign-environment.png",
-			"res://assets/campaign-heavy-machines.png",
 			"res://assets/campaign-timber.png",
 			"res://assets/forge-items.png",
 			"res://assets/m1-forge-props.png",
@@ -78,12 +69,8 @@
 		],
 		"roots": [
 			"res://assets/aionverse-flora.png",
-			"res://assets/campaign-environment.png",
 			"res://assets/campaign-field-supplies.png",
-			"res://assets/campaign-heavy-machines.png",
-			"res://assets/campaign-mini-bosses.png",
 			"res://assets/campaign-panorama.png",
-			"res://assets/campaign-root-enemies.png",
 			"res://assets/campaign-timber.png",
 			"res://assets/campaign-vehicles.png",
 			"res://assets/forge-items.png",
@@ -96,7 +83,6 @@
 		],
 		"shore": [
 			"res://assets/campaign-energy-impacts.png",
-			"res://assets/campaign-environment.png",
 			"res://assets/campaign-timber.png",
 			"res://assets/m1-forge-props.png",
 			"res://assets/m1-junction-materials.png",
@@ -108,11 +94,7 @@
 			"res://assets/woodland-creatures.png"
 		],
 		"terrace": [
-			"res://assets/campaign-environment.png",
 			"res://assets/campaign-field-supplies.png",
-			"res://assets/campaign-garden-enemies.png",
-			"res://assets/campaign-heavy-machines.png",
-			"res://assets/campaign-mini-bosses.png",
 			"res://assets/campaign-panorama.png",
 			"res://assets/campaign-timber.png",
 			"res://assets/campaign-vehicles.png",
@@ -127,14 +109,10 @@
 		],
 		"water": [
 			"res://assets/aionverse-flora.png",
-			"res://assets/campaign-environment.png",
 			"res://assets/campaign-field-supplies.png",
-			"res://assets/campaign-heavy-machines.png",
-			"res://assets/campaign-mini-bosses.png",
 			"res://assets/campaign-panorama.png",
 			"res://assets/campaign-timber.png",
 			"res://assets/campaign-vehicles.png",
-			"res://assets/campaign-water-enemies.png",
 			"res://assets/forge-items.png",
 			"res://assets/m1-forge-props.png",
 			"res://assets/m1-locks-and-traps.png",
