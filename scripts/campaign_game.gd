@@ -240,7 +240,6 @@ func cancel_web_touch(_arguments: Array) -> void:
 	if stick_touch>=0:
 		stick_touch=-1
 		if is_instance_valid(stick):stick.axis=Vector2.ZERO;stick.active=false;stick.queue_redraw()
-	update_arcade_aim()
 
 func on_web_page_hidden(_arguments: Array) -> void:
 	if not is_inside_tree():return
