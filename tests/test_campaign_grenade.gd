@@ -192,6 +192,12 @@ func run() -> void:
  pause_game.toggle_pause();pause_game.close_menu()
  pause_game.set_action('grenade','keyboard',false);advance(unspent,.30)
  check(unspent.grenades==5 and unspent.bombs.is_empty() and unspent.grenade_throw.is_empty(),'Pausing a held aim cancels it and a stale release cannot spend a grenade')
+ unspent.aim_direction=Vector2(-1.,-.5).normalized()
+ var frozen_direction: Vector2=unspent.aim_direction
+ pause_game.toggle_pause()
+ pause_game.cancel_web_touch([])
+ check(unspent.aim_direction==frozen_direction,'An unrelated browser touch cancellation preserves frozen pause aim')
+ pause_game.close_menu()
  for pause_hero in AionCampaignWorld.HEROES:
   for pause_age in [.12,.20]:
    for pause_in_tunnel in [false,true]:
