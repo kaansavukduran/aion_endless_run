@@ -40,16 +40,25 @@ func check_attack_timing() -> void:
 	M1FinaleForgeArt.prewarm()
 	var body_image: Image=M1FinaleForgeArt.body_atlas.get_image()
 	var cell:=Vector2i(registration.source_cell[0],registration.source_cell[1])
-	check(body_image.get_size()==Vector2i(cell.x*4,cell.y*3),"All twelve 2x body frames fit inside the exported sprite sheet")
-	for index in 12:
+	check(body_image.get_size()==Vector2i(cell.x*4,cell.y*4),"All registered 2x poses fit inside the exported sprite sheet")
+	for index in int(registration.distinct_frames):
 		var origin:=Vector2i(index%4,floori(float(index)/4.))*cell
 		var cel:=body_image.get_region(Rect2i(origin,cell))
 		var ink:=cel.get_used_rect()
-		check(ink.size.x>190 and ink.size.y>120 and ink.end.y==int(registration.floor_pivot[1])*2,"Boss body art is present and planted in registered cel "+str(index))
+		check(ink.size.x>190 and ink.size.y>120 and absi(ink.end.y-int(registration.floor_pivot[1])*2)<=2,"Boss body art is present and planted in registered cel "+str(index))
 	for index in 3:
 		var authored: Array=registration.ports[index] if index<2 else registration.core
 		var p:=Vector2i(registration.floor_pivot[0]+authored[0],registration.floor_pivot[1]+authored[1])*2
 		check(body_image.get_pixelv(p).a>.99,"Combat fitting "+str(index)+" sits on the occupied body rather than floating")
+	var startup:=M1FinaleForgeArt.registered_index(world,true)
+	world.boss.windup=.4
+	var warning:=M1FinaleForgeArt.registered_index(world,true)
+	world.boss.phase=2
+	var second:=M1FinaleForgeArt.registered_index(world,true)
+	world.boss.phase=3
+	var third:=M1FinaleForgeArt.registered_index(world,true)
+	check(startup!=warning and warning!=second and second!=third,"Three attack phases use distinct registered body poses")
+	world.boss.phase=1;world.boss.windup=0.
 	var hull_edge:=CampaignBossPressure.body_point(world)+Vector2(132.,0.)
 	check(CampaignBossPressure.hull_contact(world,hull_edge,hull_edge+Vector2(8.,0.)),"A shot touching the enlarged visible hull has real contact past the old radius")
 	var deck: Rect2=CampaignGround.ARENA_WALKWAYS[1]

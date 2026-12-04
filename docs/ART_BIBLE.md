@@ -1,5 +1,21 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.70.0 · Sahne ölçeği ve malzeme
+
+Kök Motoru, kahramanlarla aynı ışık yönü ve malzeme kontrastı için Mission 1 referansı. Koyu kontur silueti ayırır. Bakır, ahşap, yaprak ve camın ışığı farklıdır. Ortak oyunda küçük bir kabuk, büyük bir makine ve uzaktaki bir manzara farklı ayrıntı düzeylerinde çizilir. Kaynak dosyalar RGBA ve en az 128 px kenarlı. Yeni paftalar, çizildikleri oyun alanını her dünya pikseline iki kaynak texel düşecek şekilde kaydeder. Bu ölçü karelerin dosyadaki boyutunu ve sahnedeki ölçeğini birbirinden ayırır.
+
+Mission 1 renk ve malzeme paftaları 28 ailedeki 415 kareyi kapsar. 20 eşya ve ikmal ve 18 kapı karesiyle birlikte 453 kayıt vardır. Kare sınırları, ayak ve çizim kökeni [pafta kaydında](../assets/CAMPAIGN-COLOR-PASS.json) bulunur. Eşya kutu ölçüsü ve eldeki silahın tutuşu ayrı kaydedilir. Kare seçimi, çarpışma ve saldırı zamanları oynanış durumuna bağlıdır. Arka planda ve Sonsuz koşuda parallax ekrana çizilirken piksel sınırına oturur.
+
+Pafta yenilerken bir kareyi normal oyun yakınlığında ve hareket içinde kontrol et. Bekleme, yürüme, saldırı hazırlığı, darbe ve ölüm arasındaki geçişte zemini, namluyu, açık hedefi ve silueti karşılaştır. Küçük UI simgesi için okunaklılık, tam ekran pafta için kayıt denetimi gerekir. `python3 packaging/inspect_visual_assets.py --json build/test-results/visual-assets.json` kaynakları, yeni kayıtlı bölgeleri, örnekleme oranını ve pafta özetlerini doğrular.
+
+Üretim paftaları [art-source](art-source/) altında paket dışında tutulur. Pillow ile aşağıdaki komutları çalıştır.
+
+```sh
+python3 packaging/draw_m1_root_engine_body.py docs/art-source/root-engine-reference.png docs/art-source/root-engine-poses.png
+python3 packaging/draw_campaign_pixel_pass.py docs/art-source/campaign-material-keys.png
+python3 packaging/draw_m1_hive_defeat.py
+```
+
 ## 0.25.0 · Oyun içinde bağlanan yeni pozlar
 
 `FORGE-HEROES-PROVENANCE.json` dört yeni kaynak PNG'de 124 bağımsız çizimi kaydeder: ağızda silahlı Ömer/Melun için 24, altı kahramanın araç kapağına tırmanması için 36, normal ve ağızda yönlü nişan için 64 poz. On çizilmiş animasyon dizisi vardır; ters oynatılan altı inme dizisi ve 64 tutulmuş yön pozu yeni çizilmiş ek döngüler diye sayılmaz. [Kaynak ve oynatma kuralları](FORGE-HERO-ART.md).

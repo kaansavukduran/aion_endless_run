@@ -38,7 +38,7 @@ static func prewarm() -> void:
 		var cell:=Vector2(data.source_cell[0],data.source_cell[1])
 		var draw_cell:=Vector2(data.draw_cell[0],data.draw_cell[1])
 		var pivot:=Vector2(data.floor_pivot[0],data.floor_pivot[1])
-		for index in 12:
+		for index in int(data.distinct_frames):
 			var pose: AtlasTexture=atlas_cell(body_atlas,index,cell)
 			body_cache.append({"texture":pose,"offset":-pivot,"size":draw_cell})
 	prewarm_hardware()
@@ -79,16 +79,31 @@ static func atlas_cell(texture: Texture2D,index: int,cell: Vector2) -> AtlasText
 	result.filter_clip=true
 	return result
 
+static func registered_index(w,moving: bool) -> int:
+	if w.completed:
+		if not moving:return 15
+		var age:=collapse_clock(w)
+		if age<CampaignBossPressure.COLLAPSE_BEATS[0]:return 12
+		if age<CampaignBossPressure.COLLAPSE_BEATS[1]:return 13
+		return 14 if age<CampaignBossPressure.COLLAPSE_BEATS[2] else 15
+	var phase:=clampi(int(w.boss.phase),1,3)
+	var hurt:=float(w.boss.clock)-float(w.boss.get("hurt_at",-8.))<.14
+	if hurt and moving:return 6 if phase==1 else (7 if phase==2 else 12)
+	if float(w.boss.get("dash",0.))>0.:return 11
+	if phase==1 and float(w.boss.clock)-float(w.boss.get("port_flash_at",-2.))<.13:return 5
+	if float(w.boss.windup)>0. or float(w.boss.get("beam_warning",0.))>0.:
+		return [4,8,10][phase-1]
+	if float(w.boss.get("eruption",0.))>0. or float(w.boss.get("echo_wait",0.))>0.:
+		return [5,9,11][phase-1]
+	if CampaignBossPressure.core_exposed(w) or float(w.boss.get("recover",0.))>0.:
+		return [6,7,12][phase-1]
+	if phase==3:return 10
+	if phase==2:return 8
+	return 2+posmod(int(float(w.boss.clock)*3.5),2) if moving else 0
+
 static func registered_body(w,moving: bool) -> Dictionary:
 	if body_cache.is_empty():prewarm()
-	var old_frame:=body_frame(w,moving)
-	var index: int
-	if w.completed:
-		index=11 if not moving else (8 if old_frame.x==10 else 8+mini(3,old_frame.y))
-	else:
-		var row:=old_frame.x%4
-		index=old_frame.y%4 if row==0 else (4+old_frame.y%2 if row==1 else 6+old_frame.y%2)
-	return body_cache[index]
+	return body_cache[registered_index(w,moving)]
 
 static func draw_boss(view) -> void:
 	var w=view.world
@@ -102,12 +117,31 @@ static func draw_boss(view) -> void:
 		return
 	var tint:=Color.WHITE
 	if w.completed:tint=Color.WHITE.lerp(Color("a58b7c"),smoothstep(.65,1.65,collapse_clock(w)))
-	elif int(w.boss.phase)==3:tint=Color("ffd4a4")
+	elif float(w.boss.clock)-float(w.boss.get("hurt_at",-8.))<.095:tint=Color("ffe8be")
+	elif int(w.boss.phase)==3:tint=Color("ffe0b2")
 	view.draw_pose(drawing,pivot,CampaignBossPressure.sprite_facing(w),1.,tint)
 	if w.completed:
 		draw_collapse_parts(view,moving)
 		return
 	draw_engine(view,moving)
+	if int(w.boss.phase)>1:draw_venting(view,pivot,moving)
+
+static func draw_venting(view,pivot: Vector2,moving: bool) -> void:
+	var phase:=int(view.world.boss.phase)
+	var charged: bool=float(view.world.boss.windup)>0. or float(view.world.boss.get("beam_warning",0.))>0.
+	var direction:=float(CampaignBossPressure.sprite_facing(view.world))
+	if not moving:
+		if charged:draw_sparks(view,view.at(pivot+Vector2(91.*direction,-187.)))
+		return
+	for index in phase:
+		var age:=fposmod(float(view.world.boss.clock)*(1.6 if charged else .85)+float(index)*.28,1.)
+		var vent:=pivot+Vector2(direction*(92.+age*26.-float(index)*13.),-177.-age*(60. if charged else 33.))
+		var scale:=.55+age*.73
+		draw_signal(view,view.at(vent),Cue.DUST_DRIFT,Vector2.ONE*scale,Color(.98,.82,.66,(1.-age)*(.70 if charged else .44)))
+	if charged:
+		var core:=CampaignBossPressure.core_point(view.world)
+		var p: Vector2=view.at(core)
+		view.draw_arc(p,28.,-.85*PI,.85*PI,17,Color(.99,.63,.35,.7),2.)
 
 static func draw_reveal(view,drawing: Dictionary,pivot: Vector2,moving: bool) -> float:
 	var entering: bool=view.host.get("presentation_stage")=="boss_reveal"
@@ -140,10 +174,13 @@ static func draw_engine(view,moving: bool) -> void:
 	var ports: Array=w.boss.get("ports",[3,3])
 	if phase<3:
 		var armed:=CampaignBossPressure.active_port(w) if float(w.boss.windup)>0. else -1
+		var flash:=float(w.boss.clock)-float(w.boss.get("port_flash_at",-2.))
+		var fired:=int(w.boss.get("port_flash_side",-1)) if flash<.16 else -1
 		for i in 2:
 			var point:=CampaignBossPressure.port_point(w,i)
 			var hp:=int(ports[i]) if phase==1 else 0
-			draw_piece(view,point,2 if hp<=0 else (1 if armed==i else 0),1.,0.,Color.WHITE,.94)
+			draw_piece(view,point,2 if hp<=0 else (1 if armed==i or fired==i else 0),1.,0.,Color.WHITE,.94)
+			if fired==i and hp>0 and moving:draw_sparks(view,view.at(point)+Vector2(-7.,-3.))
 			if hp>0:
 				var p: Vector2=view.at(point)
 				for slat in hp:

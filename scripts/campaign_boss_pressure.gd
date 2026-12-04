@@ -152,6 +152,8 @@ static func fire_port(w) -> void:
 	var side:=active_port(w)
 	if int(w.boss.get("ports",[3,3])[side])<=0:return
 	w.pending_events.append("boss_port")
+	w.boss.port_flash_at=float(w.boss.clock)
+	w.boss.port_flash_side=side
 	var origin:=port_point(w,side)
 	var heading:=port_heading(w,origin)
 	for angle in PORT_SPREAD:

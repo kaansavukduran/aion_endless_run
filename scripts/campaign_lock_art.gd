@@ -4,6 +4,7 @@ extends RefCounted
 ## Ground anchors coincide with the frame's bottom edge. Authored 2×
 ## cells share the same origin through warning, motion and rest.
 const SHEET=preload("res://assets/m1-locks-and-traps.png")
+const GATES=preload("res://assets/cohesion/gates.png")
 const SLUICE=preload("res://assets/m1-sluice-trap.png")
 const ROOT_HATCH=preload("res://assets/m1-root-hatch.png")
 const ROUTE_HAZARDS=preload("res://assets/m1-route-hazards.png")
@@ -15,9 +16,9 @@ static func opening_frame(age: float,animated: bool) -> int:
 
 static func gate(v,p: Vector2,section: String,frame: int,growth:=1.) -> void:
 	var material:=1 if section in ["water","quay","relay"] else (2 if section in ["roots","arena"] else 0)
-	var cell:=RunnerSourcePixels.render_cell(SHEET.resource_path,Rect2i(64*frame,96*material,64,96))
 	var dimensions:=Vector2(128,192)*growth
-	v.draw_texture_rect(cell,Rect2((p-Vector2(dimensions.x*.5,dimensions.y)).round(),dimensions),false)
+	var area:=Rect2((p-Vector2(dimensions.x*.5,dimensions.y)).round(),dimensions)
+	v.draw_texture_rect_region(GATES,area,Rect2(256*frame,384*material,256,384),Color.WHITE,false,true)
 
 static func root_hatch(v,p: Vector2,width: float,post_height: float,opened: bool) -> void:
 	if opened:

@@ -30,9 +30,8 @@ static func texture(items: ForgeItemBank,kind: String) -> Texture2D:
   if int(registration.source_facing)<0:isolated.flip_x()
   cache[kind]=RunnerSourcePixels.render_texture(isolated)
   return cache[kind]
- var source: Image=RunnerSourcePixels.logical_image(items.pose(str(registration.display_source)).texture)
- # Preserve original pickup-cache pixels and the complete registered canvas.
- var pixels: Image=source.duplicate()
+ var source:=items.held_weapon_pixels(str(registration.display_source))
+ var pixels:=source
  if not registration.keep_runs.is_empty():
   pixels=Image.create_empty(source.get_width(),source.get_height(),false,Image.FORMAT_RGBA8)
   for run in registration.keep_runs:

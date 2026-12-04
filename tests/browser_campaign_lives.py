@@ -105,7 +105,7 @@ with sync_playwright() as playwright:
         tap_front('ContinueCampaign' if reload else 'ConfirmHero')
         if not reload:
             workshop = observe("d.ui_ready && d.section==='workshop' && d.buttons.WorkshopGo")
-            check(workshop['buttons']['WorkshopGo'][4] == ('Göreve geç' if args.locale == 'tr-TR' else 'Start mission'),
+            check(workshop['buttons']['WorkshopGo'][4] == ('Eğitimi atla' if args.locale == 'tr-TR' else 'Skip tutorial'),
                   'The workshop offers a localized direct entry into Mission 1')
             tap_campaign('WorkshopGo', workshop)
         observe("d.ui_ready && d.section==='shore'")

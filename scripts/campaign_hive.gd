@@ -227,14 +227,7 @@ static func draw_hive(view,e: Dictionary,p: Vector2) -> void:
 			var last_cel:=clampi(int(e.get("hive_last_live",0)),0,5)
 			view.draw_pose(pose(last_cel),p-Vector2(0.,live_foot_offset()))
 		else:view.draw_pose(death_pose(frame),p)
-		# One short, cosmetic contact puff. It has no blast/hitbox/score path.
-		if bool(e.get("hive_contact_pulse",false)) and number(e,"hive_contact_age")<.22:
-			var contact: float=number(e,"hive_contact_age")
-			var spread:=6.+floorf(contact*50.) if moving else 9.
-			var at: Vector2=view.at(p)
-			for side in [-1.,1.]:
-				view.draw_rect(Rect2((at+Vector2(side*spread-2.,-3.)).round(),Vector2(4.,3.)),Color("bba584"))
-				view.draw_rect(Rect2((at+Vector2(side*(spread+6.)-1.,-2.)).round(),Vector2(3.,2.)),Color("d8c4a2"))
+		draw_defeat_effects(view,e,p,moving)
 		return
 	view.draw_pose(pose(live_frame(e,moving)),p)
 	for i in 2:
@@ -242,6 +235,40 @@ static func draw_hive(view,e: Dictionary,p: Vector2) -> void:
 		var orbit:=Vector2(cos(angle)*64.,-35.+sin(angle)*28.)
 		view.draw_pose(pose(6),p+orbit,-1 if sin(angle)>0. else 1)
 	view.small_health(view.at(p+Vector2(-32.,-153.)),64.,float(e.hp)/float(e.max_hp))
+
+static func draw_defeat_effects(view,e: Dictionary,p: Vector2,moving: bool) -> void:
+	var age:=number(e,"dead_age")
+	var contact:=number(e,"hive_contact_age")
+	var grounded:=str(e.get("hive_death_phase",""))=="grounded"
+	if moving and age<.46:
+		var split:=clampf(age/.46,0.,1.)
+		for index in 3:
+			var side: float=-1. if index!=1 else 1.
+			var flight:=Vector2(side*(18.+float(index)*9.+split*88.),-47.-float(index)*15.-split*57.)
+			var point:=Vector2(p.x,p.y-number(e,"hive_death_vy")*age*.46)+flight
+			view.draw_pose(pose(6),point,-1 if side>0. else 1,.68,Color(1.,1.,1.,1.-smoothstep(.70,1.,split)))
+	if moving and not grounded and age>.22:
+		for index in 5:
+			var t:=fposmod(age-.22+float(index)*.059,.37)/.37
+			var smoke: Vector2=view.at(p+Vector2(-16.-t*34.+index*6.,-80.-t*48.))
+			var shade:=Color("645151")
+			shade.a=(1.-t)*.74
+			view.draw_rect(Rect2(smoke-Vector2(6.,3.),Vector2(12.+t*9.,7.)),shade)
+			view.draw_rect(Rect2(smoke+Vector2(-2.,-6.),Vector2(7.+t*5.,5.)),Color("a0806c",shade.a))
+		for i in 4:
+			var fall:=fposmod(age+float(i)*.12,.44)/.44
+			var drop: Vector2=view.at(p+Vector2(-18.+float(i)*11.+5.*fall,-30.+fall*fall*56.))
+			var surface: float=view.world.floor_at(p.x)
+			if CampaignGround.has_floor(surface) and drop.y>view.at(Vector2(p.x,surface)).y:continue
+			view.draw_rect(Rect2(drop,Vector2(4.,5.+fall*4.)),Color("bb672c"))
+			view.draw_rect(Rect2(drop+Vector2(1.,1.),Vector2(2.,4.)),Color("ffd36a"))
+	if bool(e.get("hive_contact_pulse",false)) and contact<.30:
+		for side in [-1.,1.]:
+			for index in 3:
+				var t:=contact/.30 if moving else .15
+				var dust: Vector2=view.at(p)+Vector2(side*(12.+float(index)*8.+t*45.),-4.-sin(PI*t)*float(7+index*3))
+				view.draw_rect(Rect2(dust.round(),Vector2(9.+5.*t,5.)),Color("94806e",(1.-t)*.74))
+				view.draw_rect(Rect2(dust.round()-Vector2(1.,2.),Vector2(5.,2.)),Color("e4c6a0",(1.-t)*.85))
 
 static func draw_warning(view,e: Dictionary) -> void:
 	if bool(e.get("defeated",false)):return

@@ -6,6 +6,9 @@ const WINDUP := .16
 const DURATION := .42
 const FUSE := 1.15
 const RADIUS := 9.
+const ENEMY_BLAST_RADIUS := 150.
+const TURRET_BLAST_RADIUS := 135.
+const BOSS_BLAST_RADIUS := 200.
 const GRAVITY := 780.
 const PHYSICS_SLICE := 1. / 120.
 const THROW_SPEED := 310.
@@ -141,14 +144,46 @@ static func step(w,dt: float) -> void:
 static func _solid_platforms(w) -> Array[Rect2]:
  var solids: Array[Rect2]=[]
  for platform in w.platforms:
-  if not w.disabled_platforms.has(platform.position.x):solids.append(platform)
- if str(w.section)=='fork_one':solids.append(CampaignRoutes.PIER)
+  if not w.disabled_platforms.has(platform.position.x):solids.append(platform.grow(RADIUS))
+ if str(w.section)=='fork_one':solids.append(CampaignRoutes.PIER.grow(RADIUS))
  return solids
 
-static func preview(w) -> Dictionary:
+static func enemy_center(enemy: Dictionary) -> Vector2:
+ return Vector2(float(enemy.x),float(enemy.y)-30.)
+
+static func reaches_enemy(enemy: Dictionary,point: Vector2) -> bool:
+ return not bool(enemy.defeated) and point.distance_squared_to(enemy_center(enemy))<ENEMY_BLAST_RADIUS*ENEMY_BLAST_RADIUS
+
+static func reaches_boss(w,point: Vector2) -> bool:
+ return bool(w.boss.active) and point.distance_squared_to(CampaignBossPressure.body_point(w))<BOSS_BLAST_RADIUS*BOSS_BLAST_RADIUS
+
+static func blast_targets(w,point: Vector2) -> PackedVector2Array:
+ var targets:=PackedVector2Array()
+ if w.state!="playing":return targets
+ for enemy in w.enemies:
+  if not reaches_enemy(enemy,point):continue
+  if bool(enemy.get("swallowed",false)) or bool(enemy.get("trapped",false)):continue
+  if bool(enemy.get("practice",false)) and str(enemy.get("practice_style",""))!="practice_grenade":continue
+  if CampaignWardens.applies(enemy) and not CampaignWardens.exposed(enemy):continue
+  targets.append(enemy_center(enemy))
+ if reaches_boss(w,point) and bool(w.boss.engaged) and CampaignBossPressure.vulnerable(w):
+  targets.append(CampaignBossPressure.core_point(w))
+ for object in w.objects:
+  var contact:=CampaignContent.blast_turret_contact(w,object,point,TURRET_BLAST_RADIUS)
+  if contact.is_finite():targets.append(contact)
+ return targets
+
+static func preview(w,previous: Dictionary={}) -> Dictionary:
  if not aiming(w):return {}
  var bomb:=_launch(w)
  var solids:=_solid_platforms(w)
+ # Compare actual launch and collision inputs. Camera and moving targets are
+ # presentation data, so neither invalidates the cached physical path.
+ var route_state:=Vector2i.ZERO
+ if CampaignRoutes.is_fork(str(w.section)):
+  route_state=Vector2i(int(CampaignRoutes.hatch_open(w)),int(CampaignRoutes.pump_open(w)))
+ var key: Array=[bomb.p,bomb.v,w.section,solids,w.pits.duplicate(),route_state,w.grenade_throw.angle,w.grenade_throw.force]
+ if previous.get("key") == key:return previous
  var points:=PackedVector2Array([bomb.p])
  var first_contact:=Vector2.INF
  var first_normal:=Vector2.ZERO
@@ -159,7 +194,7 @@ static func preview(w) -> Dictionary:
    first_normal=normal
   if index%6==5:points.append(bomb.p)
  if points[-1]!=bomb.p:points.append(bomb.p)
- return {'points':points,'contact':first_contact,'normal':first_normal,'blast':bomb.p,
+ return {'key':key,'points':points,'contact':first_contact,'normal':first_normal,'blast':bomb.p,
   'angle':float(w.grenade_throw.angle),'force':float(w.grenade_throw.force)}
 
 static func _flight_tick(w,bomb: Dictionary,tick: float,solids: Array[Rect2]) -> Vector2:
@@ -167,8 +202,7 @@ static func _flight_tick(w,bomb: Dictionary,tick: float,solids: Array[Rect2]) ->
  var velocity: Vector2=Vector2(bomb.v)+Vector2(0,GRAVITY*tick)
  var next: Vector2=old+velocity*tick
  var normal:=Vector2.ZERO
- for rect in solids:
-  var grown: Rect2=rect.grow(RADIUS)
+ for grown in solids:
   if old.x>grown.position.x+.0001 and old.x<grown.end.x-.0001 and old.y>grown.position.y+.0001 and old.y<grown.end.y-.0001:
    # An extended throw hand can meet a nearby wall. Resolve its nearest
    # solid face instead of letting a just-released bomb cross that wall.
