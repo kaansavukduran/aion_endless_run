@@ -18,6 +18,7 @@ var camera_y := 0.0
 var font: Font
 var gun_parts: Dictionary = {}
 var hero_marker: Dictionary = {}
+var grenade_preview: Dictionary = {}
 var qa_pose_bounds: Dictionary = {}
 var npc_growth_cache: Dictionary = {}
 var aion_reference_height := 0.
@@ -367,7 +368,7 @@ func draw_world() -> void:
 	if world.charging: small_health(at(world.player+Vector2(-28,-112)),56,world.charge_ratio())
 	MissionHeroArt.draw_skill_status(self)
 	draw_npcs(true) # Keep the thank-you and bag visible in front of a contacted hull.
-	if not host.grenade_preview.is_empty():CampaignGrenadeArt.draw_aim(self,host.grenade_preview)
+	if not grenade_preview.is_empty():CampaignGrenadeArt.draw_aim(self,grenade_preview)
 	for b in world.bullets:
 		var p := at(b.p)
 		if b.kind=="wave" and bool(b.get("boss_shot",false)):

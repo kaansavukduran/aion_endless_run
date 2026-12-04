@@ -107,7 +107,6 @@ var grenade_drag_origin := Vector2.ZERO
 var grenade_drag := Vector2.ZERO
 var grenade_drag_started := false
 var grenade_pad_neutral := false
-var grenade_preview: Dictionary = {}
 var held: Dictionary = {}
 var movement_keys := {}
 var left_down := false
@@ -1028,7 +1027,8 @@ func release_all() -> void:
 	var keep_paused_aim: bool=world.state=="paused"
 	var frozen_aim: Vector2=world.aim_direction
 	if bool(world.grenade_throw.get("held",false)):CampaignGrenade.cancel(world)
-	grenade_source="";grenade_preview.clear();grenade_pad_neutral=false
+	grenade_source="";grenade_pad_neutral=false
+	if is_instance_valid(view):view.grenade_preview.clear()
 	movement_keys.clear()
 	held.clear();touch_actions.clear();stick_touch=-1;left_down=false;right_down=false;up_down=false;down_down=false;mouse_stick=false;mouse_axis=Vector2.ZERO;pad_axis=Vector2.ZERO;pad_look=Vector2.ZERO
 	mouse_aim=false;auto_walk_moving=false
@@ -1066,13 +1066,13 @@ func set_action(key: String,source: String,down: bool,canceled: bool=false) -> v
 				CampaignGrenade.confirm(world)
 			grenade_pad_neutral=aimed and source.begins_with("pad")
 			grenade_source=""
-			grenade_preview.clear()
+			view.grenade_preview.clear()
 		return
 	if before==after:return
 	match key:
 		"jump":
 			if after:
-				if CampaignGrenade.aiming(world):CampaignGrenade.cancel(world);grenade_preview.clear()
+				if CampaignGrenade.aiming(world):CampaignGrenade.cancel(world);view.grenade_preview.clear()
 				world.jump_press()
 			else:world.jump_release(not canceled)
 		"attack":
@@ -1525,8 +1525,8 @@ func _process(dt: float) -> void:
 			update_grenade_aim(simulation_dt)
 			var drag_canceled:=grenade_drag_started and grenade_drag.length()<16.
 			if CampaignGrenade.aiming(world) and not drag_canceled:
-				grenade_preview=CampaignGrenade.preview(world)
-			elif not grenade_preview.is_empty():grenade_preview.clear()
+				view.grenade_preview=CampaignGrenade.preview(world)
+			elif not view.grenade_preview.is_empty():view.grenade_preview.clear()
 			if workshop!=null:
 				workshop.step(world)
 				if world.player.x<CampaignWorkshop.EXIT:workshop_exit_blocked=false
@@ -1868,11 +1868,11 @@ func metadata() -> void:
 	data.hero_skill={"phase":world.hero_skill.get("phase",""),"clock":world.hero_skill.get("clock",0.),"hits":world.hero_skill.get("hits",[]).duplicate(),"extent":world.hero_skill.get("extent",0.),"mouth":[mouth.x,mouth.y],"tongue_tip":[tongue_tip.x,tongue_tip.y]}
 	data.grenade_throw={"phase":world.grenade_throw.get("phase",""),"elapsed":world.grenade_throw.get("elapsed",0.),"released":world.grenade_throw.get("released",false)}
 	data.grenade_aim=[]
-	if not grenade_preview.is_empty():
-		var target: Vector2=grenade_preview.blast
-		var contact: Vector2=grenade_preview.contact
+	if not view.grenade_preview.is_empty():
+		var target: Vector2=view.grenade_preview.blast
+		var contact: Vector2=view.grenade_preview.contact
 		data.grenade_aim={"target":[target.x,target.y],"first_contact":[contact.x,contact.y] if contact.is_finite() else [],
-			"angle":rad_to_deg(grenade_preview.angle),"power":grenade_preview.force}
+			"angle":rad_to_deg(view.grenade_preview.angle),"power":view.grenade_preview.force}
 	data.bombs=[]
 	for bomb in world.bombs:data.bombs.append({"p":[bomb.p.x,bomb.p.y],"v":[bomb.v.x,bomb.v.y],"age":bomb.age})
 	data.grenade_blasts=[]
