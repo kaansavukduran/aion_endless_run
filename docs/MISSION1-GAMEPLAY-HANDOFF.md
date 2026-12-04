@@ -2,6 +2,14 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.69.0 · Görsel bütünlük ve bomba nişanı
+
+- Kök Motoru için 2× kaynaklı 12 gövde karesi ve aynı metal ailesinden optik yuvalar, çekirdek, kırık parçalar, ikmal kutusu ve arena fenerleri kullanılıyor. Çatışmanın çizim, isabet ve mermi çıkış noktaları tek kayıt kullanıyor. Ayak çizgisi canlı ve çöken karelerde sabit. Bakır röle parçası aynı malzeme diline alındı. Bekçilerin ayakta görünümü Aion referansının 1,42 katı. Teknisyen 1,36 katı.
+- Kovanın ilk darbe karesi canlıyken görülen son kareyi koruyor. Kanat, motor arızası, rotor ayrılması, düşüş ve zemin enkazı canlı paftanın malzemelerinden üretiliyor. Gerçek zemin temasında mevcut tek çarpma olayı çalışıyor.
+- Bomba kısa basıp bırakınca normal atılıyor. Dokunmatik ekranda Bomba'yı basılı tutup sürükle. Farede sağ tuşu basılı tutup fareyi yönelt. Klavyede G ile birlikte okları, oyun kolunda B ile birlikte sol çubuğu kullan. Yay boyunca ilk temas, sekmeler ve fünyenin patlama noktası görünüyor. Dokunmatik sürüklemeyi düğmeye geri getirerek, zıplayarak veya duraklatarak nişanı iptal edebilirsin.
+- Bomba öngörüsü ve gerçek atış aynı 120 Hz fizik adımını kullanıyor. Oyuncu sonucu onaylayana kadar cephane ve ses olayı oluşmuyor. 128 px eşiği kaynak görselin en küçük kenarına uygulanıyor. Kök Motoru referansı ve montaj koordinatları [üretim kaydında](../assets/m1-root-engine-body-PROVENANCE.json).
+- Oynanış doğrulaması için kaynak testleri, açık motor sahnesi kayıtları ve gerçek tarayıcı girdileri ayrı tutuluyor. Bu sürümde görsel öncelik Kök Motoru, kovan, bekçi ölçekleri ve görev parçaları.
+
 ## 0.68.1 · Kayıt, ilk talim ve mobil okunurluk
 
 - Karakter seçimi aktif kaydın kahramanını ve bölgesini gösterir. Geçerli bir kayıt varken yeni görev veya yeniden başlatma, kayıt değiştirilmeden önce onay ister. Vazgeçince sahnedeki konum ve kayıt korunur. Yeni görev için açılan atölyeden kahraman seçimine de dönülebilir.

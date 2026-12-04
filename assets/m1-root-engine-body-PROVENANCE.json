@@ -1,0 +1,51 @@
+{
+  "source": "Original Aion Endless Run Root Engine reference, re-inked with OpenAI ImageGen, selected and registered in the project pixel pipeline.",
+  "reference_sha256": "beff5b74f4ce26a2c93b83bd0c2c37f1216a950d556932ea289b08aa908c35c4",
+  "sha256": "9424fc6e623f386ac3e85bef264f97ed18fa2b8f52fd888069a143cc2256df5e",
+  "source_cell": [
+    648,
+    608
+  ],
+  "draw_cell": [
+    324,
+    304
+  ],
+  "floor_pivot": [
+    165,
+    296
+  ],
+  "ports": [
+    [
+      -73,
+      -151
+    ],
+    [
+      100,
+      -152
+    ]
+  ],
+  "core": [
+    28,
+    -119
+  ],
+  "idle": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "windup": [
+    4,
+    5
+  ],
+  "recover": [
+    6,
+    7
+  ],
+  "collapse": [
+    8,
+    9,
+    10,
+    11
+  ]
+}

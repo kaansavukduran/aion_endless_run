@@ -24,8 +24,10 @@ func run() -> void:
 	CampaignHive.step(w,e,.01)
 	check(w.bullets.size()==1 and int(e.drops_left)==2,"A live hive fixture really releases one honeycomb and queues two")
 	var committed: Dictionary=w.bullets[0].duplicate(true);var live_y: float=e.y
+	var live_frame:=CampaignHive.live_frame(e,true)
 	w.damage_enemy(e,CampaignHive.HP)
 	check(bool(e.defeated) and w.kills==1 and w.score>0,"Actual damage awards the hive kill once")
+	check(int(e.hive_last_live)==live_frame,"The first defeat beat retains the exact last attack cel before disarming")
 	check(int(e.get("hive_death_revision",0))==CampaignHive.DEATH_REVISION and absf(float(e.y)-live_y-CampaignHive.live_foot_offset())<.001,"Defeat converts the old optical root once into the new footprint")
 	check(float(e.windup)==0. and int(e.get("drops_left",99))==0 and float(e.get("drop_clock",99.))==0.,"Defeat immediately cancels windup and uncommitted pass bombs")
 	check(w.bullets.size()==1 and w.bullets[0]==committed,"Defeat leaves the already released honeycomb untouched")

@@ -18,6 +18,7 @@ static func section(w) -> void:
 		heroes=M1HeroArt.new()
 		items=ForgeItemBank.new()
 	if w.section == "arena":M1FinaleForgeArt.prewarm()
+	if w.section in ["fork_one","water","relay"]:M1FinaleForgeArt.prewarm_hardware()
 	var kinds:={}
 	for e in w.enemies:
 		if not bool(e.mini) and str(e.kind) in CampaignEffectsArt.LEGACY:kinds[str(e.kind)]=true

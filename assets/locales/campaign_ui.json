@@ -1,5 +1,10 @@
 {
   "en": {
+    "grenade_contact": "First contact",
+    "grenade_detonation": "Detonation",
+    "grenade_drag_tip": "Tap Bomb to throw. Hold and drag to aim, then release.",
+    "grenade_mouse_tip": "Right click to throw. Hold and aim with the mouse, then release.",
+    "grenade_pad_tip": "Tap to throw. Hold and aim with the left stick, then release.",
     "confirm_new_title": "Start a new mission?",
     "confirm_restart_title": "Restart this mission?",
     "confirm_restart_body": "This replaces your checkpoint and resets the active mission. Records, medals and strawberries stay saved.",
@@ -43,6 +48,11 @@
     "prefs_failed": "Settings could not be saved. Please try again."
   },
   "tr": {
+    "grenade_contact": "İlk temas",
+    "grenade_detonation": "Patlama",
+    "grenade_drag_tip": "Atmak için Bomba’ya dokun. Nişan almak için basılı tut, sürükle ve bırak.",
+    "grenade_mouse_tip": "Atmak için sağ tıkla. Nişan almak için sağ tuşu tut, fareyi yönelt ve bırak.",
+    "grenade_pad_tip": "Atmak için kısa bas. Nişan almak için basılı tut, sol çubuğu yönelt ve bırak.",
     "confirm_new_title": "Yeni görev başlatılsın mı?",
     "confirm_restart_title": "Görev baştan başlatılsın mı?",
     "confirm_restart_body": "Aktif görevin ve kontrol noktan sıfırlanır. Rekorların, madalyaların ve çileklerin saklanır.",

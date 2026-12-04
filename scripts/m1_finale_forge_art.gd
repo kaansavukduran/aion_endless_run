@@ -13,25 +13,46 @@ const SERVICE_LIGHT := Color("addcb3")
 const LANTERNS := [1780., 2055., 2340., 2640., 2850.]
 const LANTERN_ORDER := [0, 1, 2, 1, 2]
 
-const FITTINGS_PATH := "res://assets/m1-root-engine-fittings.png"
+const BODY_PATH := "res://assets/m1-root-engine-body.png"
+const HARDWARE_PATH := "res://assets/m1-root-engine-hardware.png"
+static var body_atlas: Texture2D
+static var hardware_atlas: Texture2D
+static var body_cache: Array[Dictionary] = []
+static var hardware_cache: Array[AtlasTexture] = []
 const TELEMETRY_PATH := "res://assets/m1-root-engine-telemetry.png"
 const CELL := 64.
 const FITTING_SOURCE_CELL := 128.
-const SHEET_COLUMNS := 5
 const SIGNAL_CELL := 32.
 const SIGNAL_COLUMNS := 4
 enum Cue {PORT_LOCK, ROOT_EDGE, CHARGE, WAVE, ECHO, RETURN, SUPPLY_READY, SUPPLY_SPENT,
 	COPPER_CHIP, STEEL_CHIP, DUST_IMPACT, DUST_DRIFT, ROOT_HOOK, ROOT_FORK, PORT_HIT, ROOT_FISSURE}
-const SHUTTER_CELS := [3,4,8]
-const CHARGE_RIG := [Vector2(-78.,-141.),Vector2(91.,-159.)]
+const SHUTTER_CELS := [3,6,7]
 
 static func motion_enabled(view) -> bool:
 	return view.host.motion_enabled and not view.host.options.reduced_motion
 
 static func prewarm() -> void:
-	for cel in 15:
-		RunnerSourcePixels.render_cell(FITTINGS_PATH,fitting_region(cel))
+	if body_atlas==null:
+		body_atlas=load(BODY_PATH) as Texture2D
+		var data: Dictionary=CampaignBossPressure.ART_REGISTRATION.data
+		var cell:=Vector2(data.source_cell[0],data.source_cell[1])
+		var draw_cell:=Vector2(data.draw_cell[0],data.draw_cell[1])
+		var pivot:=Vector2(data.floor_pivot[0],data.floor_pivot[1])
+		for index in 12:
+			var pose: AtlasTexture=atlas_cell(body_atlas,index,cell)
+			body_cache.append({"texture":pose,"offset":-pivot,"size":draw_cell})
+	prewarm_hardware()
 	RunnerSourcePixels.sheet(TELEMETRY_PATH)
+
+static func prewarm_hardware() -> void:
+	if hardware_atlas!=null:return
+	hardware_atlas=load(HARDWARE_PATH) as Texture2D
+	for index in 15:
+		hardware_cache.append(atlas_cell(hardware_atlas,index,Vector2.ONE*FITTING_SOURCE_CELL))
+
+static func hardware(cel: int) -> AtlasTexture:
+	if hardware_atlas==null:prewarm_hardware()
+	return hardware_cache[cel]
 
 static func collapse_clock(w) -> float:
 	return CampaignBossPressure.VICTORY_SECONDS if w.state=="complete" else float(w.victory_time)
@@ -51,63 +72,56 @@ static func body_frame(w,moving: bool) -> Vector2i:
 	var frame:=posmod(int(float(w.boss.clock)*8.),6) if moving else 3
 	return Vector2i(row,frame)
 
+static func atlas_cell(texture: Texture2D,index: int,cell: Vector2) -> AtlasTexture:
+	var result:=AtlasTexture.new()
+	result.atlas=texture
+	result.region=Rect2(Vector2(index%4,floori(float(index)/4.))*cell,cell)
+	result.filter_clip=true
+	return result
+
+static func registered_body(w,moving: bool) -> Dictionary:
+	var old_frame:=body_frame(w,moving)
+	var index: int
+	if w.completed:
+		index=11 if not moving else (8 if old_frame.x==10 else 8+mini(3,old_frame.y))
+	else:
+		var row:=old_frame.x%4
+		index=old_frame.y%4 if row==0 else (4+old_frame.y%2 if row==1 else 6+old_frame.y%2)
+	return body_cache[index]
+
 static func draw_boss(view) -> void:
 	var w=view.world
 	if not bool(w.boss.active) and not w.completed:return
 	var pivot:=CampaignBossPressure.floor_pivot(w)
 	if pivot.x<view.camera_x-192. or pivot.x>view.camera_x+view.scene_w+192.:return
 	var moving:=motion_enabled(view)
-	var index:=body_frame(w,moving)
-	var drawing: Dictionary=view.catalogue.pose("root-engine",index.x,index.y)
+	var drawing:=registered_body(w,moving)
 	if not w.completed and not bool(w.boss.engaged):
-		if draw_reveal(view,drawing,pivot,moving)>=.92:
-			draw_rig(view,pivot,index.x%4)
-			draw_engine(view,moving)
+		if draw_reveal(view,drawing,pivot,moving)>=.92:draw_engine(view,moving)
 		return
 	var tint:=Color.WHITE
-	if w.completed:tint=Color.WHITE.lerp(Color("957b6c"),smoothstep(.65,1.65,collapse_clock(w)))
-	view.draw_pose(drawing,pivot,CampaignBossPressure.sprite_facing(w),CampaignBossPressure.BODY_SCALE,tint)
+	if w.completed:tint=Color.WHITE.lerp(Color("a58b7c"),smoothstep(.65,1.65,collapse_clock(w)))
+	elif int(w.boss.phase)==3:tint=Color("ffd4a4")
+	view.draw_pose(drawing,pivot,CampaignBossPressure.sprite_facing(w),1.,tint)
 	if w.completed:
-		if moving and collapse_clock(w)<CampaignBossPressure.COLLAPSE_BEATS[0]:draw_rig(view,pivot,2)
 		draw_collapse_parts(view,moving)
 		return
-	draw_rig(view,pivot,index.x%4)
 	draw_engine(view,moving)
-
-static func draw_rig(view,pivot: Vector2,pose: int) -> void:
-	var w=view.world
-	var phase:=int(w.boss.phase)
-	var direction:=float(CampaignBossPressure.sprite_facing(w))
-	var charging:=float(w.boss.get("dash",0.))>0.
-	for side in [-1.,1.]:
-		var handed: float=side*direction
-		var back: bool=float(side)>0.
-		var shoulder:=Vector2(91.,-166.) if back else Vector2(-96.,-175.)
-		if phase==3:shoulder=CHARGE_RIG[int(back)]
-		var shoulder_x:=pivot.x+direction*shoulder.x
-		var shoulder_y:=pivot.y+shoulder.y+8.*float(pose==1)
-		if charging:shoulder_y+=14.
-		draw_piece(view,Vector2(shoulder_x,shoulder_y),phase+9,handed,0.,Color("b49c84") if back else Color.WHITE,1.14)
-		var tread_x:=pivot.x+handed*(91. if back else 77.)
-		var support: float=w.floor_at(tread_x)
-		if not CampaignGround.has_floor(support):continue
-		# The toe sole, not the texture rectangle, lands on its own local floor.
-		var tread_growth:=.96 if back else 1.10
-		draw_piece(view,Vector2(tread_x,support-24.*tread_growth),14 if phase==3 else 13,handed,0.,Color("b49c84") if back else Color.WHITE,tread_growth)
 
 static func draw_reveal(view,drawing: Dictionary,pivot: Vector2,moving: bool) -> float:
 	var entering: bool=view.host.get("presentation_stage")=="boss_reveal"
 	var progress:=0.
 	if entering:progress=clampf(float(view.host.presentation_time)/1.30,0.,1.) if moving else 1.
-	var scale:=CampaignBossPressure.BODY_SCALE
-	var size: Vector2=Vector2(drawing.size)*scale
-	var offset: Vector2=Vector2(drawing.offset)*scale
-	var shown:=roundf(lerpf(64.*scale,size.y,smoothstep(0.,1.,progress)))
+	var size: Vector2=drawing.size
+	var offset: Vector2=drawing.offset
+	var shown:=roundf(lerpf(64.,size.y,smoothstep(0.,1.,progress)))
 	var texture: Texture2D=drawing.texture
 	var source:=texture.get_size()
 	var foot: Vector2=view.at(pivot)
 	var tint:=Color("938987").lerp(Color.WHITE,progress)
-	view.draw_texture_rect_region(texture,Rect2(foot+(offset+Vector2(0.,size.y-shown)).round(),Vector2(size.x,shown)),Rect2(Vector2.ZERO,Vector2(source.x,source.y*shown/size.y)),tint)
+	view.draw_set_transform(foot,0.,Vector2(float(CampaignBossPressure.sprite_facing(view.world)),1.))
+	view.draw_texture_rect_region(texture,Rect2((offset+Vector2(0.,size.y-shown)).round(),Vector2(size.x,shown)),Rect2(Vector2.ZERO,Vector2(source.x,source.y*shown/size.y)),tint)
+	view.draw_set_transform(Vector2.ZERO)
 	if entering:
 		view.caption(view.host.t("arena"),Vector2(view.scene_w*.12,view.scene_h*.22),24)
 		if moving:
@@ -128,7 +142,7 @@ static func draw_engine(view,moving: bool) -> void:
 		for i in 2:
 			var point:=CampaignBossPressure.port_point(w,i)
 			var hp:=int(ports[i]) if phase==1 else 0
-			draw_piece(view,point,2 if hp<=0 else (1 if armed==i else 0))
+			draw_piece(view,point,2 if hp<=0 else (1 if armed==i else 0),1.,0.,Color.WHITE,.94)
 			if hp>0:
 				var p: Vector2=view.at(point)
 				for slat in hp:
@@ -140,7 +154,7 @@ static func draw_engine(view,moving: bool) -> void:
 				if not moving:burst=Vector2(0.,-6.)
 				draw_sparks(view,view.at(point)+burst)
 	if CampaignBossPressure.core_exposed(w):
-		draw_piece(view,core,9 if phase==3 else 5)
+		draw_piece(view,core,5 if phase==3 else 4)
 		return
 	draw_piece(view,core,SHUTTER_CELS[phase-1])
 	var impact:=float(w.boss.clock)-float(w.boss.get("shield_contact",-5.))
@@ -149,13 +163,9 @@ static func draw_engine(view,moving: bool) -> void:
 		var scatter:=12.+(floorf(impact*35.)*4. if moving else 0.)
 		draw_sparks(view,view.at(core)+Vector2(side*(35.+scatter),-6.))
 
-static func fitting_region(cel: int) -> Rect2i:
-	var cell:=int(FITTING_SOURCE_CELL)
-	return Rect2i(Vector2i(cel%SHEET_COLUMNS,floori(float(cel)/SHEET_COLUMNS))*cell,Vector2i.ONE*cell)
-
-static func draw_piece(view,origin: Vector2,cel: int,flip: float=1.,angle: float=0.,tint: Color=Color.WHITE,growth: float=CampaignBossPressure.BODY_SCALE) -> void:
+static func draw_piece(view,origin: Vector2,cel: int,flip: float=1.,angle: float=0.,tint: Color=Color.WHITE,growth: float=1.) -> void:
 	view.draw_set_transform(view.at(origin).round(),angle,Vector2(flip*growth,growth))
-	view.draw_texture_rect(RunnerSourcePixels.render_cell(FITTINGS_PATH,fitting_region(cel)),Rect2(Vector2.ONE*(-CELL*.5),Vector2.ONE*CELL),false,tint)
+	view.draw_texture_rect(hardware(cel),Rect2(Vector2.ONE*(-CELL*.5),Vector2.ONE*CELL),false,tint)
 	view.draw_set_transform(Vector2.ZERO)
 
 static func draw_signal(view,point: Vector2,cel: Cue,scale: Vector2=Vector2.ONE,tint: Color=Color.WHITE) -> void:
@@ -179,7 +189,7 @@ static func draw_port_drop(view,index: int,moving: bool) -> void:
 	var x:=contact.x+side*42.*progress
 	var home_y:=support_height(w,x,17.)-11.*1.16
 	var point:=Vector2(x,lerpf(contact.y,home_y,progress*progress))
-	draw_piece(view,point,6,side,side*progress*.21*(1.-progress),Color("c6a99b"),1.16)
+	draw_piece(view,point,8,side,side*progress*.21*(1.-progress),Color("ddbc9b"),.90)
 
 static func draw_collapse_parts(view,moving: bool) -> void:
 	var w=view.world
@@ -190,26 +200,26 @@ static func draw_collapse_parts(view,moving: bool) -> void:
 		var phase:=clampf(armour_time/.82,0.,1.) if moving else 1.
 		for side in [-1.,1.]:
 			var handed: float=float(side)*CampaignBossPressure.sprite_facing(w)
-			var start: Vector2=CHARGE_RIG[int(float(side)>0.)]
-			var start_x:=absf(start.x)
-			var start_y:=start.y
+			var start:=CampaignBossPressure.port_point(w,0 if side<0. else 1)
+			var start_x:=absf(start.x-pivot.x)
+			var start_y:=start.y-pivot.y
 			var x: float=pivot.x+handed*lerpf(start_x,139.,phase)
 			var terrain:=support_height(w,x,23.)-11.*1.5
 			var y:=lerpf(pivot.y+start_y,terrain,phase*phase)-sin(phase*PI)*18.
-			draw_piece(view,Vector2(x,y),12 if phase<.9 else 6,handed,handed*sin(phase*PI)*.42,Color.WHITE,lerpf(1.14,1.5,phase))
+			draw_piece(view,Vector2(x,y),8 if phase<.9 else 9,handed,handed*sin(phase*PI)*.42,Color.WHITE,lerpf(.96,1.35,phase))
 			if moving and phase<.42:draw_sparks(view,view.at(Vector2(x,y))-Vector2(handed*12.,7.))
 			if moving:draw_ground_impact(view,x,armour_time-.68,handed)
 	var core_time:=t-CampaignBossPressure.COLLAPSE_BEATS[1]
 	var shed_start:=CampaignBossPressure.core_point(w)+Vector2(0.,22.)
 	if moving and core_time<0.:
 		var neck:=CampaignBossPressure.core_point(w).lerp(shed_start,clampf(1.+core_time/.64,0.,1.))
-		draw_piece(view,neck,9 if w.boss.get("defeat_core_exposed",false) else 8)
+		draw_piece(view,neck,5 if w.boss.get("defeat_core_exposed",false) else 7)
 	if core_time>=0.:
 		var phase:=clampf(core_time/.76,0.,1.) if moving else 1.
 		var x:=pivot.x+80.*phase*float(CampaignBossPressure.sprite_facing(w))
 		var y:=lerpf(shed_start.y,support_height(w,x,10.)-9.*CampaignBossPressure.BODY_SCALE,phase*phase)
 		var heat:=smoothstep(.6,1.25,core_time)
-		draw_piece(view,Vector2(x,y),7,1.,0.,Color.WHITE.lerp(Color("8d7771"),heat))
+		draw_piece(view,Vector2(x,y),9,1.,0.,Color.WHITE.lerp(Color("8d7771"),heat))
 		if moving and phase<.36:draw_sparks(view,view.at(Vector2(x,y))-Vector2(5.,14.))
 		if moving:draw_ground_impact(view,x,core_time-.65,-float(CampaignBossPressure.sprite_facing(w)))
 	var dust_time:=t-CampaignBossPressure.COLLAPSE_BEATS[2]
@@ -379,7 +389,8 @@ static func draw_supply(view) -> void:
 	var foot: Vector2=view.at(CampaignBossPressure.supply_point(w))
 	var ready:=CampaignBossPressure.supply_ready(w)
 	var recharge:=float(w.boss.get("supply_cooldown",0.))
-	draw_signal(view,foot-Vector2(0.,31.),Cue.SUPPLY_READY if ready else Cue.SUPPLY_SPENT,Vector2(2.,2.))
+	var tex: AtlasTexture=hardware(10 if ready else 11)
+	view.draw_texture_rect(tex,Rect2(foot-Vector2(32.,63.),Vector2(64.,64.)),false)
 	if recharge>0.:
 		var interval: float=CampaignBossPressure.SUPPLY_RECHARGE[clampi(int(w.boss.phase)-1,0,2)]
 		var charged:=1.-clampf(recharge/interval,0.,1.)
@@ -400,16 +411,8 @@ static func draw_lanterns(view) -> void:
 		if x<view.camera_x-24. or x>view.camera_x+view.scene_w+24.:continue
 		var base: Vector2=view.at(Vector2(x,w.floor_at(x))).round()
 		var lit: bool=w.completed and (w.state=="complete" or w.victory_time>=CampaignBossPressure.LANTERN_BEATS[LANTERN_ORDER[i]])
-		view.draw_rect(Rect2(base+Vector2(-10.,-5.),Vector2(20.,5.)),VOID)
-		view.draw_rect(Rect2(base+Vector2(-4.,-50.),Vector2(8.,46.)),VOID)
-		view.draw_rect(Rect2(base+Vector2(-2.,-48.),Vector2(3.,43.)),COPPER)
-		var head:=base-Vector2(0.,53.)
 		if lit:
-			view.draw_rect(Rect2(head-Vector2(18.,17.),Vector2(36.,33.)),Color("e5a96322"))
-			view.draw_rect(Rect2(head-Vector2(14.,20.),Vector2(28.,39.)),Color("e5a96322"))
-		view.draw_rect(Rect2(head-Vector2(8.,12.),Vector2(16.,24.)),VOID)
-		view.draw_rect(Rect2(head-Vector2(11.,10.),Vector2(22.,4.)),COPPER)
-		view.draw_rect(Rect2(head+Vector2(-9.,8.),Vector2(18.,4.)),COPPER)
-		view.draw_rect(Rect2(head-Vector2(6.,6.),Vector2(12.,14.)),LIGHT if lit else ASH)
-		view.draw_rect(Rect2(head-Vector2(1.,6.),Vector2(2.,14.)),COPPER)
-		if lit:view.draw_rect(Rect2(base+Vector2(-13.,-3.),Vector2(26.,3.)),Color("e5a96370"))
+			var light:=base+Vector2(15.,-49.)
+			view.draw_rect(Rect2(light-Vector2(18.,14.),Vector2(36.,31.)),Color("e5a96322"))
+			view.draw_rect(Rect2(light-Vector2(14.,19.),Vector2(28.,38.)),Color("e5a96322"))
+		view.draw_texture_rect(hardware(13 if lit else 12),Rect2(base-Vector2(32.,63.),Vector2(64.,64.)),false)

@@ -32,8 +32,9 @@ static func disarm(e: Dictionary) -> void:
 
 static func begin_death(w,e: Dictionary) -> void:
 	if str(e.get("kind",""))!=KIND or not bool(e.get("defeated",false)):return
-	disarm(e)
 	if int(e.get("hive_death_revision",0))==DEATH_REVISION:return
+	e.hive_last_live=live_frame(e,true)
+	disarm(e)
 	var age:=clampf(number(e,"dead_age"),0.,60.)
 	var from_y:=number(e,"y")+live_foot_offset()
 	e.hive_death_revision=DEATH_REVISION;e.dead_age=age
@@ -211,15 +212,21 @@ static func pose(frame: int) -> Dictionary:
 		cels[frame]={"texture":texture,"offset":-origin*scale,"size":region.size*scale}
 	return cels[frame]
 
+static func live_frame(e: Dictionary,moving: bool) -> int:
+	if int(e.get("drops_left",0))>0:return 4 if float(e.get("drop_clock",0.))>.1 else 5
+	if float(e.get("windup",0.))>0.:return 3
+	return posmod(int(number(e,"age")*13.),3) if moving else 0
+
 static func draw_hive(view,e: Dictionary,p: Vector2) -> void:
 	var moving: bool=view.host.motion_enabled and not view.host.options.reduced_motion
 	var age: float=e.age
-	var frame:=posmod(int(age*13.),3) if moving else 0
-	if int(e.get("drops_left",0))>0:frame=4 if float(e.get("drop_clock",0.))>.1 else 5
-	elif float(e.windup)>0.:frame=3
 	if bool(e.defeated):
 		if not death_visible(e):return
-		view.draw_pose(death_pose(death_frame(e,moving)),p)
+		var frame:=death_frame(e,moving)
+		if frame==0:
+			var last_cel:=clampi(int(e.get("hive_last_live",0)),0,5)
+			view.draw_pose(pose(last_cel),p-Vector2(0.,live_foot_offset()))
+		else:view.draw_pose(death_pose(frame),p)
 		# One short, cosmetic contact puff. It has no blast/hitbox/score path.
 		if bool(e.get("hive_contact_pulse",false)) and number(e,"hive_contact_age")<.22:
 			var contact: float=number(e,"hive_contact_age")
@@ -229,7 +236,7 @@ static func draw_hive(view,e: Dictionary,p: Vector2) -> void:
 				view.draw_rect(Rect2((at+Vector2(side*spread-2.,-3.)).round(),Vector2(4.,3.)),Color("bba584"))
 				view.draw_rect(Rect2((at+Vector2(side*(spread+6.)-1.,-2.)).round(),Vector2(3.,2.)),Color("d8c4a2"))
 		return
-	view.draw_pose(pose(frame),p)
+	view.draw_pose(pose(live_frame(e,moving)),p)
 	for i in 2:
 		var angle: float=age*4.+PI*i if moving else PI*.2+PI*i
 		var orbit:=Vector2(cos(angle)*64.,-35.+sin(angle)*28.)
@@ -241,7 +248,7 @@ static func draw_warning(view,e: Dictionary) -> void:
 	var clock: float=e.windup
 	var color:=Color("efab4b");color.a=.6+(.4*(1.-clock/WINDUP))
 	for i in 3:
-		var fall_x: float=move_toward(float(e.x),float(e.pass_end),PASS_SPEED*float(i)*DROP_INTERVAL)+float(e.pass_dir)*35.
+		var fall_x: float=move_toward(number(e,"x"),number(e,"pass_end",number(e,"x")),PASS_SPEED*float(i)*DROP_INTERVAL)+number(e,"pass_dir")*35.
 		var ground: float=view.world.floor_at(fall_x)
 		if not CampaignGround.has_floor(ground):continue
 		var a: Vector2=view.at(Vector2(fall_x,ground))

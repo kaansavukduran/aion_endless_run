@@ -21,8 +21,8 @@ static func backstep_frame(action: String,frame: int) -> int:
  # The registered stride cels run in the opposite order on contact.
  return 5-frame if action in ["walk_back","crouch_walk_back","tunnel_walk_back","tongue_walk_back","tongue_crouch_walk_back"] else frame
 
-static func body_spec(w) -> Dictionary:
- if w.character not in M1HeroArt.HEROES and M1HeroArt.has(w.character):return M1HeroArt._provider().body_spec(w)
+static func body_spec(w,throw_elapsed: float=-1.) -> Dictionary:
+ if w.character not in M1HeroArt.HEROES and M1HeroArt.has(w.character):return M1HeroArt._provider().body_spec(w,throw_elapsed)
  var action: String='idle_fire';var frame:=0
  var crouched: bool=w.crouching() or w.charging
  if crouched:
@@ -46,7 +46,8 @@ static func body_spec(w) -> Dictionary:
  var throw_state: Dictionary=throw_value if throw_value is Dictionary else {}
  var throwing: bool=not throw_state.is_empty()
  if throwing:
-  action='crouch_grenade_throw' if crouched else 'grenade_throw';frame=CampaignGrenade.frame_at(float(throw_state.elapsed))
+  action='crouch_grenade_throw' if crouched else 'grenade_throw'
+  frame=CampaignGrenade.frame_at(float(throw_state.elapsed) if throw_elapsed<0. else throw_elapsed)
  if CampaignRoutes.low_ceiling(w) and M1HeroActionArt.supports(w.character,'tunnel_idle'):
   if throwing:action='tunnel_throw'
   elif absf(w.velocity.x)>1.:action='tunnel_walk_back' if w.velocity.x*body_facing(w)<-1. else 'tunnel_walk'
