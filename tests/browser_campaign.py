@@ -391,16 +391,21 @@ with sync_playwright() as pw:
             check(math.dist(data()['grenade_blasts'][0]['p'],predicted)<1.5,'Virtual Xbox B releases once at the previewed fuse endpoint')
             page.evaluate('qaPadConnect(false)');canvas.focus()
             if a.browser=='chromium':
-                page.wait_for_function('()=>{const d=JSON.parse(document.querySelector("canvas").dataset.campaign);return d.state==="playing" && !d.grenade_throw.phase && d.grenade_blasts.length===0}')
+                # Start at a safe checkpoint. Enemies can close on the
+                # standing hero during the preceding independent pad probe.
+                page.set_viewport_size({'width':852,'height':393})
+                restart_mission()
                 current=data();stock=current['grenades'];rect=current['actions']['grenade']
                 bx,by=xy(rect[0]+rect[2]/2,rect[1]+rect[3]/2)
-                touch('touchStart',[(1,bx,by)])
-                touch('touchMove',[(1,bx-42,by-38)])
+                touch('touchStart',[(0,bx,by)])
                 page.wait_for_function('JSON.parse(document.querySelector("canvas").dataset.campaign).grenade_aim?.target')
+                touch('touchMove',[(0,bx-39,by-31)])
+                page.wait_for_function('JSON.parse(document.querySelector("canvas").dataset.campaign).grenade_aim?.angle < 44')
                 touch('touchCancel',[])
                 page.wait_for_function('!JSON.parse(document.querySelector("canvas").dataset.campaign).grenade_throw.phase')
                 page.wait_for_timeout(350)
                 check(data()['grenades']==stock,'Browser touchcancel discards a held grenade before any release reaches the world')
+                page.set_viewport_size({'width':1280,'height':720})
     if a.play_through or a.rescue_only:
         held=set();stages=[];retries=0;last_jump=0.;last_melee=0.;last_bomb=0.;started=time.monotonic();last_report=started;completed=False;rescues_tested=[];settle_until=0.;steering_id=None;board_attempts=set();vehicle_inputs=[];fork_inputs=[];rescue_presentations=[];terrain_samples={}
         def keys(wanted):
