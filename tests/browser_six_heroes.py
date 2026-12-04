@@ -361,9 +361,8 @@ class Probe:
         self.wait(lambda p:p['front'] is not None, 'opening metadata', timeout=120)
         if self.read()['front'].get('intro'):
             self.event('opening_skip_key','Enter');self.page.keyboard.press('Enter')
-        self.wait(lambda p:p['front'] and not p['front']['intro'] and p['dataset'].get('uiReady')=='true', 'actionable main menu', timeout=30)
-        self.front_button('StartCampaign')
-        self.wait(lambda p:p['dataset'].get('page')=='characters' and p['dataset'].get('uiReady')=='true', 'characters page')
+        self.wait(lambda p:p['front'] and not p['front']['intro'] and p['dataset'].get('page')=='characters'
+                  and p['dataset'].get('uiReady')=='true', 'direct character picker', timeout=30)
         selected = self.read()['front']['selected']
         targets = ['sheep',self.hero] if selected==self.hero else [self.hero]
         for hero in targets:
@@ -378,11 +377,14 @@ class Probe:
             self.wait(lambda p:p['front'] and p['front']['selected']==hero and p['dataset'].get('uiReady')=='true','selection acknowledgment '+hero)
         self.stage='direct-launch'
         self.front_button('ConfirmHero')
-        self.wait(lambda p:p['campaign'] and p['campaign']['ui_ready'],'Mission 1 scene after actual Play',timeout=30)
-        packets=self.page.evaluate('sixProbe.packets')
-        intro = [p['campaign'] for p in packets if p.get('campaign')]
-        self.check(all(p['menu']=='' and not p['presentation'] for p in intro),
-                   'Play does not insert a briefing, tutorial, or intro cinematic')
+        workshop=self.wait(lambda p:p['campaign'] and p['campaign']['section']=='workshop'
+                           and p['campaign']['ui_ready'], 'the playable workshop', timeout=30)
+        self.check(workshop['campaign']['buttons']['WorkshopGo'][4]=='Eğitimi atla',
+                   'The optional workshop offers a visible Skip tutorial action')
+        self.campaign_button('WorkshopGo')
+        self.wait(lambda p:p['campaign'] and p['campaign']['section']=='shore'
+                  and p['campaign']['ui_ready'] and not p['campaign']['travel_active']
+                  and not p['campaign']['menu'], 'playable shore after skipping the workshop', timeout=30)
         d=self.read()['campaign'];self.check(d['character']==self.hero,'The selected identity enters Mission 1')
         self.check(d['state']=='playing','First ready game frame accepts ordinary input')
         self.canvas.focus()

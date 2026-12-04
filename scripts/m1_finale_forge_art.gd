@@ -57,21 +57,6 @@ static func hardware(cel: int) -> AtlasTexture:
 static func collapse_clock(w) -> float:
 	return CampaignBossPressure.VICTORY_SECONDS if w.state=="complete" else float(w.victory_time)
 
-static func body_frame(w,moving: bool) -> Vector2i:
-	if w.completed:
-		var t:=collapse_clock(w)
-		if not moving:return Vector2i(11,5)
-		if t<CampaignBossPressure.COLLAPSE_BEATS[0]:return Vector2i(10,1)
-		var progress:=inverse_lerp(CampaignBossPressure.COLLAPSE_BEATS[0],1.72,t)
-		return Vector2i(11,clampi(int(progress*6.),0,5))
-	var phase:=clampi(int(w.boss.phase)-1,0,2)
-	var attacking:=float(w.boss.windup)>0. or float(w.boss.get("dash",0.))>0. or float(w.boss.get("echo_wait",0.))>0.
-	attacking=attacking or float(w.boss.get("beam_warning",0.))>0. or float(w.boss.get("eruption",0.))>0.
-	var recovering:=CampaignBossPressure.core_exposed(w) or float(w.boss.get("recover",0.))>0.
-	var row:=phase*4+(1 if attacking else (2 if recovering else 0))
-	var frame:=posmod(int(float(w.boss.clock)*8.),6) if moving else 3
-	return Vector2i(row,frame)
-
 static func atlas_cell(texture: Texture2D,index: int,cell: Vector2) -> AtlasTexture:
 	var result:=AtlasTexture.new()
 	result.atlas=texture
@@ -99,7 +84,9 @@ static func registered_index(w,moving: bool) -> int:
 		return [6,7,12][phase-1]
 	if phase==3:return 10
 	if phase==2:return 8
-	return 2+posmod(int(float(w.boss.clock)*3.5),2) if moving else 0
+	if not moving:return 0
+	# Cross the planted neutral cels between opposite weight shifts.
+	return [2,0,3,1][posmod(int(float(w.boss.clock)*6.),4)]
 
 static func registered_body(w,moving: bool) -> Dictionary:
 	if body_cache.is_empty():prewarm()

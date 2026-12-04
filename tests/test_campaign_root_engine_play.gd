@@ -96,7 +96,7 @@ func check_attack_timing() -> void:
 	world.player=Vector2(2240.,world.floor_at(2240.));world.invulnerable=0.;world.shield_charge=0.
 	world.step_boss(.01)
 	var marked_x:=float(world.boss.beam_x)
-	check(M1FinaleForgeArt.body_frame(world,false)==Vector2i(5,3),"The boss shows the root attack pose with a stable frame in reduced motion")
+	check(M1FinaleForgeArt.registered_index(world,false)==8,"The drawn body keeps the root warning pose in reduced motion")
 	CampaignBossPressure.step_eruption(world,CampaignBossPressure.ERUPTION_WARNING-.01)
 	check(world.hp==1 and CampaignBossPressure.hud_cue(world)=="boss_beam_move","The marked ground cannot damage before the full warning")
 	var saved:=AionCampaignWorld.new()
