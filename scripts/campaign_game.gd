@@ -392,6 +392,10 @@ func build_menu() -> void:
 			if saved_can_resume():
 				action(t("continue")+" · "+old("name_"+str(saved.get("character","aion"))),resume_saved,true).name="CampaignContinue"
 			action(t("restart") if saved_can_resume() else t("start"),begin_new,true).name="CampaignBegin"
+			var today:=CampaignProgress.daily_key()
+			var today_best: int=int(Dictionary(saved.get("daily_best",{})).get(today,0))
+			var daily_label: String=t("daily_route")+" · "+old("name_"+CampaignProgress.daily_hero(today))+(" · "+t("daily_best")%today_best if today_best>0 else "")
+			action(daily_label,func():begin_new(today)).name="CampaignDaily"
 			if not saved.is_empty() and bool(saved.get("completed",false)):
 				action(t("report"),func():
 					if world.restore(saved):menu_kind="complete";new_best=false;build_ui()).name="CampaignLastReport"
@@ -464,6 +468,8 @@ func build_menu() -> void:
 				add_result_tally()
 				column.add_child(paragraph(t("life_rescues")+" %d · "%rescues+t("elapsed")+" "+elapsed_time(world.time)+" · "+t("continue_count")+" %d"%world.continues_used,18))
 				if new_best:column.add_child(paragraph(t("new_best"),17))
+			if not compact and world.daily!="":
+				column.add_child(paragraph(t("daily_route")+" "+world.daily+" · "+t("daily_best")%int(Dictionary(saved.get("daily_best",{})).get(world.daily,world.score)),17))
 			column.add_child(paragraph(t("to_be_continued"),20))
 			var replay:=action(t("restart"),begin_new,true);replay.name="CampaignReplay"
 			var details:=action(t("details"),func():detail_page=0;menu_kind="result_details";build_ui());details.name="CampaignReportDetails"
@@ -577,6 +583,7 @@ func report_lines() -> Array[String]:
 		t("fastest")+": "+elapsed_time(float(record.get("time",world.time)))+" · "+t("best_rescues")+": "+str(record.get("rescues",world.rescued.size()))]
 	var tally:=result_breakdown()
 	if not tally.is_empty():values.append(tally)
+	values.append(t("progress_run")%[world.run_medals.size(),world.run_berries.size()])
 	values.append(t("rank_label")%CampaignRank.grade(world)+" · "+t("rank_breakdown")%[CampaignRank.total(world),CampaignRank.part_points(world,"rescue"),CampaignRank.part_points(world,"damage"),CampaignRank.part_points(world,"secret"),CampaignRank.part_points(world,"chain"),CampaignRank.part_points(world,"continue")])
 	values.append(t("life_rescues")+" %d · "%world.life_rescues()+t("continue_count")+" %d"%world.continues_used)
 	if new_best:values.append(t("new_best"))
@@ -856,10 +863,11 @@ func layout_workshop_controls() -> void:
 	workshop_advanced.position=Vector2(12.,subtitle.position.y+subtitle.size.y+12.)
 	workshop_map.position=Vector2(12.,workshop_advanced.position.y+(workshop_advanced.size.y+7. if workshop_advanced.visible else 0.))
 
-func begin_new() -> void:
+func begin_new(daily_key: String="") -> void:
 	release_all()
 	walk_assist_needs_step=false
-	checkpoint_invalid=false;world.begin(selected_hero);world.state="playing";menu_kind=""
+	var hero: String=CampaignProgress.daily_hero(daily_key) if daily_key!="" else selected_hero
+	checkpoint_invalid=false;world.begin(hero,false,daily_key);world.state="playing";menu_kind=""
 	CampaignStory.opening(world)
 	presentation_stage="";presentation_time=0.
 	help_step=0;help_return="";outro_step=0;boss_announced=false
@@ -924,6 +932,7 @@ func save_checkpoint() -> void:
 			record.losses=mini(world.losses,int(record.get("losses",world.losses)))
 			records[key]=record
 	data.performance=records
+	CampaignProgress.merge_profile(saved,world,data)
 	var content:=JSON.stringify(data)
 	var file:=FileAccess.open("user://campaign.tmp",FileAccess.WRITE)
 	var disk_ok:=false
@@ -1411,6 +1420,7 @@ func _process(dt: float) -> void:
 			sound("hurt" if event=="vehicle_impact" else "blast")
 		if event.begins_with("chain:"):sound_chain(int(event.trim_prefix("chain:")))
 		elif event.begins_with("shot:"):sound_weapon(event.trim_prefix("shot:"))
+		elif event=="medal":sound("secret")
 		elif event=="rocket_impact" or ENCOUNTER_SOUNDS.has(event):sound(event)
 		elif event in ["melee","grenade","grenade_bounce","grenade_blast","hero_roll","hero_tongue","hero_contact","sprint_ignite","blast","pickup","rescue","hurt","cut","rescue_gift","gift_drop","npc_contact","secret","mechanism","enemy_shot","scout_shot","lob_throw","guardian","boss_attack","boss_port","boss_wave","boss_beam","boss_charge_warning","complete","checkpoint","enemy","armour_hit","shield_hit"]:sound(event)
 	if checkpoint_dirty and menu_kind!="briefing":save_checkpoint()

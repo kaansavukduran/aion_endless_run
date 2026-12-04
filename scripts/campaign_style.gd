@@ -20,7 +20,7 @@ static func defeat(w,e: Dictionary,base: int,style: String) -> void:
 	var id: String=str(e.id)
 	if w.awarded.has(id):return
 	w.kills+=1;w.award(id,base)
-	w.chain=w.chain+1 if w.chain_time>0. else 1;w.chain_time=CHAIN_WINDOW;w.best_chain=maxi(w.best_chain,w.chain)
+	w.chain=w.chain+1 if w.chain_time>0. else 1;w.chain_time=CHAIN_WINDOW;w.best_chain=maxi(w.best_chain,w.chain);w.section_best_chain=maxi(w.section_best_chain,w.chain)
 	# Feel only: a pulse for the badge and a chime that rises with the chain.
 	if w.chain>=2:w.chain_pulse=PULSE_SECONDS;w.pending_events.append("chain:%d"%mini(w.chain,CHIME_STEPS+1))
 	var bonus: int=mini(4,maxi(0,w.chain-1))*25+(25 if style in ["melee","stomp"] else 0)

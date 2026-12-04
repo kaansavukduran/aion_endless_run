@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.68.0 · Günün Rotası, madalyalar ve gizli çilekler
+
+Görev ekranındaki Günün Rotası, o güne ait sabit bir bölüm düzeni ve kahramanla başlar; günün en iyi skoru saklanır. Her bölüm darbesiz geçiş, 4'lü zincir ve tüm bekçileri kurtarma için madalya verir. Sekiz bölümde tek zıplamayla çıkılan yüksek bir platformda gizli bir çilek durur. Haritada tamamlanma yüzdesi, madalya ve çilek sayısı görünür. Hiçbiri puanı, rütbeyi veya zorluğu değiştirmez. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
 ## 0.67.0 · Zincir ve rütbe
 
 Art arda öldürmeler kahramanın başının üstünde zincir sayacı ve sönen bir süre çubuğu gösterir. Her adımda biraz daha tiz bir zil çalar, puan baloncukları da zincir uzadıkça büyür. Puan kuralı değişmedi. Görev sonunda S, A, B veya C rütbesi verilir; bir sonraki rütbe için ne gerektiği yazar. Görevi bitiren herkes en az C alır. Rütbe puanının dökümü Ayrıntılar'dadır. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

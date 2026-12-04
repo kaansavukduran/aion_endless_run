@@ -2,6 +2,15 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.68.0 · Günün Rotası, bölüm madalyaları, gizli çilekler (4 Aralık 2026)
+
+- Hepsi isteğe bağlı hedeftir: puan, rütbe, stok, düşman ve rota değişmez (`tests/test_campaign_progress.gd`, 89 kontrol).
+- Günün Rotası (`CampaignProgress.daily_*`): anahtar yerel tarih `YYYY-AA-GG`; tohum `1+abs(hash)%1999999999`; kahraman tohumdan seçilir ve `selected_hero` değişmez. Brifingde `CampaignDaily` düğmesi. Bitirilen günlük görevin en iyi skoru profilde `daily_best` altında son 30 gün tutulur.
+- Bölüm madalyaları: `MEDAL_SECTIONS` (9 bölüm, çatallar hariç). Darbesiz (`losses` bölüm başından beri aynı), 4'lü zincir (`section_best_chain`), bekçiler (yalnız `KEEPER_SECTIONS`, gizli oda tutsakları sayılmaz). Toplam 26. Bölüm geçişinde ve arena zaferinde hesaplanır, notice + `medal` olayı (sır sesi).
+- Gizli çilek: `BERRY_SECTIONS` (8 bölüm). Yolun %25'inden sonra, son 300 px'ten önce, zeminden 40–95 px yüksekteki en yüksek ≥60 px platformda (zıplama yaklaşık 113 px yükselir). Puan ve güç vermez; aynı görevde geri gelmez.
+- Profil: `save_checkpoint` içinde `CampaignProgress.merge_profile` madalya, çilek, görülen bölüm ve günlük skorları önceki kayıtla birleştirir. Haritada "Tamamlanma %X · madalya a/26 · çilek b/8"; sonuç Ayrıntılar'ında bu görevin madalya/çilek sayısı.
+- Kapsam dışı: Sönen Fener modu (zorlaştırır), co-op ve hayalet tekrar (büyük mimari iş, ayrı onay gerekir).
+
 ## 0.67.0 · Zincir hissi ve S/A/B/C rütbesi (4 Aralık 2026)
 
 - Kullanıcı kararı: önce anlık his, hedef cihaz telefon, oyun zorlaşmayacak. İsabet duraklaması/ekran sarsıntısı ve kahraman ustalığı görevleri kapsam dışı bırakıldı. Var olan 35 ms isabet duraklaması olduğu gibi kalır.

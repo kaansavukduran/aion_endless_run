@@ -102,6 +102,12 @@ var chain_time := 0.
 ## Seconds left of the badge pulse after a chain step (presentation only).
 var chain_pulse := 0.
 var best_chain := 0
+## 0.68.0 optional goals for this mission (profile copies live in the save).
+var daily := ""
+var run_medals := {}
+var run_berries := {}
+var section_losses_start := 0
+var section_best_chain := 0
 var score_popups: Array[Dictionary] = []
 var bridge_timers: Dictionary = {}
 var travel_target := ""
@@ -259,7 +265,7 @@ func steer_aim(target: Vector2,dt: float) -> void:
 func player_hit_radius() -> float:
 	return 17. if crouching() else 30.
 
-func begin(hero: String, practice: bool = false) -> void:
+func begin(hero: String, practice: bool = false, daily_key: String = "") -> void:
 	workshop_mode = practice
 	pending_events.clear()
 	character = hero if hero in HEROES else "aion"
@@ -268,6 +274,9 @@ func begin(hero: String, practice: bool = false) -> void:
 	hp = max_hp; grenades = 5; score = 0; kills = 0; shots = 0
 	time=0.;walk_distance=0.;victory_time=0.;assists.clear();assist_attacks=0
 	var run_rng:=RandomNumberGenerator.new();run_rng.randomize();run_seed=run_rng.randi_range(1,2000000000)
+	daily=daily_key
+	if daily!="":run_seed=CampaignProgress.daily_seed(daily)
+	run_medals.clear();run_berries.clear()
 	rescued.clear(); rescue_life_start=0; greeted.clear(); gift_drops.clear(); rescue_roles.clear(); awarded.clear(); taken.clear(); route.clear()
 	losses=0;weapons_used.clear();vehicles_used.clear()
 	discovered.clear();activated.clear();buffs.clear()
@@ -388,6 +397,7 @@ func load_section(id: String) -> void:
 	pending_events.append("checkpoint")
 	# Loads run behind the travel fade: cut the frames this section needs for the
 	# first time, then decode its world sheets last so they stay resident.
+	CampaignProgress.enter_section(self)
 	if prewarm_art:CampaignPrewarm.section(self)
 	RunnerSourcePixels.enter_section(id)
 	if not prewarm_art:RunnerSourcePixels.current_section=""
@@ -433,7 +443,11 @@ func advance_exit(dt: float) -> bool:
 	return next_x>=end_x
 
 func finish_travel() -> void:
-	if state == "travel" and STAGES.has(travel_target): load_section(travel_target)
+	if state == "travel" and STAGES.has(travel_target):
+		var medals:=CampaignProgress.finish_section(self)
+		load_section(travel_target)
+		if not medals.is_empty():
+			notice="medal_"+str(medals[0]) if medals.size()==1 else "medal_many";notice_time=2.4;pending_events.append("medal")
 
 func jump_press() -> void:
 	if state != "playing" or CampaignVehicles.stunned(self) or rescue_time>0. or mount_transition!="" or jump_held or MissionHeroAbilities.compact(self): return
@@ -598,6 +612,7 @@ func damage_boss(amount: int) -> void:
 		for e in enemies:
 			if not bool(e.defeated): e.defeated = true; e.dead_age = 0.
 		CampaignBossPressure.begin_victory(self)
+		CampaignProgress.finish_section(self)
 		award("mission:1",CLEAR_BONUS+life_rescues()*KEEPER_BONUS); stop_inputs(); pending_events.append("complete")
 	else:
 		var phase:=CampaignBossPressure.phase_for(int(boss.hp))
@@ -681,6 +696,7 @@ func collect(item: Dictionary) -> void:
 	elif kind=="points":award(id,500)
 	elif kind in ["haste","power","reveal","magnet"]:buffs[kind]=12.
 	elif kind in ["owl_feather","wolf_charm"]:CampaignAssists.summon(self,kind)
+	elif kind=="berry":run_berries[id]=true;notice="berry_found";notice_time=2.
 	else: return
 	if item.has("rescue_id"):CampaignRescue.on_gift_collected(self,item)
 	pending_events.append("pickup")
@@ -1043,7 +1059,7 @@ func life_rescues() -> int:
 	return maxi(0,rescued.size()-rescue_life_start)
 
 func snapshot(include_encounter: bool=true) -> Dictionary:
-	var data := {"schema":4,"rally":rally,"retry_count":retry_count,"best_chain":best_chain,"rescue_roles":rescue_roles,"greeted":greeted,"gift_drops":gift_drops,"losses":losses,"weapons_used":weapons_used,"vehicles_used":vehicles_used,"run_seed":run_seed,"character":character,"checkpoint":checkpoint,"checkpoint_ready":checkpoint_ready,"score":score,"kills":kills,"rescued":rescued,"rescue_life_start":rescue_life_start,"awarded":awarded,"taken":taken,"route":route,"completed":completed,"time":time,"flock":flock,"discovered":discovered,"activated":activated,"attempts":attempts_remaining,"continues":continues_used}.duplicate(true)
+	var data := {"schema":4,"rally":rally,"retry_count":retry_count,"best_chain":best_chain,"rescue_roles":rescue_roles,"greeted":greeted,"gift_drops":gift_drops,"losses":losses,"weapons_used":weapons_used,"vehicles_used":vehicles_used,"run_seed":run_seed,"character":character,"checkpoint":checkpoint,"checkpoint_ready":checkpoint_ready,"score":score,"kills":kills,"rescued":rescued,"rescue_life_start":rescue_life_start,"awarded":awarded,"taken":taken,"route":route,"completed":completed,"time":time,"flock":flock,"discovered":discovered,"activated":activated,"attempts":attempts_remaining,"continues":continues_used,"daily":daily,"run_medals":run_medals,"run_berries":run_berries,"section_losses_start":section_losses_start,"section_best_chain":section_best_chain}.duplicate(true)
 	if character=="frog" and not completed:
 		data.frog_meal=frog_meal.duplicate()
 		data.frog_cooldown=frog_cooldown
@@ -1054,6 +1070,14 @@ func snapshot(include_encounter: bool=true) -> Dictionary:
 		data.shield_charge=shield_charge
 		CampaignEncounterSave.write(self,data)
 	return data
+
+## Profile/run flag sets: string keys only, bounded, values true.
+static func _flags(value) -> Dictionary:
+	var out:={}
+	if value is Dictionary:
+		for id in value:
+			if id is String and id.length()<=40 and out.size()<64:out[id]=true
+	return out
 
 func restore(data: Dictionary) -> bool:
 	if int(data.get("schema",0)) not in [1,2,3,4] or not STAGES.has(str(data.get("checkpoint",""))): return false
@@ -1094,6 +1118,10 @@ func restore(data: Dictionary) -> bool:
 		encounter=CampaignEncounterSave.read(data)
 		if encounter.is_empty():return false
 	rally=Dictionary(data.get("rally",{})).duplicate(true);retry_count=int(data.get("retry_count",0));best_chain=int(data.get("best_chain",0))
+	daily=str(data.get("daily",""))
+	if daily.length()!=10:daily=""
+	run_medals=_flags(data.get("run_medals",{}));run_berries=_flags(data.get("run_berries",{}))
+	section_losses_start=int(data.get("section_losses_start",data.get("losses",0)));section_best_chain=int(data.get("section_best_chain",0))
 	if not rally.is_empty():CampaignWeapons.migrate_stock(rally)
 	character = str(data.character) if str(data.character) in HEROES else "aion"; score = maxi(0,int(data.get("score",0))); kills = maxi(0,int(data.get("kills",0)))
 	losses=maxi(0,int(data.get("losses",0)));vehicles_used.assign(Array(data.get("vehicles_used",[])))
