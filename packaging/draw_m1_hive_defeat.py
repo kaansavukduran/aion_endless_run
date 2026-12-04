@@ -71,20 +71,67 @@ def body_pose(body, index):
     return out
 
 
+def wreck_pose(body_source, index):
+    """Two broken hull shells and a loose metal band share one ground pivot."""
+    source = shade(body_source, index)
+    split = [(58, 0), (52, 23), (58, 32), (47, 46), (51, 64), (46, source.height)]
+    left_mask = Image.new("L", source.size)
+    ImageDraw.Draw(left_mask).polygon([(0, 0), *split, (0, source.height)], fill=255)
+    result = Image.new("RGBA", CELL)
+    for side in (-1, 1):
+        part = source.copy()
+        mask = left_mask if side < 0 else ImageChops.invert(left_mask)
+        part.putalpha(ImageChops.multiply(part.getchannel("A"), mask))
+        part = part.crop(part.getbbox())
+        # Rotate each broken plate independently. The resting shells are still
+        # solid coils and metal, with a new angle and a visible torn join.
+        angle = (index - 7) * (9 if side < 0 else -15)
+        part = part.rotate(angle, Image.Resampling.NEAREST, expand=True)
+        part = part.crop(part.getbbox())
+        # Compact the footprint by laying the shell partly on its side.
+        height = [66, 56, 48, 44][index - 8] + (4 if side < 0 else 0)
+        part = part.resize((part.width, height), Image.Resampling.NEAREST)
+        center = 65 if side < 0 else 103
+        center += side * (index - 8) * 2
+        result.alpha_composite(part, (center - part.width // 2, PIVOT[1] - height))
+    draw = ImageDraw.Draw(result)
+    bottom = PIVOT[1]
+    gap = index - 8
+    draw.polygon([(63-gap, bottom-10), (82, bottom-14), (97+gap, bottom-7),
+                  (101+gap, bottom-1), (62-gap, bottom-1)], fill="#412921")
+    draw.line([(63-gap, bottom-9), (82, bottom-13), (97+gap, bottom-7)], fill="#b97537", width=2)
+    draw.line([(77, bottom-6), (93+gap, bottom-4)], fill="#dc963f", width=2)
+    return result
+
+
 def pose(rotor, body_source, index):
     out = Image.new("RGBA", CELL)
-    body = body_pose(body_source, index)
+    body = body_pose(body_source, index) if index < 8 else None
     body_base = PIVOT[1]
-    body_x = PIVOT[0] + 7 - body.width // 2
-    body_y = body_base - body.height
+    body_x = PIVOT[0] + 7 - body.width // 2 if body else 24
+    body_y = body_base - body.height if body else body_base - 64
     dx, dy, angle = ROTOR[index]
     blades = shade(rotor, index).rotate(angle, Image.Resampling.NEAREST, expand=True)
     blades = blades.crop(blades.getbbox())
     blade_x = PIVOT[0] + 7 - blades.width // 2 + dx
     blade_y = body_y - blades.height + dy + 1 if index < 8 else body_base - blades.height + dy
     blade_x = max(3, min(CELL[0] - blades.width - 3, blade_x))
-    out.alpha_composite(blades, (blade_x, max(4, min(body_base - blades.height, blade_y))))
-    out.alpha_composite(body, (body_x, body_y))
+    blade_y = max(4, min(body_base - blades.height, blade_y))
+    if index <= 3:
+        axle = ImageDraw.Draw(out)
+        joint_x = PIVOT[0] + 7 + dx
+        axle.line([(joint_x, blade_y + blades.height - 5), (PIVOT[0] + 7, body_y + 6)],
+                  fill="#4c3023", width=7)
+        axle.line([(joint_x - 1, blade_y + blades.height - 4), (PIVOT[0] + 5, body_y + 5)],
+                  fill="#ce9145", width=2)
+    out.alpha_composite(blades, (blade_x, blade_y))
+    if body:
+        out.alpha_composite(body, (body_x, body_y))
+        body_bounds = [body_x, body_y, body_x + body.width, body_base]
+    else:
+        wreck = wreck_pose(body_source, index)
+        out.alpha_composite(wreck)
+        body_bounds = list(wreck.getbbox())
     pen = ImageDraw.Draw(out)
     if 1 <= index <= 8:
         # A small electrical arc walks down the failing rotor, followed by
@@ -100,7 +147,7 @@ def pose(rotor, body_source, index):
             drop = min(3, index - 8)
             pen.line([(x, min(174, y + drop)), (x + width, min(173, y + drop - 2))], fill="#8d532e", width=2)
             pen.point((x + 2, y + drop - 2), fill="#dd9745")
-    return out, [body_x, body_y, body_x + body.width, body_base]
+    return out, body_bounds
 
 
 def main():

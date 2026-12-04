@@ -17,8 +17,26 @@ static func section(w) -> void:
 		catalogue=CampaignCatalog.new()
 		heroes=M1HeroArt.new()
 		items=ForgeItemBank.new()
+		# The re-inked pickup atlas and calibrated held weapons use separate
+		# source grids. Cache held silhouettes before the first weapon swap.
+		for kind in M1HeldWeaponBank.DATA.data.weapons:
+			M1HeldWeaponBank.texture(items,kind)
+		for kind in ForgeItemBank.COLOR_PASS.data.pickups:
+			items.pose(kind)
 	if w.section == "arena":M1FinaleForgeArt.prewarm()
 	if w.section in ["fork_one","water","relay"]:M1FinaleForgeArt.prewarm_hardware()
+	var painted: Dictionary={}
+	for enemy in w.enemies:
+		var kind:=str(enemy.kind)
+		if CampaignContent.NEW_ENEMIES.has(kind):
+			var entry: Dictionary=CampaignContent.NEW_ENEMIES[kind]
+			painted[Vector2i(["water-enemies","garden-enemies","root-enemies"].find(str(entry.atlas)),int(entry.row))]=str(entry.atlas)
+		elif kind in CampaignContent.HEAVIES:
+			painted[Vector2i(3,CampaignContent.HEAVIES.find(kind)*4)]="heavy-machines"
+		elif bool(enemy.mini):
+			var role:=["current_guard","terrace_guard","drill_guard"].find(str(enemy.get("mini_role","current_guard")))
+			if role>=0:painted[Vector2i(4,role*4)]="mini-bosses"
+	for group in painted:catalogue.pose(painted[group],group.y,0)
 	var kinds:={}
 	for e in w.enemies:
 		if not bool(e.mini) and str(e.kind) in CampaignEffectsArt.LEGACY:kinds[str(e.kind)]=true
@@ -27,10 +45,6 @@ static func section(w) -> void:
 		for frame in 12:CampaignHive.death_pose(frame)
 	for kind in kinds:
 		for frame in 6:effects.death(kind,frame)
-	# All twenty item icons (pickups, crate contents, drops and gifts), so the
-	# first one on screen does not decode the item sheet. Cut once per session.
-	for kind in ForgeItemBank.DATA.data.frames:items.pose(kind)
-	for kind in ForgeItemBank.SUPPLY_CELLS:items.pose(kind)
 	var variants:={}
 	for npc in w.npcs:variants[int(npc.get("variant",0))]=true
 	if w.section=="fork_one":variants[CampaignRoutes.DRY_KEEPER_VARIANT]=true

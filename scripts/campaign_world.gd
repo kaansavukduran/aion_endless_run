@@ -604,6 +604,7 @@ func damage_boss(amount: int) -> void:
 	amount=CampaignBossPressure.damage_allowed(self,amount)
 	if amount<=0:return
 	boss.hp = maxi(0,int(boss.hp)-amount)
+	boss.hurt_at=float(boss.clock)
 	if int(boss.hp) == 0:
 		boss.active = false; boss.beam_warning = 0.; boss.windup = 0.; completed = true; state = "victory"; victory_time = 0.; checkpoint_ready = false
 		boss.echo_wait=0.;boss.dash=0.;boss.recover=0.
@@ -650,12 +651,12 @@ func explode(bomb: Dictionary) -> void:
 		pending_events.append("blast")
 		return
 	for e in enemies:
-		if not bool(e.defeated) and p.distance_to(Vector2(float(e.x),float(e.y)-30.))<150.: damage_enemy(e,5,"practice_grenade" if workshop_mode else "")
-	if bool(boss.active) and p.distance_to(CampaignBossPressure.body_point(self))<200.: damage_boss(8)
+		if CampaignGrenade.reaches_enemy(e,p): damage_enemy(e,5,"practice_grenade" if workshop_mode else "")
+	if CampaignGrenade.reaches_boss(self,p): damage_boss(8)
 	for crate in crates:
 		if p.distance_to(Vector2(float(crate.x),float(crate.y)-20.))<150.: open_crate(crate)
 	CampaignContent.hit_object(self,p,3,Vector2.INF,false)
-	CampaignContent.blast_turrets(self,p,135.,3)
+	CampaignContent.blast_turrets(self,p,CampaignGrenade.TURRET_BLAST_RADIUS,3)
 	pending_events.append("blast")
 
 func open_crate(crate: Dictionary) -> void:

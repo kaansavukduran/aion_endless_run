@@ -160,6 +160,27 @@ func run() -> void:
     check(w.player.y+grasp_center.y+shell_bottom<=CampaignRoutes.LOWER_FLOOR+.5,'Opaque held shell clears actual lower floor '+grasp_hero+'/'+str(grasp_side)+'/'+str(grasp_stamp))
    CampaignGrenade.cancel(w);w.grenade_time=0.;w.throw_grenade();CampaignGrenade.step(w,CampaignGrenade.WINDUP)
    check(w.bombs.size()==1 and Vector2(w.bombs[0].p).is_equal_approx(w.player+CampaignGrenade.hand_offset(w)) and float(w.bombs[0].age)==0.,'Release uses the identical registered physical center '+grasp_hero+'/'+str(grasp_side))
+ var cached:=fresh()
+ CampaignGrenade.prepare(cached);CampaignGrenade.step(cached,.25)
+ var first:=CampaignGrenade.preview(cached)
+ check(is_same(first,CampaignGrenade.preview(cached,first)),'A steady hand, power and surface reuse the exact physical preview')
+ cached.enemies.append({'kind':'gnome','x':first.blast.x,'y':first.blast.y+30.,'defeated':false})
+ check(is_same(first,CampaignGrenade.preview(cached,first)) and CampaignGrenade.blast_targets(cached,first.blast).size()==1,'Moving targets refresh damage indications independently of arc simulation')
+ cached.enemies[0].x+=CampaignGrenade.ENEMY_BLAST_RADIUS
+ check(CampaignGrenade.blast_targets(cached,first.blast).is_empty(),'The ordinary blast boundary obeys the actual strict radius')
+ cached.platforms.append(Rect2(446.,-156.,201.,18.))
+ var changed:=CampaignGrenade.preview(cached,first)
+ check(not is_same(first,changed),'A moved or newly enabled platform invalidates the cached path')
+ cached.disabled_platforms[446.]=true
+ check(not is_same(changed,CampaignGrenade.preview(cached,changed)),'A disabled bridge invalidates the cached path')
+ cached.player.x+=3.
+ check(not is_same(first,CampaignGrenade.preview(cached,first)),'A changed world launch point invalidates the cached path')
+ cached.load_section('arena');cached.state='playing';cached.enemies.clear();cached.objects.clear()
+ cached.boss.engaged=true;cached.boss.active=true;cached.boss.phase=2
+ var near_core:=CampaignBossPressure.body_point(cached)
+ check(CampaignGrenade.blast_targets(cached,near_core).is_empty(),'A shielded boss never reads as a damage target')
+ cached.boss.root_open=1.
+ check(CampaignGrenade.blast_targets(cached,near_core).size()==1,'The open boss uses the same damage acceptance predicate')
  # Pause goes through the real Game/menu path, including the second input
  # release during menu/settings rebuild. Voluntary inputs never come back.
  var pause_game:=AionCampaignGame.new();root.add_child(pause_game);await process_frame;pause_game.set_process(false)

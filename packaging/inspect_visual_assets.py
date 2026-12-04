@@ -1,6 +1,7 @@
 """Check RGBA source PNGs and the 128 px minimum edge used by Aion art."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -39,6 +40,39 @@ def inspect_png(path: Path) -> dict:
     return {"width": width, "height": height, "channels": "RGBA", "bits_per_channel": depth}
 
 
+def inspect_registered_art(assets: Path, raster: dict) -> list:
+    color_pass = json.loads((assets / "CAMPAIGN-COLOR-PASS.json").read_text(encoding="utf-8"))
+    layout = []
+
+    def record(name, family, cells, authored_display, expected_hash=None):
+        image = raster[name]
+        if expected_hash:
+            with (assets / name).open("rb") as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != expected_hash:
+                    raise ValueError(f"{name}: art must match its registration")
+        for x, y, width, height in cells:
+            if (min(width, height) < MINIMUM_EDGE or x < 0 or y < 0
+                    or x + width > image["width"] or y + height > image["height"]):
+                raise ValueError(f"{name}: out-of-bounds or undersize animation cell")
+            if width < authored_display[0] * 2 or height < authored_display[1] * 2:
+                raise ValueError(f"{name}: cell undersamples the registered game scale")
+        layout.append({
+            "family": family, "path": name, "cells": len(cells),
+            "source_cell": cells[0][2:], "registered_world_size": authored_display,
+        })
+
+    for name, entry in color_pass["atlases"].items():
+        for index, family in enumerate(entry["families"]):
+            record(family["path"].removeprefix("assets/"), f"{name}-{index}",
+                   [cell for row in family["cells"] for cell in row], family["display"], family["sha256"])
+    for kind, pickup in color_pass["pickups"].items():
+        record("cohesion/pickups.png", kind, [pickup["cell"]], pickup["display"])
+    record("cohesion/gates.png", "gate", [
+        [frame * 256, material * 384, 256, 384] for material in range(3) for frame in range(6)
+    ], [128, 192])
+    return layout
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", type=Path, help="save a machine-readable inventory")
@@ -69,10 +103,16 @@ def main() -> int:
             inventory["vector"].append(name)
         elif extension in OTHER_RASTER_FORMATS:
             inventory["errors"].append(f"{name}: convert raster artwork to an inspectable RGBA PNG")
+    try:
+        inventory["registered_art"] = inspect_registered_art(assets, {r["path"]: r for r in inventory["raster"]})
+    except (KeyError, ValueError, OSError) as error:
+        inventory["errors"].append(f"registered art: {error}")
     if arguments.json:
         arguments.json.parent.mkdir(parents=True, exist_ok=True)
         arguments.json.write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f'{len(inventory["raster"])} RGBA PNG sources ≥ {MINIMUM_EDGE} px, {len(inventory["vector"])} SVG sources')
+    if "registered_art" in inventory:
+        print(f'{sum(entry["cells"] for entry in inventory["registered_art"])} sampled cells in play-scale registration')
     for error in inventory["errors"]:
         print(error)
     return int(bool(inventory["errors"]))

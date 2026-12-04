@@ -19,9 +19,9 @@ static func background(v) -> void:
 	var animated: bool=v.host.motion_enabled and not v.host.options.reduced_motion
 	var travel: float=v.camera_x*(.12 if branch else .13) if animated else 0.
 	var aspect:=float(texture.get_width())/texture.get_height()
-	var height: float=maxf(v.scene_h,v.scene_w/aspect)*1.1 if branch else v.scene_h
-	var width:=height*aspect
-	var offset:=fposmod(travel,width)
+	var height: float=ceilf(maxf(v.scene_h,v.scene_w/aspect)*1.1 if branch else v.scene_h)
+	var width:=roundf(height*aspect)
+	var offset:=floorf(fposmod(travel,width))
 	var first:=floori(travel/width)
 	var tint:=Color.WHITE if branch else Color.WHITE.lerp(Color("7580ae"),.12*.62)
 	for i in ceili((v.scene_w+offset)/width):

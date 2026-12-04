@@ -413,13 +413,17 @@ static func damage_turret(w,o: Dictionary,damage: int,contact: Vector2) -> void:
 		w.award(id+":power",0)
 	w.pending_events.append("turret_break")
 
+static func blast_turret_contact(w,object: Dictionary,point: Vector2,radius: float) -> Vector2:
+	if object.get("kind","")!="turret" or bool(object.active) or absf(float(object.x)-point.x)>radius+43.:return Vector2.INF
+	var contact:=turret_armour_point(object,point)
+	if point.distance_squared_to(contact)>radius*radius:return Vector2.INF
+	if point!=contact and cover_contact(w,point,contact).is_finite():return Vector2.INF
+	return contact
+
 static func blast_turrets(w,point: Vector2,radius: float,damage: int) -> void:
-	for o in w.objects:
-		if o.get("kind","")!="turret" or bool(o.active) or absf(float(o.x)-point.x)>radius+43.:continue
-		var contact:=turret_armour_point(o,point)
-		if point.distance_squared_to(contact)>radius*radius:continue
-		if point!=contact and cover_contact(w,point,contact).is_finite():continue
-		damage_turret(w,o,damage,contact)
+	for object in w.objects:
+		var contact:=blast_turret_contact(w,object,point,radius)
+		if contact.is_finite():damage_turret(w,object,damage,contact)
 
 static func restore_turrets(w) -> void:
 	for o in w.objects:

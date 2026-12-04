@@ -40,7 +40,7 @@ with sync_playwright() as p:
   set_paused(False)
   assert data()['section']=='workshop' and data()['music_starts']==1,'Workshop theme restarted across pause/resume'
   workshop_audio=page.evaluate('window.audioProbe')
-  page.get_by_role('button',name='Start mission',exact=True).press('Enter')
+  page.get_by_role('button',name='Skip tutorial',exact=True).press('Enter')
  page.wait_for_function('(minimum)=>{const d=JSON.parse(document.querySelector("canvas").dataset.campaign);return d.section==="shore" && d.state==="playing" && !(d.presentation || d.presentation_stage) && d.music_starts>=minimum}',arg=1 if args.expect_restart_bug else 2,timeout=15000)
  coast_start_count=data()['music_starts']
  set_paused(True)

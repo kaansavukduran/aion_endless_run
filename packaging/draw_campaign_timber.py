@@ -9,10 +9,10 @@ from inspect_visual_assets import preserve_grid_at_minimum
 
 ROOT = Path(__file__).resolve().parents[1]
 COLORS = {
-    'ink': '#302d30', 'deep': '#433638', 'shade': '#5b4140',
-    'wood': '#825b48', 'grain': '#a17653', 'lit': '#bc9467',
-    'edge': '#d5b381', 'end': '#6c4d40', 'iron': '#44494a',
-    'steel': '#687473', 'glint': '#a9ae91', 'rust': '#8b684b',
+    'ink': '#302329', 'deep': '#463136', 'shade': '#603d36',
+    'wood': '#875440', 'grain': '#aa734b', 'lit': '#c68c5a',
+    'edge': '#e6ac6c', 'end': '#704835', 'iron': '#434449',
+    'steel': '#6e7771', 'glint': '#c5ad84', 'rust': '#966649',
     'moss': '#596749', 'leaf': '#829259',
 }
 atlas = Image.new('RGBA', (192, 96))
@@ -103,6 +103,9 @@ def deck(variant):
     line(d, [(0, 16), (5+offset, 16), (9+offset, 14), (22+offset, 14)], 'shade')
     line(d, [(3+offset, 8), (9+offset, 8)], 'lit')
     line(d, [(15-offset, 17), (24-offset, 17)], 'grain')
+    for x, y in [(4 + offset, 12), (19 - offset, 7), (24, 15)]:
+        line(d, [(x, y), (x + 2, y - 1), (x + 5, y - 1)], 'grain')
+        d.point((x + 2, y - 1), fill=COLORS['lit'])
     d.ellipse((10+offset, 10, 16+offset, 14), fill=COLORS['end'])
     line(d, [(11+offset, 11), (14+offset, 11), (15+offset, 12)], 'grain')
     # Lichen is on the underside, away from the traversable top silhouette.

@@ -22,7 +22,7 @@ const POSITIONS := {
 const COPY := {
 	"title": ["Ölümsüz Dede’nin Atölyesi", "Immortal Elder’s Workshop"],
 	"elder": ["Ölümsüz Dede", "Immortal Elder"],
-	"go": ["Göreve geç", "Start mission"], "return": ["Göreve dön", "Return to mission"],
+	"go": ["Eğitimi atla", "Skip tutorial"], "return": ["Göreve dön", "Return to mission"],
 	"open": ["Atölyede dene", "Practice in the workshop"],
 	"retry": ["Atölyeyi baştan al", "Restart practice"],
 	"advanced": ["İleri talim", "Advanced practice"], "map": ["Rota levhası", "Route board"],
@@ -75,7 +75,7 @@ const COACHING := {
 	"exit": ["Kıyıda bu fenerlerin hattı kesildi. Çıkıştan onları bulabilir veya tezgâhta talime devam edebilirsin.", "The lantern line went dark at the shore. Take the exit to help, or keep practising at the bench."],
 	"advanced_exit": ["Hazırsın. Kıyıdaki ilk fenerin tellerine bak.", "You're ready. Look at the first lantern's wires on the shore."],
 	"last_round": ["Bir mermin kaldı. Tükendiğinde yumruk atabilirsin.", "You have one round left. Once it's gone, you can still punch."],
-	"exit_ahead": ["İşaretli alıştırmaya geri dön. İstersen Göreve geç düğmesini kullan.", "Return to the marked exercise or use Start mission to leave now."],
+	"exit_ahead": ["İşaretli alıştırmaya geri dön. İstersen Eğitimi atla düğmesini kullan.", "Return to the marked exercise or use Skip tutorial to leave now."],
 }
 
 var lesson := "jump"

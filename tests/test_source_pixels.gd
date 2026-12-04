@@ -28,8 +28,9 @@ func check_render_resolution() -> void:
 		check(texture.get_image().get_size()==physical,"Pixel inspection never changes physical render storage")
 		if logical.x>=128 and logical.y>=128:
 			check(physical==logical,"Conforming art keeps its exact source density")
-	var region:=Rect2i(32,0,32,32)
-	var path:=ForgeItemBank.SUPPLIES_PATH
+	var cell: Array=ForgeItemBank.COLOR_PASS.data.pickups.repair.cell
+	var region:=Rect2i(int(cell[0]),int(cell[1]),int(cell[2]),int(cell[3]))
+	var path:=ForgeItemBank.PICKUP_SHEET.resource_path
 	var cel:=RunnerSourcePixels.render_cell(path,region)
 	check(cel.get_image().get_size()==Vector2i(128,128),"Atlas cuts are measured by cel instead of sheet size")
 	check(cel==RunnerSourcePixels.render_cell(path,region),"Repeated draws reuse their populated cel")

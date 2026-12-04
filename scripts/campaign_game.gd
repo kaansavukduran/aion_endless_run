@@ -64,6 +64,7 @@ var touch_scale := 1.
 var workshop_title: Label
 var workshop_portrait: TextureRect
 var workshop_exit_blocked := false
+var workshop_bomb_aim_seen := false
 var impact_hold := 0.
 var impact_cooldown := 0.
 var defeat_sound_wait := 0.
@@ -804,6 +805,7 @@ func workshop_word(key: String) -> String:
 
 func begin_workshop() -> void:
 	release_all()
+	workshop_bomb_aim_seen=false
 	workshop_exit_blocked=false
 	if touch_mode and active_input=="keyboard":active_input="touch"
 	workshop=CampaignWorkshop.new()
@@ -1539,7 +1541,8 @@ func _process(dt: float) -> void:
 			update_grenade_aim(simulation_dt)
 			var drag_canceled:=grenade_drag_started and grenade_drag.length()<16.
 			if CampaignGrenade.aiming(world) and not drag_canceled:
-				view.grenade_preview=CampaignGrenade.preview(world)
+				view.grenade_preview=CampaignGrenade.preview(world,view.grenade_preview)
+				if workshop!=null and workshop.lesson=="bomb":workshop_bomb_aim_seen=true
 			elif not view.grenade_preview.is_empty():view.grenade_preview.clear()
 			if workshop!=null:
 				workshop.step(world)
@@ -1614,7 +1617,7 @@ func update_hud() -> void:
 		else:
 			objective=workshop_word(workshop.hint_key(world))+"  ·  "+objective
 			var coaching:=workshop.coaching(language,world)
-			if workshop.lesson=="bomb":
+			if workshop.lesson=="bomb" and not workshop_bomb_aim_seen:
 				var key: String="grenade_pad_tip" if active_input=="gamepad" else ("grenade_drag_tip" if active_input=="touch" else "grenade_mouse_tip")
 				coaching=t(key)
 			if not coaching.is_empty():objective+="\n"+coaching

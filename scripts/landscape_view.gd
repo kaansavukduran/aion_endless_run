@@ -16,11 +16,11 @@ func panorama(host,kind: int,scroll: float,night: float,alpha: float=1.0,minimum
 	var texture: Texture2D=panels[kind]
 	# Uniform scaling preserves the drawings in both orientations. Mirror the
 	# alternating repeat at its shared edge, avoiding a discontinuous atlas seam.
-	var height: float=maxf(host.ground,minimum_height)
-	var width: float=height*texture.get_width()/texture.get_height()
+	var height: float=ceilf(maxf(host.ground,minimum_height))
+	var width: float=roundf(height*texture.get_width()/texture.get_height())
 	var travel: float=scroll*.13
 	var index: int=floori(travel/width)
-	var offset: float=fposmod(travel,width)
+	var offset: float=floorf(fposmod(travel,width))
 	var tint:=Color.WHITE.lerp(Color("7580ae"),night*.62)
 	tint.a=alpha
 	for n in range(-1,ceili(host.scene_w/width)+2):

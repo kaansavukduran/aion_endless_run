@@ -77,6 +77,9 @@ func npc_reference_height(row: int) -> float:
 	var body: Array=data.frames[row][6].body_bounds
 	return float(body[3]-body[1])*float(data.scales[row])
 
+func _ready() -> void:
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+
 func at(p: Vector2) -> Vector2: return Vector2(p.x-camera_x,p.y+ground).round()
 
 func draw_pose(pose: Dictionary, p: Vector2, direction: int=1, growth: float=1., tint: Color=Color.WHITE) -> void:
