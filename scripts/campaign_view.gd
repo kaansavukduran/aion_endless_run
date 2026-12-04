@@ -395,7 +395,10 @@ func draw_world() -> void:
 			continue
 		CampaignEffectsArt.draw_energy_impact(self,blast)
 	for popup in world.score_popups:
-		caption(host.t("chain_bonus")%[int(popup.bonus),int(popup.chain)],at(Vector2(popup.p)-Vector2(0,float(popup.age)*24.)),13)
+		# Longer chains print larger and warmer, so a streak reads at phone scale.
+		var tier: int=clampi(int(popup.chain)-1,0,4)
+		caption(host.t("chain_bonus")%[int(popup.bonus),int(popup.chain)],at(Vector2(popup.p)-Vector2(0,float(popup.age)*24.)),host.font_size(14+tier*2),CHAIN_INK[tier])
+	draw_chain_badge()
 	draw_assists()
 	draw_combat_cues()
 	if world.section!="arena" and not CampaignRoutes.is_fork(world.section):
@@ -578,6 +581,25 @@ func draw_embark() -> void:
 		var correction:=Vector2(standing.face_local)-Vector2(climb.face_local)
 		draw_pose(climb,visual+correction*Vector2(direction,1.),direction)
 	else:draw_pose(standing,visual,direction)
+
+const CHAIN_INK := [Color("fff2d4"),Color("ffe7b0"),Color("ffd77f"),Color("ffc35a"),Color("ffad3d")]
+
+## The live chain above the hero: count, and a bar for the time left to extend it.
+func draw_chain_badge() -> void:
+	if world.chain<2 or world.state!="playing":return
+	var tier: int=clampi(world.chain-2,0,4)
+	var pulse: float=0. if host.options.reduced_motion or not host.motion_enabled else world.chain_pulse/CampaignStyle.PULSE_SECONDS
+	var size: int=host.font_size(24+tier*2+roundi(pulse*7.))
+	var label: String=host.t("chain_badge")%world.chain
+	var width: float=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x if font!=null else 60.
+	var head: Vector2=at(world.player+Vector2(0,-124.))
+	var top:=Vector2(clampf(head.x-width*.5,8.,scene_w-width-8.),maxf(host.world_hud_bottom()+size+8.,head.y))
+	var outline:=Color("2a1b2e")
+	for offset in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1)]:caption(label,top+offset*2.,size,outline)
+	caption(label,top,size,CHAIN_INK[mini(tier+1,4)])
+	var bar:=Rect2(top+Vector2(0,6),Vector2(width,5))
+	draw_rect(bar,outline)
+	draw_rect(Rect2(bar.position+Vector2(1,1),Vector2((bar.size.x-2.)*clampf(world.chain_time/CampaignStyle.CHAIN_WINDOW,0.,1.),3)),CHAIN_INK[mini(tier+1,4)])
 
 func caption(value: String,p: Vector2,size: int,ink: Color=Color("fff2d4")) -> void:
 	if font!=null: draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,ink)

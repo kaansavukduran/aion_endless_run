@@ -99,6 +99,8 @@ var rally: Dictionary = {}
 var retry_count := 0
 var chain := 0
 var chain_time := 0.
+## Seconds left of the badge pulse after a chain step (presentation only).
+var chain_pulse := 0.
 var best_chain := 0
 var score_popups: Array[Dictionary] = []
 var bridge_timers: Dictionary = {}
@@ -270,7 +272,7 @@ func begin(hero: String, practice: bool = false) -> void:
 	losses=0;weapons_used.clear();vehicles_used.clear()
 	discovered.clear();activated.clear();buffs.clear()
 	completed = false; flock = 1; weapon = "pistol"; ammunition = CampaignWeapons.PISTOL_START; pistol_reserve = 0
-	rally.clear();retry_count=0;chain=0;chain_time=0.;best_chain=0;score_popups.clear()
+	rally.clear();retry_count=0;chain=0;chain_time=0.;chain_pulse=0.;best_chain=0;score_popups.clear()
 	if workshop_mode: CampaignWorkshop.set_up(self)
 	else:
 		load_section("shore")
@@ -615,7 +617,7 @@ func damage_player(cause: String="enemy") -> void:
 	if workshop_mode: return
 	if state != "playing" or invulnerable > 0. or mount_transition!="" or CampaignVehicles.stunned(self): return
 	if cause!="pit" and not bool(mount.ridden) and CampaignLives.absorb_hit(self):return
-	chain=0;chain_time=0.
+	chain=0;chain_time=0.;chain_pulse=0.
 	MissionHeroAbilities.cancel(self)
 	CampaignGrenade.cancel(self)
 	hurt_time = .3

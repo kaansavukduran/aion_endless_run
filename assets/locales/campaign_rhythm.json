@@ -14,6 +14,16 @@
     "help": "Move, crouch and aim both ways. Touch a weapon to equip it. Matching pickups refill ammo. Press Fire to punch when ammo runs out.",
     "keys": "A/D move · S/↓ crouch · W/↑/mouse aim · Space jump · F/left click fire · Right click grenade · Shift sprint · E interact · Esc",
     "best_chain": "Best chain",
+    "chain_badge": "Chain %d",
+    "rank_label": "Rank %s",
+    "rank_next": "For %s: %s",
+    "rank_all": "Every rank goal met",
+    "rank_part_rescue": "rescue more keepers in one life",
+    "rank_part_damage": "take fewer hits",
+    "rank_part_secret": "find a hidden room",
+    "rank_part_chain": "build a longer chain",
+    "rank_part_continue": "finish without Continue",
+    "rank_breakdown": "Rank points %d/100 · rescues %d/35 · no hits %d/25 · secrets %d/15 · chain %d/15 · no Continue %d/10",
     "boss_intro": "ROOT ENGINE: Every road grows into my cage.\nKEEPER: Break the glowing ports, strike the exposed core and jump its final charge!"
   },
   "tr": {
@@ -31,6 +41,16 @@
     "help": "İki yöne yürü, eğil ve nişan al. Silaha dokununca kuşanırsın. Aynı silahın ikmali mermiyi doldurur. Mermi bitince ateş düğmesiyle yumruk at.",
     "keys": "A/D yürü · S/↓ eğil · W/↑/fare nişan · Space zıpla · F/sol tık ateş · Sağ tık bomba · Shift depar · E etkileşim · Esc",
     "best_chain": "En iyi zincir",
+    "chain_badge": "Zincir %d",
+    "rank_label": "Rütbe %s",
+    "rank_next": "%s için: %s",
+    "rank_all": "Tüm rütbe hedefleri tamam",
+    "rank_part_rescue": "tek canda daha çok bekçi kurtar",
+    "rank_part_damage": "daha az darbe al",
+    "rank_part_secret": "gizli bir oda bul",
+    "rank_part_chain": "daha uzun zincir yap",
+    "rank_part_continue": "Devam kullanmadan bitir",
+    "rank_breakdown": "Rütbe puanı %d/100 · kurtarma %d/35 · darbesiz %d/25 · sır %d/15 · zincir %d/15 · Devamsız %d/10",
     "boss_intro": "KÖK MOTORU: Her yol kafesime uzanır.\nBEKÇİ: Parlayan bağlantıları kır, açılan çekirdeğe vur ve son hücumunu zıplayarak aş!"
   }
 }

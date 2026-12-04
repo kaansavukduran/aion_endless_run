@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.67.0 · Zincir ve rütbe
+
+Art arda öldürmeler kahramanın başının üstünde zincir sayacı ve sönen bir süre çubuğu gösterir. Her adımda biraz daha tiz bir zil çalar, puan baloncukları da zincir uzadıkça büyür. Puan kuralı değişmedi. Görev sonunda S, A, B veya C rütbesi verilir; bir sonraki rütbe için ne gerektiği yazar. Görevi bitiren herkes en az C alır. Rütbe puanının dökümü Ayrıntılar'dadır. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
 ## 0.66.1 · Bölüm içinde takılma yok
 
 Bir bölümde ilk kez görünen düşman, eşya ve efektler artık oyun sırasında tam görüntü sayfası çözmüyor. Bu çözmeler 35–60 ms takılmaya yol açıyordu. Gereken sayfalar bölüm geçişindeki siyah ekranın arkasında hazırlanıyor. Kullanılmayan 11 fonksiyon ve iki boş veri sabiti kaldırıldı. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

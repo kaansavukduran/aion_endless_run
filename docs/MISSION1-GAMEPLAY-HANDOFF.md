@@ -2,6 +2,24 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.67.0 · Zincir hissi ve S/A/B/C rütbesi (4 Aralık 2026)
+
+- Kullanıcı kararı: önce anlık his, hedef cihaz telefon, oyun zorlaşmayacak. İsabet duraklaması/ekran sarsıntısı ve kahraman ustalığı görevleri kapsam dışı bırakıldı. Var olan 35 ms isabet duraklaması olduğu gibi kalır.
+- Zincir: puan kuralı değişmedi (4 s pencere, adım başına +25, en fazla +100, bıçak/basma +25; üç hızlı öldürme 375 puan).
+  - Zincir 2 ve üstündeyken kahramanın başının üstünde "Zincir N" rozeti ve kalan pencereyi gösteren çubuk görünür. Rozet HUD'un altına itilir. Hareket azaltma açıkken büyüme olmaz.
+  - Her adım bir `chain:N` olayı gönderir. Ses, adım başına bir tam ton yükselen iki notalı bir zildir; 7. adımdan sonra en tiz notada kalır.
+  - Puan baloncukları zincirle 14'ten 22 punto ölçeğe ve kremden altına geçer.
+  - `chain_pulse` yalnız sunumdur ve kayda yazılmaz.
+- Rütbe (`CampaignRank`) 100 puandır:
+  - Tek canda kurtarma: 35 puan, 6 kurtarmada tam.
+  - Darbe: 25 puan. 0 darbe 25, 1–2 darbe 15, 3–4 darbe 5.
+  - Sır: 15 puan, 2 gizli odada tam.
+  - En iyi zincir: 15 puan, 6'da tam.
+  - Devamsız bitiriş: 10 puan.
+  - Eşikler: S 85, A 65, B 40. Görevi bitiren en az C alır.
+  - Sonuç ekranı rütbeyi ve bir sonraki rütbe için en büyük eksik kalemi yazar. Ayrıntılar kalem kalem dökümü gösterir. Skor değişmez.
+- Test: `test_campaign_rank` (37 kontrol).
+
 ## 0.66.1 · Bölüm içi sayfa çözmeleri kaldırıldı (3 Aralık 2026)
 
 - Ölçüm: 11 bölümlük ilk ziyaret turunda (sabit adım, ateş ve bıçak, gerçek çizim) oyun içinde 18 sayfa çözülüyordu. Bunların sekizi tam sayfaydı ve 35–60 ms sürüyordu. Kaynaklar: `campaign-environment`, `polish-pickups`, `forge-items` (iki kez), `mission1-hive`, `m1-redraw-aion-actions`, `polish-enemies`. Şimdi 0 çözülüyor (tur testi 8/8 geçti).
