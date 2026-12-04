@@ -198,6 +198,9 @@ func draw_world() -> void:
 			CampaignRoutes.draw_part(self,p)
 		elif str(item.kind)=="pistol_ammo":
 			CampaignForgePropArt.draw(self,"ammo_cache",at(p+Vector2(0.,17.)),2)
+		elif str(item.kind)=="berry":
+			var profile=host.get("saved")
+			draw_berry(p,profile is Dictionary and Dictionary(profile.get("berries",{})).has(str(item.id)))
 		else:
 			# Every actual special weapon/support has its own original silhouette.
 			# This is a registered static drawing, not a fabricated animation count.
@@ -395,7 +398,10 @@ func draw_world() -> void:
 			continue
 		CampaignEffectsArt.draw_energy_impact(self,blast)
 	for popup in world.score_popups:
-		caption(host.t("chain_bonus")%[int(popup.bonus),int(popup.chain)],at(Vector2(popup.p)-Vector2(0,float(popup.age)*24.)),13)
+		# Longer chains print larger and warmer, so a streak reads at phone scale.
+		var tier: int=clampi(int(popup.chain)-1,0,4)
+		caption(host.t("chain_bonus")%[int(popup.bonus),int(popup.chain)],at(Vector2(popup.p)-Vector2(0,float(popup.age)*24.)),host.font_size(14+tier*2),CHAIN_INK[tier])
+	draw_chain_badge()
 	draw_assists()
 	draw_combat_cues()
 	if world.section!="arena" and not CampaignRoutes.is_fork(world.section):
@@ -578,6 +584,40 @@ func draw_embark() -> void:
 		var correction:=Vector2(standing.face_local)-Vector2(climb.face_local)
 		draw_pose(climb,visual+correction*Vector2(direction,1.),direction)
 	else:draw_pose(standing,visual,direction)
+
+const FRAGARIA := preload("res://assets/fragaria-strawberry.png")
+static var berry_texture: Texture2D
+
+## The hidden strawberry: the Fragaria drawing, prepared once at 128 px wide
+## (the Mission 1 minimum) and drawn small. One already in the profile is dimmed.
+func draw_berry(p: Vector2,known: bool) -> void:
+	if berry_texture==null:
+		var image:=FRAGARIA.get_image()
+		if image.is_compressed():image.decompress()
+		image.resize(128,roundi(128.*image.get_height()/image.get_width()),Image.INTERPOLATE_LANCZOS)
+		berry_texture=ImageTexture.create_from_image(image)
+	var bob: float=0. if host.options.reduced_motion or not host.motion_enabled else sin(world.time*3.)*3.
+	var size:=Vector2(34.,34.*berry_texture.get_height()/berry_texture.get_width())
+	draw_texture_rect(berry_texture,Rect2(at(p)+Vector2(-size.x*.5,-size.y*.5+bob),size),false,Color(1,1,1,.45 if known else 1.))
+
+const CHAIN_INK := [Color("fff2d4"),Color("ffe7b0"),Color("ffd77f"),Color("ffc35a"),Color("ffad3d")]
+
+## The live chain above the hero: count, and a bar for the time left to extend it.
+func draw_chain_badge() -> void:
+	if world.chain<2 or world.state!="playing":return
+	var tier: int=clampi(world.chain-2,0,4)
+	var pulse: float=0. if host.options.reduced_motion or not host.motion_enabled else world.chain_pulse/CampaignStyle.PULSE_SECONDS
+	var size: int=host.font_size(24+tier*2+roundi(pulse*7.))
+	var label: String=host.t("chain_badge")%world.chain
+	var width: float=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x if font!=null else 60.
+	var head: Vector2=at(world.player+Vector2(0,-124.))
+	var top:=Vector2(clampf(head.x-width*.5,8.,scene_w-width-8.),maxf(host.world_hud_bottom()+size+8.,head.y))
+	var outline:=Color("2a1b2e")
+	for offset in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1)]:caption(label,top+offset*2.,size,outline)
+	caption(label,top,size,CHAIN_INK[mini(tier+1,4)])
+	var bar:=Rect2(top+Vector2(0,6),Vector2(width,5))
+	draw_rect(bar,outline)
+	draw_rect(Rect2(bar.position+Vector2(1,1),Vector2((bar.size.x-2.)*clampf(world.chain_time/CampaignStyle.CHAIN_WINDOW,0.,1.),3)),CHAIN_INK[mini(tier+1,4)])
 
 func caption(value: String,p: Vector2,size: int,ink: Color=Color("fff2d4")) -> void:
 	if font!=null: draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,ink)
