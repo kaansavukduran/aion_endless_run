@@ -172,6 +172,7 @@ var settings_ok := true
 # The large data-campaign QA mirror is for browser automation or ?aion-qa only.
 var web_qa := false
 var web_hidden_callback: JavaScriptObject
+var web_touch_cancel_callback: JavaScriptObject
 var web_visible_callback: JavaScriptObject
 var web_update_callback: JavaScriptObject
 var auto_walk := false
@@ -210,6 +211,11 @@ func _ready() -> void:
 		JavaScriptBridge.get_interface("window").aionPageVisible=web_visible_callback
 		web_update_callback=JavaScriptBridge.create_callback(prepare_web_update)
 		JavaScriptBridge.get_interface("window").aionSaveForUpdate=web_update_callback
+		# Campaign replaces the menu scene and takes over the capture-phase
+		# callback before Godot can see a DOM cancellation as a normal release.
+		web_touch_cancel_callback=JavaScriptBridge.create_callback(cancel_web_touch)
+		JavaScriptBridge.get_interface("window").aionCancelTouches=web_touch_cancel_callback
+		JavaScriptBridge.eval("if(!window.aionTouchCancelInstalled){window.aionTouchCancelInstalled=true;window.addEventListener('touchcancel',()=>window.aionCancelTouches?.(),{capture:true,passive:true})}")
 		JavaScriptBridge.eval("if(!window.aionVisibilityInstalled){window.aionVisibilityInstalled=true;document.addEventListener('visibilitychange',()=>{if(document.hidden)window.aionPageHidden?.();else window.aionPageVisible?.()})}")
 		JavaScriptBridge.eval("if(!window.aionPageHideInstalled){window.aionPageHideInstalled=true;window.addEventListener('pagehide',()=>window.aionPageHidden?.())}")
 		JavaScriptBridge.eval("(()=>{const c=document.getElementById('canvas');if(!c)return;['data-state','data-page','data-ui-ready','data-ui'].forEach(k=>c.removeAttribute(k));c.dataset.mode='campaign'})()")
@@ -225,7 +231,16 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("(()=>{const c=document.getElementById('canvas');c?.removeAttribute('data-campaign');c?.removeAttribute('data-mode');window.aionAccessibleAction=null;window.aionPageHidden=null;window.aionPageVisible=null;window.aionSaveForUpdate=null})()")
+		JavaScriptBridge.eval("(()=>{const c=document.getElementById('canvas');c?.removeAttribute('data-campaign');c?.removeAttribute('data-mode');window.aionAccessibleAction=null;window.aionPageHidden=null;window.aionPageVisible=null;window.aionSaveForUpdate=null;window.aionCancelTouches=null})()")
+
+func cancel_web_touch(_arguments: Array) -> void:
+	for index in touch_actions:
+		set_action(str(touch_actions[index]),"touch"+str(index),false,true)
+	touch_actions.clear()
+	if stick_touch>=0:
+		stick_touch=-1
+		if is_instance_valid(stick):stick.axis=Vector2.ZERO;stick.active=false;stick.queue_redraw()
+	update_arcade_aim()
 
 func on_web_page_hidden(_arguments: Array) -> void:
 	if not is_inside_tree():return
