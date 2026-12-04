@@ -140,10 +140,10 @@ func rescue_context(g: AionCampaignGame) -> void:
 
 func interruptions(g: AionCampaignGame) -> void:
 	clean(g,"frog")
-	g.set_action("grenade","test",true);g.world.step(.05)
+	g.set_action("grenade","test",true);g.set_action("grenade","test",false);g.world.step(.05)
 	var clock: float=g.world.grenade_throw.elapsed
 	g.toggle_pause();g.world.step(.25)
-	check(not g.world.grenade_throw.is_empty() and is_equal_approx(float(g.world.grenade_throw.elapsed),clock),"Explicit pause freezes unspent grenade choreography")
+	check(not g.world.grenade_throw.is_empty() and is_equal_approx(float(g.world.grenade_throw.elapsed),clock),"Explicit pause freezes the already confirmed short-tap choreography")
 	g.close_menu();g._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	check(g.world.grenade_throw.is_empty() and g.world.grenades==5 and g.world.bombs.is_empty(),"Focus loss cancels unspent grenade without spending inventory")
 	clean(g,"frog");g.activate_context();g.world.step(.05)
