@@ -377,9 +377,18 @@ with sync_playwright() as pw:
             page.wait_for_function('JSON.parse(document.querySelector("canvas").dataset.campaign).grounded')
             page.evaluate('qaPadButton(0,true)');page.wait_for_function('JSON.parse(document.querySelector("canvas").dataset.campaign).player[1]<-15');page.evaluate('qaPadButton(0,false)')
             check(True,'Virtual Xbox A jumps during normal gameplay')
-            page.wait_for_timeout(650);before_bombs=data()['grenades'];page.evaluate('qaPadButton(1,true)')
-            page.wait_for_function('n=>JSON.parse(document.querySelector("canvas").dataset.campaign).grenades===n-1',arg=before_bombs);page.evaluate('qaPadButton(1,false)')
-            check(True,'Virtual Xbox B throws a grenade during normal gameplay')
+            page.wait_for_timeout(650);before_bombs=data()['grenades']
+            page.evaluate('qaPadButton(1,true)')
+            page.wait_for_function('JSON.parse(document.querySelector("canvas").dataset.campaign).grenade_aim?.target')
+            page.evaluate('qaPad.axes[0]=.85;qaPad.axes[1]=-.35')
+            page.wait_for_function('JSON.parse(document.querySelector("canvas").dataset.campaign).grenade_aim?.angle < 30')
+            check(data()['grenades']==before_bombs,'Holding virtual Xbox B previews without spending a grenade')
+            predicted=data()['grenade_aim']['target']
+            page.evaluate('qaPadButton(1,false)')
+            page.wait_for_function('n=>JSON.parse(document.querySelector("canvas").dataset.campaign).grenades===n-1',arg=before_bombs)
+            page.evaluate('qaPad.axes[0]=0;qaPad.axes[1]=0')
+            page.wait_for_function('JSON.parse(document.querySelector("canvas").dataset.campaign).grenade_blasts.length === 1')
+            check(math.dist(data()['grenade_blasts'][0]['p'],predicted)<1.5,'Virtual Xbox B releases once at the previewed fuse endpoint')
             page.evaluate('qaPadConnect(false)');canvas.focus()
     if a.play_through or a.rescue_only:
         held=set();stages=[];retries=0;last_jump=0.;last_melee=0.;last_bomb=0.;started=time.monotonic();last_report=started;completed=False;rescues_tested=[];settle_until=0.;steering_id=None;board_attempts=set();vehicle_inputs=[];fork_inputs=[];rescue_presentations=[];terrain_samples={}

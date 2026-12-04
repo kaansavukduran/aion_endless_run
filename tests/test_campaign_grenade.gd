@@ -164,6 +164,34 @@ func run() -> void:
  # release during menu/settings rebuild. Voluntary inputs never come back.
  var pause_game:=AionCampaignGame.new();root.add_child(pause_game);await process_frame;pause_game.set_process(false)
  pause_game.presentation_stage='';pause_game.fade=-1.
+ for geometry in ['shore','deck','pit','hills','pier']:
+  var aimed:=fresh()
+  if geometry=='deck':aimed.platforms.append(Rect2(455.,-130.,280.,18.))
+  if geometry=='pit':aimed.pits.append(Vector2(540.,1050.))
+  if geometry=='hills':aimed.load_section('quay');aimed.player=Vector2(3970.,aimed.floor_at(3970.))
+  if geometry=='pier':aimed.load_section('fork_one');aimed.player=Vector2(520.,aimed.floor_at(520.))
+  aimed.state='playing';aimed.pending_events.clear();aimed.enemies.clear();aimed.crates.clear();aimed.objects.clear();aimed.bullets.clear()
+  check(CampaignGrenade.prepare(aimed),'Aim begins from real terrain '+geometry)
+  CampaignGrenade.step(aimed,.26)
+  check(aimed.grenades==5 and aimed.bombs.is_empty() and aimed.pending_events.is_empty(),'Hold has no ammunition, sound or projectile side effects '+geometry)
+  CampaignGrenade.choose_aim(aimed,1,deg_to_rad(38.),1.14)
+  var prediction:=CampaignGrenade.preview(aimed)
+  var repeated:=CampaignGrenade.preview(aimed)
+  check(prediction==repeated and prediction.points.size()>=20 and aimed.bombs.is_empty(),'Preview is repeatable and leaves live simulation alone '+geometry)
+  CampaignGrenade.confirm(aimed)
+  check(aimed.grenades==4 and aimed.bombs.size()==1 and event_count(aimed,'grenade')==1 and Vector2(aimed.bombs[0].p).distance_to(prediction.points[0])<.001,'Confirm releases exactly from the displayed hand '+geometry)
+  var slices: Array[float]=[.019,.041,.007,.027]
+  for i in range(64):
+   if aimed.bombs.is_empty():break
+   CampaignGrenade.step(aimed,slices[i%slices.size()])
+  check(aimed.blasts.size()==1 and Vector2(aimed.blasts[0].p).distance_to(prediction.blast)<.01,'Predicted fuse end agrees with real variable-cadence detonation '+geometry)
+ var unspent:=fresh()
+ pause_game.menu_kind='';pause_game.world=unspent;pause_game.view.world=unspent
+ pause_game.set_action('grenade','keyboard',true);advance(unspent,.30)
+ check(CampaignGrenade.aiming(unspent),'Real input latch enters aim before pause')
+ pause_game.toggle_pause();pause_game.close_menu()
+ pause_game.set_action('grenade','keyboard',false);advance(unspent,.30)
+ check(unspent.grenades==5 and unspent.bombs.is_empty() and unspent.grenade_throw.is_empty(),'Pausing a held aim cancels it and a stale release cannot spend a grenade')
  for pause_hero in AionCampaignWorld.HEROES:
   for pause_age in [.12,.20]:
    for pause_in_tunnel in [false,true]:
@@ -172,7 +200,7 @@ func run() -> void:
      pause_world.load_section('fork_one');pause_world.state='playing';pause_world.player=Vector2(940,90);pause_world.enemies.clear();pause_world.objects.clear();pause_world.npcs.clear()
     pause_world.move_axis=Vector2.DOWN;pause_world.aim_direction=Vector2(-1,-1).normalized();pause_world.facing=-1
     pause_game.world=pause_world;pause_game.view.world=pause_world;pause_game.menu_kind='';pause_game.down_down=true
-    pause_game.set_action('grenade','pause-test',true);advance(pause_world,pause_age)
+    pause_game.set_action('grenade','pause-test',true);pause_game.set_action('grenade','pause-test',false);advance(pause_world,pause_age)
     var pause_before: Dictionary=M1CombatArt.body_spec(pause_world)
     var pause_center: Vector2=CampaignGrenade.hand_offset(pause_world)
     var pause_aim: Vector2=pause_world.aim_direction

@@ -102,6 +102,12 @@ var buttons: Array[Button] = []
 var focus_index := 0
 var stick_touch := -1
 var touch_actions: Dictionary = {}
+var grenade_source := ""
+var grenade_drag_origin := Vector2.ZERO
+var grenade_drag := Vector2.ZERO
+var grenade_drag_started := false
+var grenade_pad_neutral := false
+var grenade_preview: Dictionary = {}
 var held: Dictionary = {}
 var movement_keys := {}
 var left_down := false
@@ -1021,6 +1027,8 @@ func release_all() -> void:
 	# settings rebuilds release inputs again, so preservation belongs here.
 	var keep_paused_aim: bool=world.state=="paused"
 	var frozen_aim: Vector2=world.aim_direction
+	if bool(world.grenade_throw.get("held",false)):CampaignGrenade.cancel(world)
+	grenade_source="";grenade_preview.clear();grenade_pad_neutral=false
 	movement_keys.clear()
 	held.clear();touch_actions.clear();stick_touch=-1;left_down=false;right_down=false;up_down=false;down_down=false;mouse_stick=false;mouse_axis=Vector2.ZERO;pad_axis=Vector2.ZERO;pad_look=Vector2.ZERO
 	mouse_aim=false;auto_walk_moving=false
@@ -1041,10 +1049,31 @@ func set_action(key: String,source: String,down: bool,canceled: bool=false) -> v
 	else:sources.erase(source)
 	held[key]=sources
 	var after:=not sources.is_empty()
+	if key=="grenade":
+		if down and not before:
+			update_arcade_aim()
+			if CampaignGrenade.prepare(world):
+				grenade_source=source
+				grenade_drag=Vector2.ZERO
+				grenade_drag_started=false
+		elif not down and source==grenade_source:
+			var aimed:=CampaignGrenade.aiming(world)
+			var drag_canceled:=aimed and grenade_drag_started and grenade_drag.length()<16.
+			if canceled or drag_canceled:
+				CampaignGrenade.cancel(world)
+			else:
+				update_grenade_aim(0.)
+				CampaignGrenade.confirm(world)
+			grenade_pad_neutral=aimed and source.begins_with("pad")
+			grenade_source=""
+			grenade_preview.clear()
+		return
 	if before==after:return
 	match key:
 		"jump":
-			if after:world.jump_press()
+			if after:
+				if CampaignGrenade.aiming(world):CampaignGrenade.cancel(world);grenade_preview.clear()
+				world.jump_press()
 			else:world.jump_release(not canceled)
 		"attack":
 			if after:
@@ -1053,8 +1082,6 @@ func set_action(key: String,source: String,down: bool,canceled: bool=false) -> v
 				if absf(world.aim_direction.x)>.15:world.facing=1 if world.aim_direction.x>0. else -1
 				world.attack_press()
 			else:world.attack_release()
-		"grenade":
-			if after:world.throw_grenade()
 		"boost":world.boost_held=after
 		"context":
 			var item: AionCampaignTouch=actions.context
@@ -1064,6 +1091,36 @@ func discard_compact_actions() -> void:
 	if not MissionHeroAbilities.compact(world):return
 	for key in ["attack","jump","grenade"]:held.erase(key)
 	world.attack_release();world.jump_release(false);world.jump_buffer_timer=0.
+
+func update_grenade_drag(point: Vector2) -> void:
+	grenade_drag=point-grenade_drag_origin
+	grenade_drag_started=grenade_drag_started or grenade_drag.length()>=22.
+
+func grenade_aim_vector(delta: Vector2,full_range: float) -> void:
+	if delta.length()<5.:return
+	var side:=int(world.grenade_throw.direction) if absf(delta.x)<5. else (1 if delta.x>0. else -1)
+	var angle:=atan2(maxf(0.,-delta.y),absf(delta.x))
+	var strength:=lerpf(CampaignGrenade.FORCE_MIN,CampaignGrenade.FORCE_MAX,clampf(delta.length()/full_range,0.,1.))
+	CampaignGrenade.choose_aim(world,side,angle,strength)
+
+func update_grenade_aim(dt: float) -> void:
+	if not CampaignGrenade.aiming(world):return
+	if grenade_source.begins_with("touch") or grenade_source=="mouse-touch":
+		if grenade_drag.length()>=16.:grenade_aim_vector(grenade_drag,136.)
+	elif grenade_source=="mouse-right":
+		var transform:=view.get_global_transform_with_canvas()
+		var body: Vector2=view.at(world.player-Vector2(0.,view.camera_y))
+		grenade_aim_vector(transform.affine_inverse()*mouse_point-body,490.)
+	elif grenade_source.begins_with("pad"):
+		var pads:=Input.get_connected_joypads()
+		if pads.is_empty():return
+		var aim:=Vector2(Input.get_joy_axis(pads[0],JOY_AXIS_LEFT_X),Input.get_joy_axis(pads[0],JOY_AXIS_LEFT_Y))
+		if aim.length()>maxf(.2,pad.deadzone):grenade_aim_vector(aim*100.,100.)
+	else:
+		var adjust_angle:=float(movement_keys.has(KEY_UP))-float(movement_keys.has(KEY_DOWN))
+		var adjust_force:=float(movement_keys.has(KEY_RIGHT))-float(movement_keys.has(KEY_LEFT))
+		var current: Dictionary=world.grenade_throw
+		CampaignGrenade.choose_aim(world,int(current.direction),float(current.angle)+adjust_angle*dt*1.65,float(current.force)+adjust_force*dt*.85)
 
 func cancel_unspent_actions() -> void:
 	# Losing the application is an interruption, unlike an explicit pause.
@@ -1147,33 +1204,47 @@ func _input(event: InputEvent) -> void:
 			if touch_actions.has(event.index):
 				get_viewport().set_input_as_handled();return
 			for key in actions:
-				if actions[key].hit(p):touch_actions[event.index]=key;set_action(key,"touch"+str(event.index),true);get_viewport().set_input_as_handled();return
+				if actions[key].hit(p):
+					if key=="grenade" and grenade_source.is_empty():grenade_drag_origin=p
+					touch_actions[event.index]=key
+					set_action(key,"touch"+str(event.index),true)
+					get_viewport().set_input_as_handled()
+					return
 			if is_instance_valid(stick) and stick_touch<0 and Rect2(stick.position,stick.size).has_point(p):
 				stick_touch=event.index;stick.axis=stick.value(p);stick.active=true;stick.queue_redraw();get_viewport().set_input_as_handled()
 		else:
 			if touch_actions.has(event.index):
 				var action: String=str(touch_actions[event.index])
+				if grenade_source=="touch"+str(event.index) and not event.canceled:update_grenade_drag(p)
 				set_action(action,"touch"+str(event.index),false,event.canceled)
 				touch_actions.erase(event.index);get_viewport().set_input_as_handled()
 			if event.index==stick_touch:stick_touch=-1;stick.axis=Vector2.ZERO;stick.active=false;stick.queue_redraw();get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
-		if touch_actions.has(event.index):get_viewport().set_input_as_handled();return
+		if touch_actions.has(event.index):
+			if grenade_source=="touch"+str(event.index):update_grenade_drag(screen_transform.affine_inverse()*event.position)
+			get_viewport().set_input_as_handled()
+			return
 		if event.index==stick_touch:stick.axis=stick.value(screen_transform.affine_inverse()*event.position);stick.queue_redraw();get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		var p: Vector2=screen_transform.affine_inverse()*event.position
 		if event.button_index==MOUSE_BUTTON_RIGHT:
+			mouse_point=event.position
 			set_action("grenade","mouse-right",event.pressed);get_viewport().set_input_as_handled();return
 		if event.button_index==MOUSE_BUTTON_LEFT:
 			if not event.pressed:
+				if grenade_source=="mouse-touch":update_grenade_drag(p)
 				for key in actions:set_action(key,"mouse-touch",false)
 				mouse_stick=false;mouse_axis=Vector2.ZERO
 				if is_instance_valid(stick):stick.axis=Vector2.ZERO;stick.active=false;stick.queue_redraw()
 				set_action("attack","mouse",false)
 			else:
 				for key in actions:
-					if actions[key].hit(p):set_action(key,"mouse-touch",true);get_viewport().set_input_as_handled();return
+					if actions[key].hit(p):
+						if key=="grenade" and grenade_source.is_empty():grenade_drag_origin=p
+						set_action(key,"mouse-touch",true);get_viewport().set_input_as_handled();return
 				if is_instance_valid(stick) and Rect2(stick.position,stick.size).has_point(p):mouse_stick=true;mouse_axis=stick.value(p);stick.axis=mouse_axis;stick.active=true;stick.queue_redraw();get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and not mouse_stick and event.device!=InputEvent.DEVICE_ID_EMULATION:
+		if grenade_source=="mouse-touch":update_grenade_drag(screen_transform.affine_inverse()*event.position)
 		if event.relative.length_squared()>=1.:
 			active_input="keyboard";mouse_aim=true;mouse_point=event.position
 	elif event is InputEventMouseMotion and mouse_stick:
@@ -1255,6 +1326,8 @@ func poll_pad() -> void:
 	var look_x:float=Input.get_joy_axis(id,JOY_AXIS_RIGHT_X)
 	var look_y:float=Input.get_joy_axis(id,JOY_AXIS_RIGHT_Y)
 	if Vector2(look_x,look_y).length()>maxf(.25,pad.deadzone):pad_look=Vector2(look_x,look_y).normalized()
+	if grenade_pad_neutral and pad_axis.length()<.2:grenade_pad_neutral=false
+	if grenade_pad_neutral or (grenade_source.begins_with("pad") and CampaignGrenade.aiming(world)):pad_axis=Vector2.ZERO
 
 func start_travel() -> void:
 	release_all();fade=0.;fade_loaded=false
@@ -1301,6 +1374,9 @@ func update_arcade_aim(dt: float=0.) -> void:
 	# when active, overrides aiming without changing movement (twin-stick).
 	var axis: float=float(right_down)-float(left_down)
 	var vertical: float=float(down_down)-float(up_down)
+	if grenade_source=="keyboard" and CampaignGrenade.aiming(world):
+		axis=float(movement_keys.has(KEY_D))-float(movement_keys.has(KEY_A))
+		vertical=float(movement_keys.has(KEY_S))-float(movement_keys.has(KEY_W))
 	if absf(pad_axis.x)>.01:axis=pad_axis.x
 	if absf(pad_axis.y)>.01:vertical=pad_axis.y
 	if mouse_stick:
@@ -1317,7 +1393,7 @@ func update_arcade_aim(dt: float=0.) -> void:
 		move_y=0.
 	if absf(axis)>.25:walk_assist_needs_step=false
 	var keyboard_direction_held: bool=left_down or right_down or up_down or down_down
-	auto_walk_moving=not keyboard_direction_held and absf(axis)<.05 and absf(move_y)<.1 and can_assist_walk()
+	auto_walk_moving=not CampaignGrenade.aiming(world) and not keyboard_direction_held and absf(axis)<.05 and absf(move_y)<.1 and can_assist_walk()
 	world.move_axis=Vector2(.66 if auto_walk_moving else axis,move_y)
 	# Mouse aim: any angle toward the pointer, unless a stick, pad or W/S aim is in use.
 	if mouse_aim and not analog and not up_down and (not down_down or world.grounded()) and is_instance_valid(view):
@@ -1446,6 +1522,11 @@ func _process(dt: float) -> void:
 		else:impact_hold=0.
 		if simulation_dt>0.:
 			world.step(simulation_dt,dt)
+			update_grenade_aim(simulation_dt)
+			var drag_canceled:=grenade_drag_started and grenade_drag.length()<16.
+			if CampaignGrenade.aiming(world) and not drag_canceled:
+				grenade_preview=CampaignGrenade.preview(world)
+			elif not grenade_preview.is_empty():grenade_preview.clear()
 			if workshop!=null:
 				workshop.step(world)
 				if world.player.x<CampaignWorkshop.EXIT:workshop_exit_blocked=false
@@ -1519,6 +1600,9 @@ func update_hud() -> void:
 		else:
 			objective=workshop_word(workshop.hint_key(world))+"  ·  "+objective
 			var coaching:=workshop.coaching(language,world)
+			if workshop.lesson=="bomb":
+				var key: String="grenade_pad_tip" if active_input=="gamepad" else ("grenade_drag_tip" if active_input=="touch" else "grenade_mouse_tip")
+				coaching=t(key)
 			if not coaching.is_empty():objective+="\n"+coaching
 	else:
 		objective=field_hud_message()
@@ -1783,6 +1867,12 @@ func metadata() -> void:
 	var tongue_tip: Vector2=MissionHeroAbilities.tongue_tip(world)
 	data.hero_skill={"phase":world.hero_skill.get("phase",""),"clock":world.hero_skill.get("clock",0.),"hits":world.hero_skill.get("hits",[]).duplicate(),"extent":world.hero_skill.get("extent",0.),"mouth":[mouth.x,mouth.y],"tongue_tip":[tongue_tip.x,tongue_tip.y]}
 	data.grenade_throw={"phase":world.grenade_throw.get("phase",""),"elapsed":world.grenade_throw.get("elapsed",0.),"released":world.grenade_throw.get("released",false)}
+	data.grenade_aim=[]
+	if not grenade_preview.is_empty():
+		var target: Vector2=grenade_preview.blast
+		var contact: Vector2=grenade_preview.contact
+		data.grenade_aim={"target":[target.x,target.y],"first_contact":[contact.x,contact.y] if contact.is_finite() else [],
+			"angle":rad_to_deg(grenade_preview.angle),"power":grenade_preview.force}
 	data.bombs=[]
 	for bomb in world.bombs:data.bombs.append({"p":[bomb.p.x,bomb.p.y],"v":[bomb.v.x,bomb.v.y],"age":bomb.age})
 	data.grenade_blasts=[]

@@ -67,7 +67,7 @@ static func pose(hero: String,action: String,frame: int=0) -> Dictionary:
 	spec.texture=RunnerSourcePixels.render_texture(crop);cache[id]=spec
 	return spec
 
-static func body_spec(w) -> Dictionary:
+static func body_spec(w,throw_elapsed: float=-1.) -> Dictionary:
 	var action: String="idle";var frame: int=posmod(int(w.time*5.),6)
 	var face: int=MissionHeroAbilities.body_facing(w)
 	var confined: bool=CampaignRoutes.low_ceiling(w)
@@ -85,7 +85,7 @@ static func body_spec(w) -> Dictionary:
 		action="crouch_fire" if confined else "hurt";frame=clampi(int((.3-w.hurt_time)*15.),0,5)
 	elif not w.grenade_throw.is_empty():
 		action="crouch_grenade_throw" if w.crouching() else "grenade_throw"
-		frame=CampaignGrenade.frame_at(float(w.grenade_throw.elapsed))
+		frame=CampaignGrenade.frame_at(float(w.grenade_throw.elapsed) if throw_elapsed<0. else throw_elapsed)
 		face=int(w.grenade_throw.direction)
 	elif MissionHeroAbilities.active(w):
 		action="skill"

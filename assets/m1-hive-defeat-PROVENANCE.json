@@ -1,18 +1,14 @@
 {
-  "version": 1,
+  "version": 2,
   "path": "assets/m1-hive-defeat.png",
-  "sha256": "f9e0088339f2402019a96c60ee3bebab088b9de6935dff60964d3a3dc619b61f",
+  "sha256": "2ab7476307c53d9302736df7557529d5776957cbe519b8291d56cc6f6f625b60",
   "source": "packaging/draw_m1_hive_defeat.py",
-  "source_status": "Twelve original project-local hand-authored integer-pixel drawings. Existing hive design reference preserved; old source PNG is unchanged. No external artwork and no copied/rotated/resampled filler cels.",
+  "source_status": "Twelve registered mechanical poses based on the original live hive materials, with independently moving rotor, drawn damage and floor-seated aftermath.",
   "canonical_reference": {
     "path": "assets/mission1-hive.png",
     "sha256": "fdd5698e719a38cadbe8c9b498d7043813b67e1681bccb3ab13013ef54fa2ee1",
     "first_visible_height_world": 129.35,
-    "first_foot_below_actor_world": 8.775,
-    "optic_from_floor_world": [
-      0.07886289445,
-      -40.5245647443
-    ]
+    "first_foot_below_actor_world": 8.775
   },
   "grid": [
     4,
@@ -37,31 +33,27 @@
         192
       ],
       "bounds": [
-        22,
-        45,
-        139,
-        175
+        34,
+        52,
+        141,
+        176
       ],
       "body_bounds": [
-        22,
-        45,
-        139,
-        175
+        34,
+        82,
+        141,
+        176
       ],
-      "support_local": -1,
+      "support_local": 0,
       "pivot": [
         80,
         176
       ],
       "duration": 0.07,
+      "phase": "fault",
       "loop": false,
-      "sha256_rgba": "24f2c23c97e71c1e79ab00a723702ae991004bda68937aa044cd93e49c4702c5",
-      "optic": [
-        80,
-        135
-      ],
-      "phase": "stutter",
-      "ground_contact": false
+      "ground_contact": false,
+      "sha256_rgba": "076c3a2cce8575bac3992fd243078ab4667d8563495cc0e0f7268f77d71a7ed6"
     },
     {
       "index": 1,
@@ -72,31 +64,27 @@
         192
       ],
       "bounds": [
-        20,
-        47,
-        138,
-        175
+        34,
+        52,
+        141,
+        176
       ],
       "body_bounds": [
-        20,
-        47,
-        138,
-        175
+        34,
+        82,
+        141,
+        176
       ],
-      "support_local": -1,
+      "support_local": 0,
       "pivot": [
         80,
         176
       ],
       "duration": 0.07,
+      "phase": "surge",
       "loop": false,
-      "sha256_rgba": "bd886243ed95d7fb156b2ba74892b97efde76aa4e670b778b908acff7c04c610",
-      "optic": [
-        80,
-        135
-      ],
-      "phase": "stutter",
-      "ground_contact": false
+      "ground_contact": false,
+      "sha256_rgba": "6aa4c9c74810eecddfde90ed1da1af3546ae3b5f202e2f5c56ff03858ceb2204"
     },
     {
       "index": 2,
@@ -107,15 +95,15 @@
         192
       ],
       "bounds": [
-        21,
-        52,
-        139,
+        34,
+        44,
+        141,
         176
       ],
       "body_bounds": [
-        21,
-        52,
-        139,
+        34,
+        83,
+        141,
         176
       ],
       "support_local": 0,
@@ -124,14 +112,10 @@
         176
       ],
       "duration": 0.09,
+      "phase": "stall",
       "loop": false,
-      "sha256_rgba": "c70734b34573830755f0b03ba4603ebb7b401b79e41e80202e565c9b5a589d36",
-      "optic": [
-        80,
-        136
-      ],
-      "phase": "stutter",
-      "ground_contact": false
+      "ground_contact": false,
+      "sha256_rgba": "9954a88e312ccb9f1b757d6fef24043d7efc7f26845549da425f61c2b29e27b8"
     },
     {
       "index": 3,
@@ -142,31 +126,27 @@
         192
       ],
       "bounds": [
-        23,
-        56,
-        137,
-        177
+        34,
+        45,
+        141,
+        176
       ],
       "body_bounds": [
-        23,
-        56,
-        137,
-        177
+        34,
+        84,
+        141,
+        176
       ],
-      "support_local": 1,
+      "support_local": 0,
       "pivot": [
         80,
         176
       ],
       "duration": 0.09,
+      "phase": "rotor_slip",
       "loop": false,
-      "sha256_rgba": "b7a7fee8f5aad5f37da948b0258fe77424a411a37948f7e159159c42e717c6c0",
-      "optic": [
-        80,
-        137
-      ],
-      "phase": "stutter",
-      "ground_contact": false
+      "ground_contact": false,
+      "sha256_rgba": "7dad7a9682829b1f04f8dd1d1835739a53a37035b7710a2bb5a0f75ab9d6fd63"
     },
     {
       "index": 4,
@@ -177,31 +157,27 @@
         192
       ],
       "bounds": [
-        25,
-        60,
-        136,
-        178
+        34,
+        30,
+        141,
+        176
       ],
       "body_bounds": [
-        25,
-        60,
-        136,
-        178
+        34,
+        84,
+        141,
+        176
       ],
-      "support_local": 2,
+      "support_local": 0,
       "pivot": [
         80,
         176
       ],
       "duration": 0.075,
+      "phase": "fracture",
       "loop": false,
-      "sha256_rgba": "16964f813ef29ae7f15b850b997131493ca29c276bc1b004bfce2f4617936fc1",
-      "optic": [
-        80,
-        138
-      ],
-      "phase": "fractured_fall",
-      "ground_contact": false
+      "ground_contact": false,
+      "sha256_rgba": "1271707bd3b14a533e414c36321ccc0a3d56be312b3e8781ea5a95e0026057bc"
     },
     {
       "index": 5,
@@ -212,31 +188,27 @@
         192
       ],
       "bounds": [
-        25,
-        65,
-        140,
-        180
+        34,
+        10,
+        141,
+        176
       ],
       "body_bounds": [
-        25,
-        65,
-        136,
-        180
+        34,
+        86,
+        141,
+        176
       ],
-      "support_local": 4,
+      "support_local": 0,
       "pivot": [
         80,
         176
       ],
       "duration": 0.075,
+      "phase": "split",
       "loop": false,
-      "sha256_rgba": "83ca2c458bbe4d298af21f6e035364a395d62f12cedaa95fbd44b0b48dcbaac2",
-      "optic": [
-        80,
-        140
-      ],
-      "phase": "fractured_fall",
-      "ground_contact": false
+      "ground_contact": false,
+      "sha256_rgba": "848ad45639df719a6e36d23e2174f191eb70774190616813bfa8c193ad6662d1"
     },
     {
       "index": 6,
@@ -247,31 +219,27 @@
         192
       ],
       "bounds": [
-        21,
-        72,
-        140,
-        185
+        34,
+        4,
+        141,
+        176
       ],
       "body_bounds": [
-        21,
-        72,
-        136,
-        182
+        34,
+        88,
+        141,
+        176
       ],
-      "support_local": 6,
+      "support_local": 0,
       "pivot": [
         80,
         176
       ],
       "duration": 0.075,
+      "phase": "tumble",
       "loop": false,
-      "sha256_rgba": "a2d7067d07272a2a8070c5b8535226d1bfff4bebae38cf7f15acd54e935fe194",
-      "optic": [
-        80,
-        142
-      ],
-      "phase": "fractured_fall",
-      "ground_contact": false
+      "ground_contact": false,
+      "sha256_rgba": "e2a2dbf8e1a7eab599932e164e2581c7fdd69d5d0433add9bab547d4c06079e5"
     },
     {
       "index": 7,
@@ -282,31 +250,27 @@
         192
       ],
       "bounds": [
-        21,
-        77,
-        140,
-        187
+        34,
+        4,
+        141,
+        176
       ],
       "body_bounds": [
-        21,
-        77,
-        136,
-        184
+        34,
+        90,
+        141,
+        176
       ],
-      "support_local": 8,
+      "support_local": 0,
       "pivot": [
         80,
         176
       ],
       "duration": 0.075,
+      "phase": "fall",
       "loop": false,
-      "sha256_rgba": "bdef067f1d77e3bdf392d807fa5561efe3806b8247aa206f3f51e77afd1429ed",
-      "optic": [
-        80,
-        144
-      ],
-      "phase": "fractured_fall",
-      "ground_contact": false
+      "ground_contact": false,
+      "sha256_rgba": "3f7d86538ba00a275c75a3a31a07bb086be0fbddbefa8b3a53c9161939de5d9e"
     },
     {
       "index": 8,
@@ -317,15 +281,15 @@
         192
       ],
       "bounds": [
-        17,
-        105,
-        144,
+        19,
+        114,
+        147,
         176
       ],
       "body_bounds": [
-        17,
-        105,
-        144,
+        34,
+        114,
+        141,
         176
       ],
       "support_local": 0,
@@ -334,14 +298,10 @@
         176
       ],
       "duration": 0.07,
-      "loop": false,
-      "sha256_rgba": "7bb8f1abc7929e9de0a0f7f810f621813ec64354ab7e731a111edfc860493dc1",
-      "optic": [
-        79,
-        148
-      ],
       "phase": "impact",
-      "ground_contact": true
+      "loop": false,
+      "ground_contact": true,
+      "sha256_rgba": "ed7e6d69e1a85c82d373abb1387eb34106fe8156d438de5f704a54ea4dcd4184"
     },
     {
       "index": 9,
@@ -352,15 +312,15 @@
         192
       ],
       "bounds": [
-        17,
-        112,
-        144,
+        19,
+        121,
+        156,
         176
       ],
       "body_bounds": [
-        17,
-        112,
-        144,
+        34,
+        121,
+        141,
         176
       ],
       "support_local": 0,
@@ -369,14 +329,10 @@
         176
       ],
       "duration": 0.08,
-      "loop": false,
-      "sha256_rgba": "714630132655eee8c2d1b7b608e39391ceaef3a84ce103f03e39dee4cc21a1cd",
-      "optic": [
-        77,
-        151
-      ],
       "phase": "secondary_collapse",
-      "ground_contact": true
+      "loop": false,
+      "ground_contact": true,
+      "sha256_rgba": "46478750be8bc0ae7732e7a53bc993fd25a58991a92c250b6a89b6992facc341"
     },
     {
       "index": 10,
@@ -387,15 +343,15 @@
         192
       ],
       "bounds": [
-        17,
-        137,
-        144,
+        19,
+        129,
+        157,
         176
       ],
       "body_bounds": [
-        17,
-        137,
-        144,
+        34,
+        129,
+        141,
         176
       ],
       "support_local": 0,
@@ -404,14 +360,10 @@
         176
       ],
       "duration": 0.09,
-      "loop": false,
-      "sha256_rgba": "0b121800a6c791773e0de801988b4ff3769e09e10ed1a4355faf72b7467de81a",
-      "optic": [
-        76,
-        153
-      ],
       "phase": "settle",
-      "ground_contact": true
+      "loop": false,
+      "ground_contact": true,
+      "sha256_rgba": "079414a0b9a1a2e9a567b90b449ee608223bdd237eea07d9a4ae7a0f4d5c2adf"
     },
     {
       "index": 11,
@@ -422,15 +374,15 @@
         192
       ],
       "bounds": [
-        17,
-        145,
-        144,
+        19,
+        131,
+        157,
         176
       ],
       "body_bounds": [
-        17,
-        145,
-        144,
+        34,
+        131,
+        141,
         176
       ],
       "support_local": 0,
@@ -439,46 +391,13 @@
         176
       ],
       "duration": 0.14,
-      "loop": false,
-      "sha256_rgba": "735fe18593948e14330ec6a0fa3a5fc2baee6109c3f41a4b7eff569eba2cb8be",
-      "optic": [
-        76,
-        155
-      ],
       "phase": "wreck",
-      "ground_contact": true
+      "loop": false,
+      "ground_contact": true,
+      "sha256_rgba": "26b0084cb99d11605ce03f8ab2e7e74a5c172b0e8346489ff3c749a604553285"
     }
   ],
   "distinct_cels": 12,
-  "palette": {
-    "ink": "#241c1d",
-    "deep": "#493021",
-    "brown_d": "#5b351d",
-    "brown": "#8a5123",
-    "wood": "#b67835",
-    "wood_l": "#d99c4a",
-    "wood_h": "#f0bd70",
-    "gold_d": "#8c4b0d",
-    "gold": "#bf7418",
-    "gold_m": "#df9725",
-    "gold_l": "#f4bd43",
-    "gold_h": "#ffe18a",
-    "metal_d": "#302e32",
-    "metal": "#514b48",
-    "metal_l": "#797166",
-    "metal_h": "#a49b82",
-    "copper_d": "#68452b",
-    "copper": "#a2763b",
-    "copper_l": "#d9ad58",
-    "copper_h": "#f7d98b",
-    "glass_d": "#174c50",
-    "glass": "#2c9290",
-    "glass_l": "#75cdbb",
-    "glass_h": "#c7f1d9",
-    "honey": "#d37d0c",
-    "honey_l": "#f6bb22",
-    "crack": "#4b2a17"
-  },
   "playback": {
     "stutter": [
       0,
@@ -486,26 +405,21 @@
       2,
       3
     ],
-    "stutter_seconds": 0.32,
     "fall": [
       4,
       5,
       6,
       7
     ],
-    "fall_nominal_seconds": 0.3,
-    "hold_frame_until_real_ground_contact": 7,
     "contact": [
       8,
       9,
       10,
       11
     ],
-    "contact_seconds": 0.38,
     "terminal_hold": 11,
     "reduced_motion_air": 4,
-    "reduced_motion_ground": 11,
-    "note": "Actual swept floor/pit physics select contact phase; these are visual-only timing recommendations, not a timer substitute for collision."
+    "reduced_motion_ground": 11
   },
-  "hitbox": "Art only. No damage, explosion, bomb, collision or actor transform is introduced by the atlas."
+  "hitbox": "Visual clips only. Existing swept world contact, events and damage own the outcome."
 }

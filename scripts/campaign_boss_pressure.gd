@@ -6,6 +6,7 @@ const LEGACY_MAX_HP := 90
 const PHASE_TWO_HP := 180
 const PHASE_THREE_HP := 90
 const BODY_SCALE := 1.5
+const ART_REGISTRATION = preload("res://assets/m1-root-engine-body-PROVENANCE.json")
 const HULL_AXES := Vector2(106.,77.)*BODY_SCALE
 const CORE_RADIUS := 30.*BODY_SCALE
 const PORT_RADIUS := 24.*BODY_SCALE
@@ -282,15 +283,14 @@ static func step_supply(w,dt: float) -> void:
 static func floor_pivot(w) -> Vector2:
 	return Vector2(float(w.boss.x),float(w.boss.y))
 
+static func socket_point(w,authored: Array) -> Vector2:
+	return floor_pivot(w)+Vector2(float(authored[0])*float(sprite_facing(w)),float(authored[1]))
+
 static func port_point(w,index: int) -> Vector2:
-	var native_x:=(-65. if index==0 else 65.)*float(sprite_facing(w))
-	return floor_pivot(w)+Vector2(native_x,-95.)*BODY_SCALE
+	return socket_point(w,ART_REGISTRATION.data.ports[index])
 
 static func core_point(w) -> Vector2:
-	# The lifted Phase 2 chest exposes the painted lamp higher and to the
-	# right. Drawing, shot aim and contact all use this open-pose socket.
-	var offset:=Vector2(17.,-75.) if int(w.boss.phase)==2 and core_exposed(w) else Vector2(0.,-54.)
-	return floor_pivot(w)+offset*BODY_SCALE
+	return socket_point(w,ART_REGISTRATION.data.core)
 
 static func body_point(w) -> Vector2:
 	return floor_pivot(w)+Vector2(0.,-82.*BODY_SCALE)

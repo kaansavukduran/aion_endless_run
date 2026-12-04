@@ -609,14 +609,7 @@ static func draw_lift(v,deck: Rect2) -> void:
 
 static func draw_part(v,p: Vector2) -> void:
 	var at: Vector2=v.at(p).round()
-	var edge:=PackedVector2Array([at+Vector2(-11,-7),at+Vector2(7,-7),at+Vector2(12,-1),at+Vector2(12,6),at+Vector2(8,9),at+Vector2(-10,9),at+Vector2(-13,5),at+Vector2(-13,-4)])
-	v.draw_colored_polygon(edge,Color("372833"))
-	v.draw_rect(Rect2(at+Vector2(-10,-5),Vector2(18,11)),Color("bc7c4f"))
-	v.draw_rect(Rect2(at+Vector2(-8,-3),Vector2(13,9)),Color("4f4e5c"))
-	v.draw_rect(Rect2(at+Vector2(-6,-1),Vector2(10,5)),Color("aad4bb"))
-	v.draw_rect(Rect2(at+Vector2(-5,0),Vector2(3,2)),Color("f0f0b9"))
-	v.draw_rect(Rect2(at+Vector2(8,-2),Vector2(3,6)),Color("e6bc7b"))
-	for x in [-7,-3,1,5]:v.draw_rect(Rect2(at+Vector2(x,6),Vector2(2,3)),Color("e6b779"))
+	v.draw_texture_rect(M1FinaleForgeArt.hardware(14),Rect2(at-Vector2(24.,28.),Vector2(48.,48.)),false)
 
 static func draw_pump(v) -> void:
 	if PUMP_X+48.<v.camera_x or PUMP_X-48.>v.camera_x+v.scene_w:return
