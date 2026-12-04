@@ -337,6 +337,8 @@ with sync_playwright() as playwright:
                         continue
                 assert campaign()['menu'] in ['paused','dead'],('Could not reach the real restart action',campaign()['state'])
                 tap('CampaignRestart',in_campaign=True)
+                if campaign()['menu']=='confirm_restart':
+                    tap('CampaignConfirmRestart',in_campaign=True)
                 presentation_done()
                 page.wait_for_function("()=>{const d=JSON.parse(document.querySelector('canvas').dataset.campaign);return d.state==='playing' && d.hp===1 && d.ui_ready}",timeout=15000)
                 canvas.focus()

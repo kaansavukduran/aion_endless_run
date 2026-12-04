@@ -281,28 +281,63 @@ func characters() -> void:
 		if name_width+8.<=floorf((width-5.*gap)/6.):col_count=6
 	var row_count:=ceili(float(h.FRIENDS.size())/col_count)
 	var tile_w:=floorf((width-(col_count-1)*gap)/col_count)
-	var confirm: Button=h.button(RunnerFrontText.word(h.language,"play_now"),confirm_hero,true)
+	var checkpoint: Dictionary=h.campaign_checkpoint()
+	var start_caption: String=RunnerFrontText.word(h.language,"play_now") if checkpoint.is_empty() else AionCampaignText.word(h.language,"restart")
+	var confirm: Button=h.button(start_caption,confirm_hero,checkpoint.is_empty())
 	confirm.name="ConfirmHero"
-	confirm.autowrap_mode=TextServer.AUTOWRAP_OFF
 	stage.add_child(confirm)
 	var resume: Button
-	var footer_h: float=confirm.get_combined_minimum_size().y+8.
-	if h.has_campaign_checkpoint():
-		resume=h.button(AionCampaignText.word(h.language,"continue_short"),func():h.start_campaign(true))
+	var checkpoint_label: Label
+	var checkpoint_h:=0.
+	var half_width:=floorf((width-gap)*.5)
+	var stack_actions:=false
+	var confirm_h: float=h.menu_pages.measure(confirm,width)+8.
+	var resume_h:=0.
+	var footer_h:=confirm_h
+	if not checkpoint.is_empty():
+		var hero_name: String=h.character_name(str(checkpoint.hero))
+		var section_name:=AionCampaignText.word(h.language,str(checkpoint.section))
+		var checkpoint_caption:=AionCampaignText.word(h.language,"checkpoint_details")%[hero_name,section_name]
+		resume=h.button(AionCampaignText.word(h.language,"continue_short"),func():h.start_campaign(true),true)
 		resume.name="ContinueCampaign"
-		resume.autowrap_mode=TextServer.AUTOWRAP_OFF
+		resume.accessibility_name=resume.text+" · "+checkpoint_caption
 		stage.add_child(resume)
-		footer_h=maxf(footer_h,resume.get_combined_minimum_size().y+8.)
+		checkpoint_label=h.label(checkpoint_caption,17,"f5ebd9")
+		checkpoint_label.name="CheckpointDetails"
+		checkpoint_label.add_theme_font_size_override("font_size",h.ui_size(22 if h.touch_mode else 17))
+		checkpoint_label.add_theme_stylebox_override("normal",h.interface_options.style("surface","border",5))
+		checkpoint_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		checkpoint_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		checkpoint_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		stage.add_child(checkpoint_label)
+		h.position_control(checkpoint_label,Vector2.ZERO,Vector2(width,0.))
+		var checkpoint_font:=checkpoint_label.get_theme_font("font")
+		var checkpoint_font_size:=checkpoint_label.get_theme_font_size("font_size")
+		var wrapped:=checkpoint_font.get_multiline_string_size(checkpoint_caption,HORIZONTAL_ALIGNMENT_CENTER,width-20.,checkpoint_font_size)
+		checkpoint_h=maxf(checkpoint_label.get_minimum_size().y,ceilf(wrapped.y)+10.)+6.
+		var resume_font:=resume.get_theme_font("font")
+		var resume_size:=resume.get_theme_font_size("font_size")
+		var action_width:=half_width-resume.get_theme_stylebox("normal").get_minimum_size().x
+		stack_actions=resume_font.get_string_size(resume.text,HORIZONTAL_ALIGNMENT_LEFT,-1,resume_size).x>action_width or resume_font.get_string_size(confirm.text,HORIZONTAL_ALIGNMENT_LEFT,-1,resume_size).x>action_width
+		var button_width:=width if stack_actions else half_width
+		resume_h=maxf(h.menu_touch_target,h.menu_pages.measure(resume,button_width)+8.)
+		confirm_h=maxf(h.menu_touch_target,h.menu_pages.measure(confirm,button_width)+8.)
+		footer_h=resume_h+gap+confirm_h if stack_actions else maxf(resume_h,confirm_h)
+	footer_h=maxf(footer_h,h.menu_touch_target)
 	var settings: Button=h.button(h.text("settings"),func():h.open_subpage("settings"))
 	settings.name="OpenSettings"
 	settings.custom_minimum_size=Vector2.ZERO
 	settings.autowrap_mode=TextServer.AUTOWRAP_OFF
 	h.menu_layer.add_child(settings)
 	var settings_size:=settings.get_combined_minimum_size()
-	h.position_control(settings,Vector2(16.,8.),Vector2(maxf(84.,settings_size.x+12.),maxf(48.,settings_size.y)))
-	var tile_h:=floorf((height-head-footer_h-row_count*gap)/row_count)
+	var settings_height:=maxf(h.menu_touch_target,maxf(48.,settings_size.y))
+	h.position_control(settings,Vector2(16.,8.),Vector2(maxf(84.,settings_size.x+12.),settings_height))
+	top=maxf(top,settings_height+16.)
+	height=h.view_h-top-24.
+	h.position_control(stage,Vector2((h.view_w-width)*.5,top),Vector2(width,height))
+	var tile_h:=floorf((height-head-footer_h-checkpoint_h-row_count*gap)/row_count)
 	if col_count==6:tile_h=minf(tile_h,tile_w+float(h.ui_size(34)))
-	var group_top:=floorf(maxf(0.,height-head-footer_h-row_count*(tile_h+gap))*.5)
+	var group_top:=floorf(maxf(0.,height-head-footer_h-checkpoint_h-row_count*(tile_h+gap))*.5)
 	var footer_y:=group_top+head+row_count*(tile_h+gap)
 	h.position_control(heading,Vector2(0.,group_top),Vector2(width,head-12.))
 	var selected: Button
@@ -348,9 +383,16 @@ func characters() -> void:
 		if id==h.character:selected=tile
 	var reserve:=0.
 	if is_instance_valid(resume):
-		reserve=maxf(width*.32,resume.get_combined_minimum_size().x+12.)+gap
+		h.position_control(checkpoint_label,Vector2(0.,footer_y),Vector2(width,checkpoint_h-6.))
+		footer_y+=checkpoint_h
 		stage.move_child(resume,-1)
-		h.position_control(resume,Vector2(0.,footer_y),Vector2(reserve-gap,footer_h))
+		if stack_actions:
+			h.position_control(resume,Vector2(0.,footer_y),Vector2(width,resume_h))
+			footer_y+=resume_h+gap
+			footer_h=confirm_h
+		else:
+			reserve=half_width+gap
+			h.position_control(resume,Vector2(0.,footer_y),Vector2(half_width,footer_h))
 	stage.move_child(confirm,-1)
 	h.position_control(confirm,Vector2(reserve,footer_y),Vector2(width-reserve,footer_h))
 	h.focus_later.call_deferred(selected)

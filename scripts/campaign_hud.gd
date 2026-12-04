@@ -47,23 +47,26 @@ func refresh() -> void:
 	var score: String=host.old("score")+" %05d"%w.score
 	var rescue: String=host.t("keepers")+" %d"%life_rescued
 	var fields: Array=[
-		["life",life],["reserve",spare],["weapon",active_weapon],["grenade",grenades],
-		["score",score],["rescues",rescue]]
+		["life",life],["weapon",active_weapon],["grenade",grenades]]
 	if ridden:
 		fields.append(["vehicle","%s %d/%d"%[host.t(vehicle),int(w.mount.hp),CampaignVehicles.MAX_HP]])
+	fields.append_array([["reserve",spare],["score",score],["rescues",rescue]])
 	var weapon_icon: Dictionary=host.view.vehicle_pose(vehicle,0,0) if ridden else (items.pose(w.weapon) if w.ammunition>0 else {})
 	rows.clear();rows.append([])
-	var available: float=host.view_w-80.
+	var available: float=host.view_w-maxf(80.,host.touch_target()+16.)
 	var used:=48.
 	for field in fields:
+		var secondary: bool=field[0] in ["reserve","score","rescues"]
 		var icon: Dictionary=weapon_icon if field[0]=="weapon" else {}
 		var value: String=field[1]
-		var width: float=font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,point_size).x+17.
+		var size_px:=maxi(1,point_size-2) if secondary else point_size
+		var width: float=font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x+17.
 		if not icon.is_empty():width+=20.
 		var portraits:=mini(3,life_rescued) if field[0]=="rescues" and point_size<=26 else 0
 		width+=portraits*19.
-		if used+width>available and not rows[-1].is_empty():rows.append([]);used=12.
-		rows[-1].append({"kind":field[0],"text":value,"advance":width,"icon":icon,"portraits":portraits});used+=width
+		if (used+width>available or (host.portrait and field[0]=="reserve")) and not rows[-1].is_empty():
+			rows.append([]);used=12.
+		rows[-1].append({"kind":field[0],"text":value,"advance":width,"icon":icon,"portraits":portraits,"font_size":size_px});used+=width
 	strip_height=12.+rows.size()*(font.get_height(point_size)+5.)
 	size=Vector2(host.view_w,strip_height)
 	summary=" · ".join([life,host.t("reserve_lives")+" %d"%reserves,host.t("weapon")+" · "+active_weapon,
@@ -92,7 +95,7 @@ func _draw() -> void:
 				tint=Color(colors.danger)
 			elif field.kind=="grenade" and w.grenades<=0:
 				tint=muted_color
-			elif field.kind in ["score","rescues","vehicle"]:
+			elif field.kind in ["reserve","score","rescues"]:
 				tint=muted_color
 			var icon: Dictionary=field.icon
 			var text_x:=x
@@ -108,7 +111,7 @@ func _draw() -> void:
 				for index in int(field.portraits):
 					draw_texture_rect_region(npc.texture,Rect2(text_x,y-16.,17.,17.),face)
 					text_x+=19.
-			draw_string(font,Vector2(text_x,y),field.text,HORIZONTAL_ALIGNMENT_LEFT,-1,point_size,tint)
+			draw_string(font,Vector2(text_x,y),field.text,HORIZONTAL_ALIGNMENT_LEFT,-1,int(field.font_size),tint)
 			x+=float(field.advance)
 		y+=font.get_height(point_size)+5.
 	var pose: Dictionary=avatar_pose()

@@ -1,5 +1,10 @@
 {
   "en": {
+    "confirm_new_title": "Start a new mission?",
+    "confirm_restart_title": "Restart this mission?",
+    "confirm_restart_body": "This replaces your checkpoint and resets the active mission. Records, medals and strawberries stay saved.",
+    "confirm_restart_cancel": "Keep current mission",
+    "checkpoint_details": "Saved · %s · %s",
     "controls": "Controls",
     "settings": "Settings",
     "report": "Mission report",
@@ -38,6 +43,11 @@
     "prefs_failed": "Settings could not be saved. Please try again."
   },
   "tr": {
+    "confirm_new_title": "Yeni görev başlatılsın mı?",
+    "confirm_restart_title": "Görev baştan başlatılsın mı?",
+    "confirm_restart_body": "Aktif görevin ve kontrol noktan sıfırlanır. Rekorların, madalyaların ve çileklerin saklanır.",
+    "confirm_restart_cancel": "Mevcut görevi koru",
+    "checkpoint_details": "Kayıtlı · %s · %s",
     "controls": "Kontroller",
     "settings": "Ayarlar",
     "report": "Görev raporu",

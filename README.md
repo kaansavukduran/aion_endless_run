@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.68.1 · Göreve dönüş ve mobil arayüz
+
+Karakter seçiminde kayıtlı kahraman ve kontrol noktası görünür. Aktif görevi yeniden başlatmak onay ister. Dede’nin ilk taliminde platform ve Zıpla tuşu birlikte vurgulanır. Savaş şeridi can ve cephaneyi öne çıkarır. Harita yön bulmayı, Keşif görünümü madalya ve çilekleri gösterir.
+
 ## 0.68.0 · Günün Rotası, madalyalar ve gizli çilekler
 
 Görev ekranındaki Günün Rotası, o güne ait sabit bir bölüm düzeni ve kahramanla başlar; günün en iyi skoru saklanır. Her bölüm darbesiz geçiş, 4'lü zincir ve tüm bekçileri kurtarma için madalya verir. Sekiz bölümde tek zıplamayla çıkılan yüksek bir platformda gizli bir çilek durur. Haritada tamamlanma yüzdesi, madalya ve çilek sayısı görünür. Hiçbiri puanı, rütbeyi veya zorluğu değiştirmez. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

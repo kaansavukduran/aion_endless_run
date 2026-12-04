@@ -69,7 +69,9 @@ def enter(hero):
  check(stage['section']=='workshop','A native new campaign opens the workshop even after a checkpoint')
  arcade_ui(lambda value:any(button['name']=='WorkshopGo' for button in value['buttons']))
  capture('workshop-'+hero)
- arcade_button('WorkshopGo')
+ after=arcade_button('WorkshopGo')
+ if after['menu']=='confirm_restart':
+  arcade_button('CampaignConfirmRestart')
  arcade_state(lambda state:state['state']=='playing' and state['character']==hero and state['section']=='shore')
  check(True,'Native selection enters Mission 1 with '+hero)
 def hold_action(name,duration):

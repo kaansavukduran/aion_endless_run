@@ -1,6 +1,16 @@
 class_name AionCampaignTouch
 extends RunnerTouchButton
 
+var lesson_highlight := false
+
+func _draw() -> void:
+	super._draw()
+	if not lesson_highlight:return
+	var unit:=pixel_unit()
+	var center:=floorf(size.x*.5/unit)*unit
+	draw_rect(Rect2(center-6.*unit,size.y-6.*unit,12.*unit,unit),Color(palette.accent))
+	draw_rect(Rect2(center-4.*unit,size.y-4.*unit,8.*unit,unit),Color(palette.accent))
+
 const CONTEXT_ICONS := {
 	"board":["......22......","......22......","...2..22..2...","...22.22.22...","....222222....",".....2222.....","......22......","..............","..332....233..",".33222..22233.",".333333333333.",".333333333333.","..22......22..",".............."],
 	"exit_vehicle":["......22......",".....2222.....","....222222....","...22.22.22...","...2..22..2...","......22......","......22......","..............","..332....233..",".33222..22233.",".333333333333.",".333333333333.","..22......22..",".............."],

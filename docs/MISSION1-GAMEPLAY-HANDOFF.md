@@ -2,6 +2,13 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.68.1 · Kayıt, ilk talim ve mobil okunurluk
+
+- Karakter seçimi aktif kaydın kahramanını ve bölgesini gösterir. Geçerli bir kayıt varken yeni görev veya yeniden başlatma, kayıt değiştirilmeden önce onay ister. Vazgeçince sahnedeki konum ve kayıt korunur. Yeni görev için açılan atölyeden kahraman seçimine de dönülebilir.
+- İlk dersin zıplama etiketi platformun üzerindedir. Zıpla düğmesi aynı renkle işaretlenir. Dede sahnede kalır. Sonraki dersler ve isteğe bağlı talimler ilerledikçe açılır.
+- Can, kalkan, silah ve bomba savaş şeridinde öne çıkar. Yedek, skor ve bekçi bilgisi daha sakin yazılır. Bölge veya hedef değişimi kısa bir şerit açar. Harita her zaman son konumu, hedefi ve kontrol noktasını gösterir. **Keşif** sayfası tamamlanma, madalya, çilek ve hikâye notlarını taşır.
+- Duraklatma, harita ve ayarlar dokunma alanlarında 44 ekran pikselini hedefler. Büyük yazıyla kısa ekranda harita içeriği kaydırılabilir ve gezinme düğmeleri yerlerinde kalır.
+
 ## 0.68.0 · Günün Rotası, bölüm madalyaları, gizli çilekler (4 Aralık 2026)
 
 - Hepsi isteğe bağlı hedeftir: puan, rütbe, stok, düşman ve rota değişmez (`tests/test_campaign_progress.gd`, 89 kontrol).

@@ -9,7 +9,7 @@ const RUNNER_SHEETS = {"owl":preload("res://assets/owl-runner.png")}
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.68.0"
+const GAME_VERSION = "0.68.1"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -109,6 +109,7 @@ var gamepad := preload("res://scripts/gamepad.gd").new()
 var effects_enabled := true
 var canvas_layer: CanvasLayer
 var screen_transform := Transform2D.IDENTITY
+var menu_touch_target := 0.
 var device_portrait := false
 var frontier_view: Node2D
 var boss_bar: ProgressBar
@@ -410,6 +411,14 @@ func rebuild() -> void:
 	view_h = maxf(920.0,540.0/aspect) if portrait else (540.0 if touch_mode else 648.0)
 	view_w = 540.0 if portrait else maxf(960.0,view_h*aspect)
 	var scale_value := minf(usable.x/view_w,usable.y/view_h)
+	menu_touch_target=0.
+	if touch_mode:
+		var pixels_per_unit:=scale_value
+		if OS.has_feature("web"):
+			pixels_per_unit*=float(JavaScriptBridge.eval("window.innerWidth"))/maxf(1.,raw.x)
+		else:
+			pixels_per_unit/=maxf(1.,DisplayServer.screen_get_scale())
+		menu_touch_target=ceilf(44./maxf(.01,pixels_per_unit))
 	screen_transform = Transform2D(0,Vector2.ONE*scale_value,0,safe_origin+(usable-Vector2(view_w,view_h)*scale_value)*0.5)
 	canvas_layer.transform = screen_transform
 	ui.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR if interface_options.font_mode=="system" else CanvasItem.TEXTURE_FILTER_NEAREST
@@ -596,18 +605,20 @@ func build_language_picker() -> void:
 	language_button = button(language.to_upper(), toggle_language_picker)
 	language_button.name = "LanguageMenu"
 	language_button.tooltip_text = text("language")
+	language_button.accessibility_name=text("language")+" · "+str(Words.LANGUAGE_NAMES.get(language,language))
 	# Two-letter language control has its own48px geometry, not the generic
 	# enlarged menu-action minimum (86px at200%), which covered a roster card.
-	language_button.custom_minimum_size=Vector2(84,48)
+	var language_height:=maxf(48., menu_touch_target)
+	language_button.custom_minimum_size=Vector2(84,language_height)
 	var chevron := Control.new()
 	chevron.set_script(preload("res://scripts/language_chevron.gd"))
 	chevron.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	language_button.add_child(chevron)
-	chevron.position = Vector2(68, 24)
+	chevron.position = Vector2(68, language_height*.5)
 	language_button.visible = page != ""
 	language_button.add_theme_font_size_override("font_size",24 if touch_mode else 18)
 	ui.add_child(language_button)
-	position_control(language_button, Vector2(view_w-100,8), Vector2(84,48))
+	position_control(language_button, Vector2(view_w-100,8), Vector2(84,language_height))
 	language_picker = PanelContainer.new()
 	language_picker.name = "LanguagePicker"
 	language_picker.z_index = 100
@@ -2048,15 +2059,21 @@ func update_weapon_visual() -> void:
 	mat.set_shader_parameter("weapon_red",true)
 
 func has_campaign_checkpoint() -> bool:
+	return not campaign_checkpoint().is_empty()
+
+func campaign_checkpoint() -> Dictionary:
 	var content: String=FileAccess.get_file_as_string("user://campaign.json") if FileAccess.file_exists("user://campaign.json") else ""
 	if OS.has_feature("web"):
 		var mirror=JavaScriptBridge.eval("(()=>{try{return localStorage.getItem('aion.campaign.v1')||''}catch(_){return ''}})()")
 		if mirror is String and not mirror.is_empty():content=mirror
-	if content.is_empty():return false
+	if content.is_empty():return {}
 	var parsed=JSON.parse_string(content)
-	if not parsed is Dictionary or bool(parsed.get("completed",false)) or str(parsed.get("phase","playing"))=="dead" or (str(parsed.get("phase","playing"))=="continue_offer" and float(parsed.get("offer_remaining",0.))<=0.):return false
+	if not parsed is Dictionary or bool(parsed.get("completed",false)):return {}
+	var phase:=str(parsed.get("phase","playing"))
+	if phase=="dead" or (phase in ["continue_offer","continue_pick"] and float(parsed.get("offer_remaining",0.))<=0.):return {}
 	var probe:=AionCampaignWorld.new()
-	return probe.restore(parsed)
+	if not probe.restore(parsed):return {}
+	return {"hero":probe.character,"section":str(probe.rally.get("section",probe.checkpoint))}
 
 func front_ability(hero: String) -> String:
 	return RunnerFrontText.ability(language,hero)
