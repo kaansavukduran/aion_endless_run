@@ -2,6 +2,15 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.72.0 · İlk indirme, telefon arayüzü ve yazı ailesi (5 Aralık 2026)
+
+- 0.70.1–0.71.2 görsel turlarının kaydı [FORGE.md](../FORGE.md) ve [sanat defterindedir](ART_BIBLE.md).
+- Ertelenen paket: `RunnerDeferredArt` listesindeki 54 sayfa yalnız Web dışa aktarımında `aion-legacy-<sha>.pck` içine yazılır (`addons/aion_runs_pack/deferred_art_export.gd`). Ana paket 127,8 → 79,7 MB, ilk indirme 166,8 → 118,6 MB. Sayfa paketi sonsuz koşu ilk açıldığında indirir, boyut, imza ve SHA-256 denetler, çevrimdışı için saklar. Masaüstü ve Android tek paket kalır. Sonsuz koşunun şu an menüde girişi yoktur; indirme sayfası yeniden deneme ve ana menü sunar. Bütçe `tests/test_web_packaging.py` ile sabit: ana paket ≤ 84 MB, ilk indirme ≤ 124 MB.
+- Yazı: Jersey 10 (OFL) başlık, düğme, HUD ve sayılar; Lexend paragraflar; Noto/CJK yedekleri korunur. `font_mode` "pixel" (varsayılan) veya "readable"; eski kayıtlar `font_mode_revision=2` ile bir kez "pixel"e geçer. Pixelify Sans yalnız Fragaria yazısında kalır (küçük boyda B/5/2 karışıyordu).
+- Telefon (dokunmatik yatay): HUD, ipucu, hedef satırı ve düğme yazıları en az 16 CSS px (`tests/test_campaign_phone_layout.gd`, 269 kontrol). Sahne 1,12 kat çizilir; kamera çapası 0,34 → 0,26 ekran genişliği, ileri görüş 925,3 birimde aynı, geri görüş 477 → 326. Dokunmatik düğmeler tek sırada ve zemin çizgisinin altında. Masaüstü kadrajı değişmedi.
+- Yükleme: web açılış ekranı ve yerel yükleyici Ayarlar'da seçilen dili, yoksa tarayıcı dilini kullanır.
+- Doğrulanmayan: gerçek telefon, Firefox ve Safari; Android'de düzeltilmiş 44 dp alt sınırı.
+
 ## 0.70.0 · Bomba nişanı, eğitim ve görsel uyum
 
 - Basılı bomba nişanında ilk temas elmasla, patlama konumu nişangâh ve etki çemberiyle gösterilir. Etkilenecek hedeflerin köşeleri belirginleşir. Açı ve güç kahramana yakın göstergede durur. Oyuncu hareketi, açı, güç veya çarpışma geometrisi değişene kadar aynı fizik izi kullanılır. Hareketli hedefler kendi konumlarına göre değerlendirilir.
