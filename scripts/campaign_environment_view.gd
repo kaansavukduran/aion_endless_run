@@ -2,19 +2,22 @@ class_name CampaignEnvironmentView
 extends RefCounted
 const BRANCH_PANORAMA := "res://assets/campaign-panorama.png"
 const BRANCH_ROWS := {"water":0,"terrace":1,"roots":2}
-const SHARED_BACKDROPS := {"fork_one":"quay","fork_two":"terrace","canopy":"causeway"}
 const PANORAMA_FOCUS := {
 	"shore":Vector2(.63,.86),
 	"quay":Vector2(.47,.83),
+	"fork_one":Vector2(.24,.79),
 	"canopy":Vector2(.36,.68),
+	"fork_two":Vector2(.21,.78),
 	"causeway":Vector2(.4,.78),
 	"relay":Vector2(.40,.61),
 	"arena":Vector2(.44,.55),
 }
+const OVERHANGS=preload("res://assets/m1-panorama-overhangs.png")
+const OVERHANG_CELL := Vector2(512,256)
+const OVERHANG_SLOT := {"shore":0,"quay":2,"fork_one":2,"canopy":1,
+	"fork_two":1,"causeway":0,"water":2,"terrace":1,"roots":3,"arena":3}
 const BACKDROP_SHADE := {
-	"shore":Color("344946"),"quay":Color("3e413e"),"causeway":Color("384842"),
 	"water":Color("263d4b"),"terrace":Color("39454b"),"roots":Color("352c3f"),
-	"relay":Color("403748"),"arena":Color("302f41"),
 }
 
 static var _backgrounds: Dictionary
@@ -38,29 +41,21 @@ static func background(v) -> void:
 	var section: String=v.world.section
 	var animated: bool=v.host.motion_enabled and not v.host.options.reduced_motion
 	prepare_panorama(section)
-	if _panorama!=null:
-		var focal_track: Vector2=PANORAMA_FOCUS[section]
-		var distance:=maxf(1.,v.world.length()-v.scene_w)
-		var progress:=clampf(v.camera_x/distance,0.,1.) if animated else .5
-		var bounds:=panorama_rect(_panorama.get_size(),Vector2(v.scene_w,v.scene_h),lerpf(focal_track.x,focal_track.y,progress))
-		v.draw_texture_rect(_panorama,bounds,false)
-		return
-	var key: String=SHARED_BACKDROPS.get(section,section)
-	var branch:=BRANCH_ROWS.has(key)
-	var texture:=background_texture(key,v.world.biome())
-	var travel: float=v.camera_x*(.12 if branch else .13) if animated else 0.
-	var aspect:=float(texture.get_width())/texture.get_height()
-	var height: float=ceilf(maxf(v.scene_h,v.scene_w/aspect)*1.1 if branch else v.scene_h)
-	var width:=roundf(height*aspect)
-	var offset:=floorf(fposmod(travel,width))
-	var first:=floori(travel/width)
-	var tint:=Color.WHITE if branch else Color.WHITE.lerp(Color("7580ae"),.12*.62)
-	for i in ceili((v.scene_w+offset)/width):
-		var mirror:=posmod(first+i,2)==1
-		var x:=i*width-offset+(width if mirror else 0.)
-		v.draw_set_transform(Vector2(x,0.),0.,Vector2(-1 if mirror else 1,1))
-		v.draw_texture_rect(texture,Rect2(0.,0.,width+1.,height),false,tint)
-	v.draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
+	var texture:=_panorama if _panorama!=null else background_texture(section,v.world.biome())
+	var focal_track: Vector2=PANORAMA_FOCUS.get(section,Vector2(.38,.66))
+	var distance:=maxf(1.,v.world.length()-v.scene_w)
+	var progress:=clampf(v.camera_x/distance,0.,1.) if animated else .5
+	var bounds:=panorama_rect(texture.get_size(),Vector2(v.scene_w,v.scene_h),lerpf(focal_track.x,focal_track.y,progress))
+	v.draw_texture_rect(texture,bounds,false)
+	var slot: int=OVERHANG_SLOT.get(section,-1)
+	if slot>=0:draw_overhang(v,slot,progress)
+
+static func draw_overhang(v,slot: int,progress: float) -> void:
+	var source:=Rect2(Vector2(slot%2,slot/2)*OVERHANG_CELL,OVERHANG_CELL)
+	var width:=ceilf(v.scene_w*1.28)
+	var x:=-roundf((width-v.scene_w)*lerpf(.16,.92,progress))
+	var height:=minf(width*.5,v.scene_h*.46)
+	v.draw_texture_rect_region(OVERHANGS,Rect2(x,-6.,width,height),source,Color(1.,1.,1.,.8),false,true)
 
 static func background_texture(key: String,biome: int) -> Texture2D:
 	if _backgrounds.has(key):return _backgrounds[key]
