@@ -5,8 +5,26 @@
   const CACHE = 'aion-offline-' + BUILD;
   const PACK_PATH = '/aion.pck';
   const locale = (navigator.language || 'en').toLowerCase().split(/[-_]/)[0];
-  const lang = locale === 'tr' ? 'tr' : 'en';
+  // A language chosen in Settings wins over the browser, as in the game itself
+  // (GameText.overridden_language); the synchronous recovery copy holds it.
+  function savedLanguage() {
+    try {
+      const config = window.AionStorage?.read?.() || '';
+      const revision = Number((/^language_mode_revision=(\d+)/m.exec(config) || [])[1] || 0);
+      if (revision < 2 || !/^language_override=true\s*$/m.test(config)) return '';
+      return (/^language="(tr|en)"\s*$/m.exec(config) || [])[1] || '';
+    } catch (_) { return ''; }
+  }
+  const lang = savedLanguage() || (locale === 'tr' ? 'tr' : 'en');
   document.documentElement.lang = lang;
+  function localizeSplash() {
+    const title = document.querySelector('.fragaria-loading-label');
+    if (title) title.textContent = lang === 'tr' ? 'Yükleniyor…' : 'Loading…';
+    document.getElementById('status-progress')?.setAttribute('aria-label', lang === 'tr' ? 'Yükleme' : 'Loading');
+  }
+  // The splash markup follows this script; label it before the first paint.
+  if (document.readyState === 'loading') document.addEventListener?.('DOMContentLoaded', localizeSplash, {once:true});
+  else localizeSplash();
   const words = {
     tr: ['Oyun indiriliyor…','Oyun hazırlanıyor…','Oyun dosyası tam yüklenemedi. Bağlantını kontrol edip yeniden deneyebilirsin.','Yeniden dene','Güncel sürümü aç'],
     en: ['Downloading the game…','Preparing the game…','The game file could not be loaded completely. Check your connection and try again.','Try again','Open current version']
@@ -31,9 +49,7 @@
   }
   function notice(text) {
     const node = document.getElementById('status-notice');
-    const title = document.querySelector('.fragaria-loading-label');
-    if (title) title.textContent = lang === 'tr' ? 'Yükleniyor…' : 'Loading…';
-    document.getElementById('status-progress')?.setAttribute('aria-label', lang === 'tr' ? 'Yükleme' : 'Loading');
+    localizeSplash();
     if (node) {node.textContent = text; node.style.display = 'block'; node.setAttribute('role','status');}
   }
   async function forgetBadPack(url) {
@@ -134,7 +150,7 @@
     if (!node || document.getElementById('aion-retry')) return;
     for (const [id,label,fresh] of [['aion-retry',words[3],false],['aion-current',words[4],true]]) {
       const button = document.createElement('button'); button.id=id; button.textContent=label;
-      Object.assign(button.style,{margin:'12px 6px',padding:'12px 18px',borderRadius:'0',border:'2px solid #edc88f',background:'#b65c77',color:'#fff1d5',font:'20px AionPixel, monospace',cursor:'pointer'});
+      Object.assign(button.style,{margin:'12px 6px',padding:'12px 18px',borderRadius:'0',border:'2px solid #edc88f',background:'#b65c77',color:'#fff1d5',font:'24px AionGame, AionPixel, monospace',cursor:'pointer'});
       button.onclick = () => {
         const url = new URL('./',location.href);
         if (!fresh) url.searchParams.set('build',BUILD);

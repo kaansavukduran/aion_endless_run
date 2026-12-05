@@ -43,7 +43,7 @@ func run() -> void:
 	DirAccess.make_dir_recursive_absolute(output)
 	root.size=Vector2i(1280,720)
 	game=AionCampaignGame.new();game.language="tr";root.add_child(game);await process_frame;game.set_process(false)
-	game.options.text_scale=1.;game.options.font_mode="system";game.options.theme_mode="dark";game.options.reduced_motion=false;game.motion_enabled=true;game.world.pose_motion_enabled=true;game.options.resolve_theme();game.ui.theme=game.options.theme(game.FONT)
+	game.options.text_scale=1.;game.options.font_mode="pixel";game.options.theme_mode="dark";game.options.reduced_motion=false;game.motion_enabled=true;game.world.pose_motion_enabled=true;game.options.resolve_theme();game.ui.theme=game.options.theme(game.FONT)
 	game.touch_mode=true;game.resize();game.world.state="playing";game.menu_kind="";game.build_ui()
 	for id in ["shore","canopy","water","terrace","roots","relay"]:
 		stage(id,900.);await capture(id)

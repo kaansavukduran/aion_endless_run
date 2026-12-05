@@ -21,8 +21,10 @@ func run() -> void:
 	check(Options.safe_layout(Vector2(400,800),Rect2i(20,40,400,800),Rect2i(0,60,500,740))==Rect2(0,20,400,740),"A safe-area intersection accounts for nonzero window origin")
 	check(Options.safe_layout(Vector2(400,800),Rect2i(),Rect2i())==Rect2(0,0,400,800),"Unavailable native safe-area data falls back without shrinking usable controls")
 	var o:=Options.new();var cfg:=ConfigFile.new();o.load_from(cfg)
-	check(o.theme_mode=="dark" and o.dark and o.font_mode=="system" and o.text_scale==1.0,"First launch is dark with system font, independent of OS theme")
-	check(o.font_for(preload("res://assets/PixelifySans.ttf")) is SystemFont,"Normal text uses a real SystemFont with safe fallback")
+	# 0.72: the bundled game face replaced the device font as the default.
+	check(o.theme_mode=="dark" and o.dark and o.font_mode=="pixel" and o.text_scale==1.0,"First launch is dark with the bundled game face, independent of OS theme")
+	var face: Font=o.font_for(preload("res://assets/fonts/Jersey10-Regular.ttf"))
+	check(face is FontFile and not face.fallbacks.is_empty() and o.paragraph_font is FontFile,"Normal text uses bundled fonts with the Noto fallbacks")
 	for palette in [o.DARK,o.LIGHT]:
 		for pair in [["text","surface"],["muted","surface"],["text","raised"],["on_primary","primary"],["on_primary","primary_hover"],["on_primary","primary_pressed"]]:check(contrast(palette[pair[0]],palette[pair[1]])>=4.5,"Actual text token contrast >=4.5 "+str(pair))
 		for pair in [["border","surface"],["border","raised"],["border","background"]]:check(contrast(palette[pair[0]],palette[pair[1]])>=3,"Actual control boundaries >=3 "+str(pair))
@@ -35,7 +37,7 @@ func run() -> void:
 	check(game.GAME_VERSION==ProjectSettings.get_setting("application/config/version"),"Displayed and exported application versions agree")
 	for code in ["tr","en"]:
 		game.language=code;check(game.text("version").contains(game.GAME_VERSION),"Localized version agrees with the running application "+code)
-	game.touch_mode=true;game.touch_tutorial_done=true;game.interface_options.text_scale=1.0;game.interface_options.font_mode="system"
+	game.touch_mode=true;game.touch_tutorial_done=true;game.interface_options.text_scale=1.0;game.interface_options.font_mode="pixel"
 	game.interface_options.theme_mode="dark";game.interface_options.resolve_theme();game.build_theme();game.ui.theme=game.ui_theme
 	check(not game.gamepad.haptics,"Controller vibration is opt-in by default")
 	for action in game.gamepad.DEFAULT_BINDINGS:check(game.gamepad.bindings[action]==game.gamepad.DEFAULT_BINDINGS[action],"Existing Xbox/PlayStation action is preserved "+action)

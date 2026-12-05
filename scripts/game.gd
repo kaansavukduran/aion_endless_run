@@ -2,7 +2,7 @@ extends Node2D
 
 const World = preload("res://scripts/world.gd")
 const Words = preload("res://scripts/text.gd")
-const FONT = preload("res://assets/PixelifySans.ttf")
+const FONT = preload("res://assets/fonts/Jersey10-Regular.ttf")
 var title_font: FontFile=FONT.duplicate()
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
@@ -339,7 +339,7 @@ func build_theme() -> void:
 	RenderingServer.set_default_clear_color(interface_options.color("background"))
 
 func ui_size(value: int) -> int:
-	return roundi(value*interface_options.text_scale)
+	return roundi(value*interface_options.text_scale*interface_options.face_scale())
 
 func decorative_motion() -> bool:
 	return motion and not interface_options.reduced_motion
@@ -430,7 +430,7 @@ func rebuild() -> void:
 		menu_touch_target=ceilf(44./maxf(.01,pixels_per_unit))
 	screen_transform = Transform2D(0,Vector2.ONE*scale_value,0,safe_origin+(usable-Vector2(view_w,view_h)*scale_value)*0.5)
 	canvas_layer.transform = screen_transform
-	ui.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR if interface_options.font_mode=="system" else CanvasItem.TEXTURE_FILTER_NEAREST
+	ui.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR if interface_options.font_mode=="readable" else CanvasItem.TEXTURE_FILTER_NEAREST
 	var ui_transform:=get_viewport().get_final_transform()*screen_transform
 	RunnerInterfaceOptions.match_ui_font_sampling(ui.theme.default_font,ui_transform)
 	RunnerInterfaceOptions.match_ui_font_sampling(title_font,ui_transform)
@@ -603,7 +603,7 @@ func build_page() -> void:
 		column.add_child(wrap_label(text("language_hint"), 12))
 		column.add_child(wrap_label(text("appearance"), 14, "d4b6b2"))
 		add_choice(column,"theme",[["dark","theme_dark"],["light","theme_light"],["system","theme_system"]],interface_options.theme_mode,func(v):apply_interface_option("theme_mode",v))
-		add_choice(column,"ui_font",[["system","font_system"],["pixel","font_pixel"]],interface_options.font_mode,func(v):apply_interface_option("font_mode",v))
+		add_choice(column,"ui_font",[["pixel","font_pixel"],["readable","font_readable"]],interface_options.font_mode,func(v):apply_interface_option("font_mode",v))
 		add_choice(column,"text_size",[[1.0,"size_100"],[1.25,"size_125"],[1.5,"size_150"],[2.0,"size_200"]],interface_options.text_scale,func(v):apply_interface_option("text_scale",v))
 		add_toggle(column,"reduced_motion",interface_options.reduced_motion,func(v):apply_interface_option("reduced_motion",v))
 		add_toggle(column,"attract_enabled",interface_options.attract_enabled,func(v):apply_interface_option("attract_enabled",v))

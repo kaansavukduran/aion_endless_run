@@ -9,7 +9,8 @@ class ExportContract(unittest.TestCase):
   (self.root/'project.godot').write_text('config/version="0.12.0"')
   for name in ['web_update.js','web_worker.js','web_boot.js','web_splash.html','web_accessibility.js','web_storage.js']:shutil.copy2(ROOT/'packaging'/name,self.root/'packaging'/name)
   (self.root/'assets').mkdir()
-  for name in ['fragaria-strawberry.png','PixelifySans.ttf']:(self.root/'assets'/name).write_bytes(b'brand fixture')
+  (self.root/'assets/fonts').mkdir(parents=True)
+  for name in ['fragaria-strawberry.png','PixelifySans.ttf','fonts/Jersey10-Regular.ttf']:(self.root/'assets'/name).write_bytes(b'brand fixture')
   for name,data in [('index.js',b'engine'),('index.wasm',b'\0asm\1\0\0\0'),('index.pck',b'GDPC'+bytes(60))]:(self.out/name).write_bytes(data)
   self.html='<html><head></head><body><script>const GODOT_CONFIG={"executable":"index","serviceWorker":"index.service.worker.js"};engine.startGame({});function displayFailureNotice(err) {console.error(err);}</script></body></html>'
   (self.out/'index.html').write_text(self.html)
@@ -33,7 +34,7 @@ class ExportContract(unittest.TestCase):
   script="""
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-async function check(locale, lang, label, retry) {
+async function check(locale, lang, label, retry, config='') {
   const controls = [];
   const notice = {style:{},setAttribute(){},appendChild(button){controls.push(button);}};
   const progress = {style:{},setAttribute(name,value){this[name]=value;}};
@@ -41,7 +42,7 @@ async function check(locale, lang, label, retry) {
   const elements = {'status-progress':progress,'status-notice':notice};
   const document = {documentElement:{dataset:{}},getElementById(id){return elements[id];},
     querySelector(){return title;},createElement(){return {style:{}};}};
-  const box = {window:{},document,navigator:{language:locale},console:{error(){}},
+  const box = {window:{AionStorage:{read:()=>config}},document,navigator:{language:locale},console:{error(){}},
     addEventListener(){},fetch:async()=>({ok:false})};
   vm.runInNewContext(BOOT,box);
   await box.window.AION_BOOT.failure(Error('fixture'));
@@ -54,6 +55,11 @@ async function check(locale, lang, label, retry) {
   await check('tr-TR','tr','Yükleniyor','Yeniden dene');
   await check('en-US','en','Loading','Try again');
   await check('cs-CZ','en','Loading','Try again');
+  // A language picked in Settings wins over the browser locale, like in the game.
+  const saved = (code) => '[prefs]\\nlanguage="'+code+'"\\nlanguage_override=true\\nlanguage_mode_revision=2\\n';
+  await check('en-US','tr','Yükleniyor','Yeniden dene',saved('tr'));
+  await check('tr-TR','en','Loading','Try again',saved('en'));
+  await check('tr-TR','tr','Yükleniyor','Yeniden dene','[prefs]\\nlanguage="en"\\nlanguage_override=false\\nlanguage_mode_revision=2\\n');
 })().catch(error=>{console.error(error);process.exitCode=1;});
   """.replace('BOOT',json.dumps(boot),1)
   subprocess.run(['node','-e',script],check=True)

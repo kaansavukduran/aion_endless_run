@@ -19,7 +19,7 @@ def prepare_web_export(root: Path) -> None:
     source = Path(__file__).read_bytes() + (root / 'packaging/web_update.js').read_bytes() + (root / 'packaging/web_worker.js').read_bytes() + (root / 'packaging/web_boot.js').read_bytes()
     source += (root/'packaging/web_splash.html').read_bytes() + (root/'packaging/web_accessibility.js').read_bytes() + (root/'packaging/web_storage.js').read_bytes()
     digest = hashlib.sha256(source)
-    for name in ['fragaria-strawberry.png','PixelifySans.ttf']:
+    for name in ['fragaria-strawberry.png','PixelifySans.ttf','fonts/Jersey10-Regular.ttf']:
         digest.update((root/'assets'/name).read_bytes())
     for name in ['index.js', 'index.wasm', 'index.pck']:
         digest.update((output / name).read_bytes())
@@ -46,8 +46,12 @@ def prepare_web_export(root: Path) -> None:
     font = 'pixel-font-'+build+'.ttf'
     shutil.copy2(root/'assets/fragaria-strawberry.png',output/logo)
     shutil.copy2(root/'assets/PixelifySans.ttf',output/font)
+    # The splash status copy uses the game's interface face; Pixelify stays the wordmark.
+    game_font = 'game-font-'+build+'.ttf'
+    shutil.copy2(root/'assets/fonts/Jersey10-Regular.ttf',output/game_font)
     names['fragaria.png']=logo
     names['pixel-font.ttf']=font
+    names['game-font.ttf']=game_font
     html = (output / 'index.html').read_text()
     for before, after in names.items():
         html = html.replace(before, after)
@@ -64,7 +68,7 @@ def prepare_web_export(root: Path) -> None:
     html = html.replace('function displayFailureNotice(err) {','function displayFailureNotice(err) {\n        if (window.AION_BOOT && window.AION_BOOT.state.phase !== "waiting") { window.AION_BOOT.failure(err); return; }')
     boot = (root / 'packaging/web_boot.js').read_text().replace('__BUILD__',build).replace('__ASSETS__',json.dumps(assets)).replace('__EXTRA__',json.dumps(deferred))
     html = html.replace('<head>', '<head>\n<script>\n' + script + '\n' + boot + '\n</script>', 1)
-    splash = (root/'packaging/web_splash.html').read_text().replace('__FRAGARIA__',logo).replace('__PIXEL_FONT__',font).replace('__VERSION__',version)
+    splash = (root/'packaging/web_splash.html').read_text().replace('__FRAGARIA__',logo).replace('__PIXEL_FONT__',font).replace('__GAME_FONT__',game_font).replace('__VERSION__',version)
     html = re.sub(r'<div id="status">.*?<div id="status-notice"></div>\s*</div>',lambda _:splash,html,count=1,flags=re.S)
     html = html.replace('width=device-width,', 'viewport-fit=cover,width=device-width,')
     (output / 'index.html').write_text(html)

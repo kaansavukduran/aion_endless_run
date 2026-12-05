@@ -14,6 +14,7 @@
   "ui_font": "Carattere interfaccia",
   "font_system": "Carattere di sistema",
   "font_pixel": "Carattere pixel",
+  "font_readable": "Carattere leggibile",
   "text_size": "Dimensione testo",
   "reduced_motion": "Riduci movimenti decorativi",
   "controller": "Controller",

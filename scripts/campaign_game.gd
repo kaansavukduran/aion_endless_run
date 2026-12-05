@@ -2,10 +2,22 @@ class_name AionCampaignGame
 extends Node2D
 
 const Words = preload("res://scripts/campaign_text.gd")
-const FONT = preload("res://assets/PixelifySans.ttf")
+const FONT = preload("res://assets/fonts/Jersey10-Regular.ttf")
 const TRAVEL_DURATION := .36
 const REDUCED_TRAVEL_DURATION := .1
 const ARENA_CAMERA_BODY := Vector2(175.,270.)
+## Readability floor: no campaign text renders below this many CSS pixels.
+const MIN_TEXT_PX := 16.
+## The live HUD strip reads at least as large as this many CSS pixels of body text.
+const HUD_TEXT_PX := 15.
+## A 20-point paragraph renders at least this large on small screens.
+const BODY_TEXT_PX := 16.
+## Touch landscape draws the world larger. The ground keeps its world height
+## (everything above it stays in view) and the camera anchor moves left so the
+## distance visible ahead of the hero matches the unzoomed framing.
+const TOUCH_WORLD_ZOOM := 1.12
+const CAMERA_ANCHOR := .34
+const MIN_DISPLAY_UNIT := .45
 const GRENADE_SOUNDS := {
 	"grenade":preload("res://assets/audio/grenade-release.wav"),
 	"grenade_bounce":preload("res://assets/audio/grenade-bounce.wav"),
@@ -60,7 +72,12 @@ var workshop_camera := Vector3.ZERO
 var workshop_go: Button
 var workshop_advanced: Button
 var workshop_map: Button
-var touch_scale := 1.
+## CSS (device-independent) pixels per logical UI unit.
+var display_unit := 1.
+## Fraction of the scene width kept behind the hero.
+var camera_anchor := CAMERA_ANCHOR
+## Scene width of the unzoomed framing; distances promised to the player use it.
+var reference_scene_w := 1152.
 var workshop_title: Label
 var workshop_portrait: TextureRect
 var workshop_exit_blocked := false
@@ -268,8 +285,32 @@ func t(key: String) -> String:
 	if not clue.is_empty():return clue
 	return Words.word(language,key)
 func old(key: String) -> String: return GameText.get_text(language,key)
-func font_size(size: int) -> int: return roundi(size*options.text_scale)
-func world_hud_bottom() -> float: return hud_panel.strip_height
+## Phone floors apply to touch play, where the screen is a phone or tablet;
+## desktop windows keep the player's own text scale.
+func text_scale() -> float:
+	if not touch_mode:return options.text_scale
+	# The player's own scale wins; small screens get a floor so body copy stays legible.
+	return maxf(options.text_scale,clampf(BODY_TEXT_PX/(20.*display_unit),1.,1.5))
+## Size floor in the reading face (paragraphs); the game face scales it.
+func min_font() -> int: return ceili(MIN_TEXT_PX/display_unit) if touch_mode else 1
+func reading_size(size: int) -> int: return maxi(roundi(size*text_scale()),min_font())
+## Size for the game face: titles, buttons, HUD, captions.
+func font_size(size: int) -> int: return roundi(reading_size(size)*options.face_scale(text_scale()))
+func min_face_size() -> int: return roundi(min_font()*options.face_scale(text_scale()))
+func hud_font_size() -> int:
+	var floor_size:=ceili(HUD_TEXT_PX/display_unit) if touch_mode else 1
+	return roundi(maxi(reading_size(18),floor_size)*options.face_scale(text_scale()))
+func touch_landscape() -> bool: return touch_mode and not portrait
+## Lowest edge, in scene units, of the anchored interface over the world
+## span [left,right]: the strip plus any objective, boss bar or Pause above it.
+func world_hud_bottom(left: float=-INF,right: float=INF) -> float:
+	var to_scene:=view.scene_h/maxf(1.,view_h)
+	var bottom:=hud_panel.strip_height if is_instance_valid(hud_panel) and hud_panel.visible else 0.
+	for item in [subtitle,boss_health,pause_button]:
+		if is_instance_valid(item) and item.visible:
+			var area: Rect2=item.get_rect()
+			if area.position.x*to_scene<right and area.end.x*to_scene>left:bottom=maxf(bottom,area.end.y)
+	return bottom*to_scene
 func menu_title() -> String:
 	if menu_kind=="confirm_restart":return t("confirm_new_title" if restart_from in ["","workshop_pause","briefing"] else "confirm_restart_title")
 	if menu_kind=="workshop_map":return workshop_word("map")
@@ -299,16 +340,21 @@ func resize(rebuild: bool=true) -> void:
 	view_h=view_w/aspect
 	var factor: float=safe.size.x/view_w
 	screen_transform=Transform2D(0,Vector2.ONE*factor,0,safe.position)
-	if touch_mode:
-		touch_scale=factor
-		if OS.has_feature("web"):
-			touch_scale*=float(JavaScriptBridge.eval("window.innerWidth"))/maxf(1.,raw.x)
-		else:touch_scale/=maxf(1.,DisplayServer.screen_get_scale())
+	if OS.has_feature("web"):display_unit=factor*float(JavaScriptBridge.eval("window.innerWidth"))/maxf(1.,raw.x)
+	else:display_unit=factor*get_viewport().get_final_transform().x.x/maxf(1.,DisplayServer.screen_get_scale())
+	# The smallest real phone is about .49 (568x320); a tiny or headless window
+	# must not inflate text and targets without bound.
+	display_unit=maxf(MIN_DISPLAY_UNIT,display_unit)
 	layer.transform=screen_transform
-	var zoom:=.72 if portrait else 1.
+	var reference_zoom:=.72 if portrait else 1.
+	var zoom:=TOUCH_WORLD_ZOOM if touch_landscape() else reference_zoom
+	reference_scene_w=view_w/reference_zoom
+	# (1-anchor)*scene_w stays equal to the reference look-ahead.
+	camera_anchor=1.-(1.-CAMERA_ANCHOR)*zoom/reference_zoom
 	view.transform=screen_transform*Transform2D(0,Vector2.ONE*zoom,0,Vector2.ZERO)
 	view.scene_w=view_w/zoom;view.scene_h=view_h/zoom
-	view.ground=(view_h-(220. if touch_mode else 92.))/zoom
+	# The ground keeps its world height; zooming shrinks the band under it.
+	view.ground=(view_h-(220. if touch_mode else 92.))/reference_zoom
 	ui.size=Vector2(view_w,view_h)
 	if rebuild:build_ui()
 	update_campaign_camera(0.,true)
@@ -317,13 +363,22 @@ func label(value: String,size: int=20) -> Label:
 	var item:=Label.new();item.text=value;item.add_theme_font_size_override("font_size",font_size(size));item.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	return item
 func paragraph(value: String,size: int=20) -> Label:
+	var item:=label(value,size);item.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	# Wrapped copy reads in the bundled text face; short labels keep the game face.
+	if options.paragraph_font!=null:
+		item.add_theme_font_override("font",options.paragraph_font)
+		item.add_theme_font_size_override("font_size",reading_size(size))
+	return item
+## Wrapped text in the game face: scores, ranks and other headline values.
+func headline(value: String,size: int=20) -> Label:
 	var item:=label(value,size);item.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;return item
 func touch_target() -> float:
-	return ceilf(44./maxf(.01,touch_scale)) if touch_mode else 0.
+	# 44 CSS (device-independent) pixels, measured like every other phone size.
+	return ceilf(44./maxf(.01,display_unit)) if touch_mode else 0.
 
 func action(value: String,callback: Callable,primary: bool=false) -> Button:
 	var item:=Button.new();item.text=value;item.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	item.custom_minimum_size.y=maxf(48.,font_size(20)*1.4+12.)
+	item.custom_minimum_size.y=maxf(48.,reading_size(20)*1.4+12.)
 	if menu_kind in ["paused","map","equipment","settings","confirm_restart"]:
 		item.custom_minimum_size.y=maxf(item.custom_minimum_size.y,touch_target())
 	item.add_theme_font_size_override("font_size",font_size(20));item.pressed.connect(func():sound("menu_confirm");callback.call())
@@ -332,10 +387,11 @@ func action(value: String,callback: Callable,primary: bool=false) -> Button:
 	buttons.append(item);column.add_child(item);return item
 
 func build_ui() -> void:
-	ui.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR if options.font_mode=="system" else CanvasItem.TEXTURE_FILTER_NEAREST
+	ui.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR if options.font_mode=="readable" else CanvasItem.TEXTURE_FILTER_NEAREST
 	var viewport_transform:=get_viewport().get_final_transform()
 	RunnerInterfaceOptions.match_ui_font_sampling(ui.theme.default_font,viewport_transform*screen_transform)
 	RunnerInterfaceOptions.match_ui_font_sampling(view.font,viewport_transform*view.transform)
+	RunnerInterfaceOptions.match_ui_font_sampling(options.paragraph_font,viewport_transform*screen_transform)
 	ui_generation+=1
 	ui_ready=false
 	for child in ui.get_children():
@@ -377,24 +433,50 @@ func finish_layout(generation: int) -> void:
 	ui_ready=true
 	metadata()
 
+## Screen y (UI units) of the world's ground line.
+func ground_line() -> float: return view.ground*view.transform.x.x/maxf(.01,screen_transform.x.x)
+
+## Touch control rectangles in UI units. Landscape keeps every control in the
+## band under the ground line, so nothing readable in the world sits beneath them.
+func touch_layout() -> Dictionary:
+	if not touch_landscape():
+		var right_column := view_w - 120.0
+		var left_column := view_w - 230.0
+		return {"stick":Rect2(24,view_h-177,150,150),
+			"jump":Rect2(right_column,view_h-111.,100,100),"attack":Rect2(right_column,view_h-218.,100,100),
+			"grenade":Rect2(left_column,view_h-111.,100,100),"context":Rect2(left_column+5.,view_h-213.,90,90)}
+	var band:=view_h-ground_line()
+	var big:=clampf(band-30.,maxf(88.,touch_target()),104.)
+	var small:=big
+	var bottom:=view_h-maxf(8.,(band-big)*.5)
+	var gap:=12.
+	var jump:=Rect2(view_w-14.-big,bottom-big,big,big)
+	var attack:=Rect2(jump.position.x-gap-big,bottom-big,big,big)
+	var grenade:=Rect2(attack.position.x-gap-small,bottom-small,small,small)
+	var context:=Rect2(grenade.position.x-gap-small,bottom-small,small,small)
+	var stick_side:=minf(150.,band-8.)
+	return {"stick":Rect2(24.,view_h-stick_side-maxf(4.,(band-stick_side)*.5),stick_side,stick_side),"jump":jump,"attack":attack,"grenade":grenade,"context":context}
+
 func build_touch() -> void:
+	var layout:=touch_layout()
 	stick=AionCampaignStick.new();stick.name="CampaignJoystick";stick.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(stick)
-	stick.position=Vector2(24,view_h-177);stick.size=Vector2(150,150)
-	var right_column := view_w - 120.0
-	var left_column := view_w - 230.0
-	var points := {
-		"jump": Vector2(right_column, view_h - 111.0),
-		"attack": Vector2(right_column, view_h - 218.0),
-		"grenade": Vector2(left_column, view_h - 111.0),
-		"context": Vector2(left_column + 5.0, view_h - 213.0),
-	}
-	for key in points:
+	stick.position=layout.stick.position;stick.size=layout.stick.size
+	for key in ["jump","attack","grenade","context"]:
 		var item:=AionCampaignTouch.new();item.name="Campaign_"+key;item.action="shoot" if key=="attack" else key
 		item.caption={"jump":old("control_jump"),"attack":old("control_shoot"),"grenade":t("grenade")}.get(key,"")
 		item.font=ui.theme.default_font;item.palette=options.colors.duplicate();item.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		item.min_caption_size=min_face_size()
 		if key=="grenade":item.palette.accent=AionCampaignWorld.COLORS[world.character]
-		ui.add_child(item);item.position=points[key];item.size=Vector2.ONE*(90. if key=="context" else 100.);actions[key]=item
-	var hint:=label(t("boost"),14);stick.add_child(hint);hint.position=Vector2(0,-29)
+		ui.add_child(item);item.position=layout[key].position;item.size=layout[key].size;actions[key]=item
+	var hint:=label(t("boost"),14)
+	var backing:=StyleBoxFlat.new();backing.bg_color=options.color("background");backing.bg_color.a=.82
+	backing.content_margin_left=6.;backing.content_margin_right=6.;backing.content_margin_top=2.;backing.content_margin_bottom=2.
+	hint.add_theme_stylebox_override("normal",backing)
+	stick.add_child(hint)
+	if touch_landscape():
+		# Beside the stick, inside the control band: it never covers the field.
+		hint.position=Vector2(stick.size.x+10.,stick.size.y-hint.get_combined_minimum_size().y-6.)
+	else:hint.position=Vector2(0,-hint.get_combined_minimum_size().y-4.)
 
 func build_menu() -> void:
 	release_all()
@@ -411,7 +493,7 @@ func build_menu() -> void:
 	if menu_kind in ["paused","map","equipment"] and options.text_scale>1.5 and view_h<760.:
 		column.add_theme_constant_override("separation",6)
 		menu.add_theme_stylebox_override("panel",options.style("surface","border",12))
-	var title:=label(menu_title(),24)
+	var title:=label(menu_title(),26)
 	title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(title)
 	match menu_kind:
 		"workshop_map":
@@ -495,13 +577,13 @@ func build_menu() -> void:
 			if compact:
 				column.add_theme_constant_override("separation",6)
 				menu.add_theme_stylebox_override("panel",options.style("surface","border",12))
-			result_score=paragraph("",28 if compact else 34)
+			result_score=headline("",28 if compact else 34)
 			result_score.add_theme_color_override("font_color",options.color("accent"))
 			result_score.name="CampaignResultScore";column.add_child(result_score)
 			update_result_score(0.)
 			var rescues:=world.life_rescues()
 			var grade:=CampaignRank.grade(world)
-			var rank:=paragraph(t("rank_label")%grade+(" · "+t("rank_perfect") if grade=="S" else (" · "+t("rank_great") if grade=="A" else "")),24 if compact else 26)
+			var rank:=headline(t("rank_label")%grade+(" · "+t("rank_perfect") if grade=="S" else (" · "+t("rank_great") if grade=="A" else "")),24 if compact else 26)
 			rank.add_theme_color_override("font_color",options.color("success" if grade in ["S","A"] else "accent"))
 			rank.name="CampaignRank";column.add_child(rank)
 			if not compact:
@@ -671,7 +753,7 @@ func build_report_details() -> void:
 func settings_change(key: String) -> void:
 	match key:
 		"theme":options.theme_mode=["dark","light","system"][( ["dark","light","system"].find(options.theme_mode)+1)%3];options.resolve_theme()
-		"font":options.font_mode="pixel" if options.font_mode=="system" else "system"
+		"font":options.font_mode="readable" if options.font_mode=="pixel" else "pixel"
 		"text":options.text_scale=1. if options.text_scale>=2. else options.text_scale+.5
 		"motion":options.reduced_motion=not options.reduced_motion
 		"audio":audio_enabled=not audio_enabled
@@ -1469,7 +1551,7 @@ func update_campaign_camera(dt: float,snap: bool=false) -> void:
 	var follow_y:=minf(floor if has_floor else view.camera_y,foot.y+jump_clearance)
 	follow_y=CampaignRoutes.camera_y(world,follow_y)
 	var right_limit:=maxf(0.,world.length()-view.scene_w)
-	var anchor_x:=clampf(foot.x-view.scene_w*.34,0.,right_limit)
+	var anchor_x:=clampf(foot.x-view.scene_w*camera_anchor,0.,right_limit)
 	var follow_x:=anchor_x
 
 	# After releasing movement at the lip, keep showing the same landing. A
@@ -1577,7 +1659,7 @@ func _process(dt: float) -> void:
 				if world.continue_remaining>0.:sound("continue_tick")
 		update_continue_offer()
 	advance_travel(dt)
-	if fade<0. and world.section=="arena" and not boss_announced and world.state=="playing" and absf(world.player.x-float(world.boss.x))<view.scene_w*.40:
+	if fade<0. and world.section=="arena" and not boss_announced and world.state=="playing" and absf(world.player.x-float(world.boss.x))<reference_scene_w*.40:
 		boss_announced=true;world.stop_inputs();start_presentation("boss_reveal")
 	if (menu_kind=="" or (menu_kind=="continue_offer" and world.state=="dead")) and presentation_stage=="" and world.state in ["continue_offer","dead","complete"]:
 		menu_kind=world.state;release_all()

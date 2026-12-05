@@ -192,8 +192,13 @@ func touch_context(g: AionCampaignGame) -> void:
 		var jump_rect: Rect2 = g.actions.jump.get_global_rect()
 		var grenade_rect: Rect2 = g.actions.grenade.get_global_rect()
 		var context_rect: Rect2 = g.actions.context.get_global_rect()
-		check(is_equal_approx(fire_rect.get_center().x, jump_rect.get_center().x) and fire_rect.end.y < jump_rect.position.y, "Fire is centred directly above Jump at " + str(size))
-		check(is_equal_approx(context_rect.get_center().x, grenade_rect.get_center().x) and context_rect.end.y < grenade_rect.position.y and not context_rect.intersects(fire_rect), "Visible context sits separately above Grenade at " + str(size))
+		if g.touch_landscape():
+			# 0.72: landscape touch is one row under the ground line, Jump at the right edge.
+			check(is_equal_approx(fire_rect.end.y, jump_rect.end.y) and fire_rect.end.x < jump_rect.position.x, "Fire sits directly left of Jump at " + str(size))
+			check(is_equal_approx(context_rect.end.y, grenade_rect.end.y) and context_rect.end.x < grenade_rect.position.x and not context_rect.intersects(fire_rect), "Visible context sits separately left of Grenade at " + str(size))
+		else:
+			check(is_equal_approx(fire_rect.get_center().x, jump_rect.get_center().x) and fire_rect.end.y < jump_rect.position.y, "Fire is centred directly above Jump at " + str(size))
+			check(is_equal_approx(context_rect.get_center().x, grenade_rect.get_center().x) and context_rect.end.y < grenade_rect.position.y and not context_rect.intersects(fire_rect), "Visible context sits separately above Grenade at " + str(size))
 		finger(g, 3, fire_rect.get_center(), true)
 		finger(g, 4, jump_rect.get_center(), true)
 		check(g.world.shots == 1 and g.world.jump_held and g.touch_actions.get(3) == "attack" and g.touch_actions.get(4) == "jump", "Aligned Fire and Jump accept two independently held touches at " + str(size))

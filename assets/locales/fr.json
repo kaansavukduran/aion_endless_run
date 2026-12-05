@@ -14,6 +14,7 @@
   "ui_font": "Police de l’interface",
   "font_system": "Police système",
   "font_pixel": "Police pixel",
+  "font_readable": "Police lisible",
   "text_size": "Taille du texte",
   "reduced_motion": "Réduire les mouvements décoratifs",
   "controller": "Manette",
