@@ -1,3 +1,7 @@
+# 0.72.0 · İlk indirme, telefon arayüzü, yazı ailesi
+
+Başlangıç `main` commit'i `b4bf83c`. Web ilk indirmesi 166,8 MB'tan 118,6 MB'a indi: sonsuz koşuya özgü 54 sayfa, yalnız o mod açılınca inen ayrı pakettedir. Jersey 10 ve Lexend sistem yazı tipinin yerini aldı. Telefonda HUD yazıları en az 16 px, sahne 1,12 kat büyük, ileri görüş aynı. Yükleme ekranı seçilen dilde. [Devir kaydı](docs/MISSION1-GAMEPLAY-HANDOFF.md).
+
 # 0.71.2 · Arka plan, levhalar ve kısa atölye
 
 Başlangıç `main` commit’i `e9b633c`. Panorama ve yakın saçak hareketleri kamera mesafesine bağlıdır. Dalların Arası ve iki kavşağın gördüğü aşırı taramayı aynı hız sınırı bütün Mission 1 sahnelerinde engeller. Okunmuş ve okunmamış rota levhaları gerçek 192×128 kaynak kareler kullanır. Tam eğitim görev içindeki Atölyede dene seçeneğinden açılır. Karakter seçiminden sonraki kısa eğitim, sıçrama, atış ve bombadan oluşur.

@@ -2,14 +2,12 @@ extends Node2D
 
 const World = preload("res://scripts/world.gd")
 const Words = preload("res://scripts/text.gd")
-const SHEET = preload("res://assets/aion-runner.png")
-const FONT = preload("res://assets/PixelifySans.ttf")
+const FONT = preload("res://assets/fonts/Jersey10-Regular.ttf")
 var title_font: FontFile=FONT.duplicate()
-const RUNNER_SHEETS = {"owl":preload("res://assets/owl-runner.png")}
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.71.2"
+const GAME_VERSION = "0.72.0"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -128,6 +126,9 @@ var friend_combat := -1
 var ui_layout_ready := false
 var layout_generation := 0
 var front := preload("res://scripts/front_presentation.gd").new()
+var pending_run := Callable()
+var run_art_shown := ""
+var run_art_bar: ProgressBar
 var help_step := 0
 var camera_rise := 0.0
 var opening_guide := false
@@ -137,6 +138,7 @@ var web_qa := false
 var web_essential_key := ""
 var web_essential_at := -1000
 var web_hidden_callback: JavaScriptObject
+var web_qa_callbacks: Array = []
 var tone_cache := {}
 
 func _ready() -> void:
@@ -180,6 +182,12 @@ func _ready() -> void:
 		JavaScriptBridge.eval("if(!window.aionTouchCancelInstalled){window.aionTouchCancelInstalled=true;window.addEventListener('touchcancel',()=>window.aionCancelTouches?.(),{capture:true,passive:true})}")
 		JavaScriptBridge.eval("(()=>{const c=document.getElementById('canvas');if(c&&!c.dataset.aionContextGuard){c.dataset.aionContextGuard='1';c.addEventListener('contextmenu',e=>{if(e.currentTarget.dataset.page==='')e.preventDefault()})}})()")
 		web_qa = bool(JavaScriptBridge.eval("navigator.webdriver===true||/[?&]aion-qa(=|&|$)/.test(location.search)"))
+		if web_qa:
+			# Automation only: the endless run has no menu entry, and its art
+			# arrives in a deferred pack whose sheets the browser test decodes.
+			web_qa_callbacks=[JavaScriptBridge.create_callback(func(_args):start_run()),JavaScriptBridge.create_callback(func(_args):JavaScriptBridge.get_interface("document").getElementById("canvas").setAttribute("data-deferred-sheets",str(deferred_sheets_loaded())))]
+			JavaScriptBridge.get_interface("window").aionQaEndless=web_qa_callbacks[0]
+			JavaScriptBridge.get_interface("window").aionQaDeferredSheets=web_qa_callbacks[1]
 		# Godot's Web platform sends no application focus/pause notification when
 		# the tab is hidden; pause the run exactly like a native focus loss.
 		web_hidden_callback = JavaScriptBridge.create_callback(on_web_page_hidden)
@@ -215,8 +223,9 @@ func _ready() -> void:
 	if "--aion-smoke-test" in OS.get_cmdline_user_args():get_tree().quit.call_deferred()
 
 func make_companion_sprite() -> Sprite2D:
+	# The bank assigns each frame's own texture before anything is drawn; the
+	# endless-run sheets are not loaded while the front menu is showing.
 	var item := Sprite2D.new()
-	item.texture = RUNNER_SHEETS["owl"]
 	item.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	item.region_enabled = true
 	item.region_filter_clip_enabled = true
@@ -330,7 +339,7 @@ func build_theme() -> void:
 	RenderingServer.set_default_clear_color(interface_options.color("background"))
 
 func ui_size(value: int) -> int:
-	return roundi(value*interface_options.text_scale)
+	return roundi(value*interface_options.text_scale*interface_options.face_scale())
 
 func decorative_motion() -> bool:
 	return motion and not interface_options.reduced_motion
@@ -421,7 +430,7 @@ func rebuild() -> void:
 		menu_touch_target=ceilf(44./maxf(.01,pixels_per_unit))
 	screen_transform = Transform2D(0,Vector2.ONE*scale_value,0,safe_origin+(usable-Vector2(view_w,view_h)*scale_value)*0.5)
 	canvas_layer.transform = screen_transform
-	ui.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR if interface_options.font_mode=="system" else CanvasItem.TEXTURE_FILTER_NEAREST
+	ui.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR if interface_options.font_mode=="readable" else CanvasItem.TEXTURE_FILTER_NEAREST
 	var ui_transform:=get_viewport().get_final_transform()*screen_transform
 	RunnerInterfaceOptions.match_ui_font_sampling(ui.theme.default_font,ui_transform)
 	RunnerInterfaceOptions.match_ui_font_sampling(title_font,ui_transform)
@@ -555,6 +564,26 @@ func build_page() -> void:
 		for entry in [button(text("menu"),main_menu),button(text("settings"),func():open_subpage("settings"))]:
 			entry.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			actions.add_child(entry)
+	elif page == "run_art":
+		run_art_shown=RunnerDeferredArt.state
+		var failed: bool=run_art_shown=="failed"
+		column.add_child(wrap_label(text("run_art_failed" if failed else "run_art_loading"),22 if failed else 25,"f8db96"))
+		if failed:
+			first=button(text("try_again"),retry_run_art,true)
+			first.name="RunArtRetry"
+			column.add_child(first)
+		else:
+			run_art_bar=ProgressBar.new()
+			run_art_bar.name="RunArtProgress"
+			run_art_bar.accessibility_name=text("run_art_loading")
+			run_art_bar.custom_minimum_size.y=ui_size(30)
+			run_art_bar.indeterminate=RunnerDeferredArt.progress<0.
+			run_art_bar.value=maxf(0.,RunnerDeferredArt.progress)*100.
+			column.add_child(run_art_bar)
+		var back_entry:=button(text("menu"),cancel_run_art,first==null)
+		back_entry.name="RunArtBack"
+		column.add_child(back_entry)
+		if first==null:first=back_entry
 	elif page == "bosses":
 		column.add_child(wrap_label(text("boss_training"),25,"f8db96"))
 		column.add_child(wrap_label(text("boss_training_help"),14))
@@ -574,7 +603,7 @@ func build_page() -> void:
 		column.add_child(wrap_label(text("language_hint"), 12))
 		column.add_child(wrap_label(text("appearance"), 14, "d4b6b2"))
 		add_choice(column,"theme",[["dark","theme_dark"],["light","theme_light"],["system","theme_system"]],interface_options.theme_mode,func(v):apply_interface_option("theme_mode",v))
-		add_choice(column,"ui_font",[["system","font_system"],["pixel","font_pixel"]],interface_options.font_mode,func(v):apply_interface_option("font_mode",v))
+		add_choice(column,"ui_font",[["pixel","font_pixel"],["readable","font_readable"]],interface_options.font_mode,func(v):apply_interface_option("font_mode",v))
 		add_choice(column,"text_size",[[1.0,"size_100"],[1.25,"size_125"],[1.5,"size_150"],[2.0,"size_200"]],interface_options.text_scale,func(v):apply_interface_option("text_scale",v))
 		add_toggle(column,"reduced_motion",interface_options.reduced_motion,func(v):apply_interface_option("reduced_motion",v))
 		add_toggle(column,"attract_enabled",interface_options.attract_enabled,func(v):apply_interface_option("attract_enabled",v))
@@ -746,6 +775,7 @@ func start_run() -> void:
 		clear_held_controls()
 		show_page("characters")
 		return
+	if not run_art_ready(start_run):return
 	front.skip_intro();front.stop_demo()
 	visual_size = 1.0
 	if OS.has_feature("web"):
@@ -776,6 +806,46 @@ func start_campaign(resume: bool=false) -> void:
 	get_tree().root.add_child(campaign)
 	get_tree().current_scene=campaign
 	queue_free()
+
+## Web builds download the endless-run art on first use (RunnerDeferredArt).
+## Until it is mounted the run waits on a progress page with retry and back.
+func run_art_ready(action: Callable) -> bool:
+	if RunnerDeferredArt.available():return true
+	pending_run=action
+	clear_held_controls()
+	RunnerDeferredArt.request()
+	show_page("run_art")
+	poll_run_art()
+	return false
+
+func poll_run_art() -> void:
+	if page!="run_art":return
+	var status:=RunnerDeferredArt.poll()
+	if status=="ready":
+		var action:=pending_run
+		pending_run=Callable()
+		if action.is_valid():action.call()
+		return
+	if status!=run_art_shown:rebuild();return
+	if is_instance_valid(run_art_bar):
+		run_art_bar.indeterminate=RunnerDeferredArt.progress<0.
+		run_art_bar.value=maxf(0.,RunnerDeferredArt.progress)*100.
+
+func deferred_sheets_loaded() -> int:
+	var loaded:=0
+	for path in RunnerDeferredArt.PATHS:
+		if RunnerSourcePixels.image(path).get_width()>1:loaded+=1
+	return loaded
+
+func retry_run_art() -> void:
+	RunnerDeferredArt.state="idle"
+	RunnerDeferredArt.request()
+	rebuild()
+	poll_run_art()
+
+func cancel_run_art() -> void:
+	pending_run=Callable()
+	show_page("main")
 
 func pause_run() -> void:
 	if world.state == "running":
@@ -1018,6 +1088,7 @@ func _input(event: InputEvent) -> void:
 			elif page == "paused": resume_run()
 			elif page in ["settings","help"]: show_page(return_page)
 			elif page == "finished": main_menu()
+			elif page == "run_art": cancel_run_art()
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_SPACE and page == "":
 			press_jump("key")
@@ -1069,6 +1140,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _physics_process(dt: float) -> void:
+	if page=="run_art":poll_run_art()
 	if is_instance_valid(front) and is_instance_valid(front.host):front.step(dt)
 	theme_check+=dt
 	if theme_check>1.0:
@@ -1353,11 +1425,14 @@ func canvas_accessibility_label() -> String:
 		return "Aion. "+AionCampaignText.word(language,"title")
 	return "Aion Endless Run. "+text("hint")+". "+text("score")+" "+str(world.score)
 
+func run_art_stamp() -> String:
+	return "%s:%d" % [RunnerDeferredArt.state, roundi(RunnerDeferredArt.progress*100.)]
+
 func publish_web_essentials() -> void:
 	# Screen-reader summary, language and page state at most 10 times a second,
 	# immediately when the page, run state, language or focused control changes.
 	var focused: Control = get_viewport().gui_get_focus_owner()
-	var key := "%s:%s:%s:%s:%d" % [page, world.state, language, str(focused.get_instance_id()) if is_instance_valid(focused) else "none", layout_generation]
+	var key := "%s:%s:%s:%s:%d:%s" % [page, world.state, language, str(focused.get_instance_id()) if is_instance_valid(focused) else "none", layout_generation, run_art_stamp()]
 	var now := Time.get_ticks_msec()
 	if key == web_essential_key and now - web_essential_at < 100: return
 	web_essential_key = key
@@ -1370,6 +1445,7 @@ func publish_web_essentials() -> void:
 	canvas.setAttribute("aria-label", canvas_accessibility_label())
 	canvas.setAttribute("data-state", world.state)
 	canvas.setAttribute("data-page", page)
+	canvas.setAttribute("data-run-art", run_art_stamp())
 
 func publish_web_status() -> void:
 	if not OS.has_feature("web"): return
@@ -1397,7 +1473,7 @@ func publish_web_status() -> void:
 		var preview=pixel_ui.roster_previews[id]
 		if is_instance_valid(preview) and preview.is_visible_in_tree():
 			preview_status[id]={"state":preview.select_state,"frame":preview.rendered_frame,"paused":preview.paused,"source_key":str(preview.rendered_pose.get("source_key",""))}
-	stamp+=":"+str(preview_status)
+	stamp+=":"+str(preview_status)+":"+run_art_stamp()
 	if stamp == web_stamp: return
 	web_stamp = stamp
 	var document = JavaScriptBridge.get_interface("document")
@@ -1576,6 +1652,7 @@ func publish_web_status() -> void:
 	canvas.setAttribute("aria-label", canvas_accessibility_label())
 	canvas.setAttribute("data-state", world.state)
 	canvas.setAttribute("data-page", page)
+	canvas.setAttribute("data-run-art", run_art_stamp())
 	canvas.setAttribute("data-score", str(world.score))
 	canvas.setAttribute("data-character", character)
 	canvas.setAttribute("data-airborne", str(world.y < 0.0))
@@ -1951,11 +2028,6 @@ func draw_wind() -> void:
 		if character == "owl":
 			draw_string(FONT, Vector2(center - 46, ground - 273), text("gust_"+kind), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("b5e8dd"))
 
-func sprite(row: int, frame: int, x: float, bottom: float, width: float) -> void:
-	var sy := roundf(float(row) * 1254.0 / 8.0)
-	var sh := roundf(float(row + 1) * 1254.0 / 8.0) - sy
-	draw_texture_rect_region(SHEET, Rect2(roundf(x), roundf(bottom - width * sh / 209.0), width, width * sh / 209.0), Rect2(frame * 209, sy, 209, sh))
-
 func _draw() -> void:
 	if not is_instance_valid(ui): return
 	draw_scenery()
@@ -2029,6 +2101,7 @@ func draw_scenery() -> void:
 			draw_rect(Rect2(x,y,3,3),Color(0.88,0.96,1.0,float(weights[1])*0.5))
 
 func start_boss_practice(kind: int) -> void:
+	if not run_art_ready(start_boss_practice.bind(kind)):return
 	start_run()
 	world.practice = true
 	if is_instance_valid(tutorial_panel): tutorial_panel.hide()

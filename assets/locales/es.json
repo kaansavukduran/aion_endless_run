@@ -14,6 +14,7 @@
   "ui_font": "Fuente de interfaz",
   "font_system": "Fuente del sistema",
   "font_pixel": "Fuente píxel",
+  "font_readable": "Fuente legible",
   "text_size": "Tamaño del texto",
   "reduced_motion": "Reducir movimiento decorativo",
   "controller": "Mando",

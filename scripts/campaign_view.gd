@@ -366,7 +366,7 @@ func draw_world() -> void:
 		var text_width:=font.get_string_size(cause,HORIZONTAL_ALIGNMENT_LEFT,-1,point).x
 		var pos:=at(world.player)+Vector2(-text_width*.5,-111.)
 		pos.x=clampf(pos.x,22.,scene_w-text_width-22.)
-		pos.y=clampf(pos.y,102.,ground+31.)
+		pos.y=clampf(pos.y,maxf(102.,host.world_hud_bottom(pos.x-8.,pos.x+text_width+8.)+point+8.),ground+31.)
 		draw_rect(Rect2(pos+Vector2(-8.,-point),Vector2(text_width+16.,point+10.)),Color("261f2a"))
 		draw_string(font,pos,cause,HORIZONTAL_ALIGNMENT_LEFT,-1,point,Color("f3c893"))
 	if world.charging: small_health(at(world.player+Vector2(-28,-112)),56,world.charge_ratio())
@@ -617,7 +617,8 @@ func draw_chain_badge() -> void:
 	var label: String=host.t("chain_badge")%world.chain
 	var width: float=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x if font!=null else 60.
 	var head: Vector2=at(world.player+Vector2(0,-124.))
-	var top:=Vector2(clampf(head.x-width*.5,8.,scene_w-width-8.),maxf(host.world_hud_bottom()+size+8.,head.y))
+	var left:=clampf(head.x-width*.5,8.,scene_w-width-8.)
+	var top:=Vector2(left,maxf(host.world_hud_bottom(left,left+width)+size+8.,head.y))
 	var outline:=Color("2a1b2e")
 	for offset in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1)]:caption(label,top+offset*2.,size,outline)
 	caption(label,top,size,CHAIN_INK[mini(tier+1,4)])

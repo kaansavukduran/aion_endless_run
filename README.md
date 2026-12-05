@@ -1,5 +1,13 @@
 # Aion Endless Run
 
+## 0.72.0 · Küçük ilk indirme, telefonda okunur arayüz, tek yazı ailesi
+
+Web sürümünün ilk indirmesi 166,8 MB'tan 118,6 MB'a indi: yalnız sonsuz koşunun kullandığı 54 görsel sayfası ayrı pakette durur ve o mod açılınca iner. Başlıklar, düğmeler, HUD ve sayılar Jersey 10, uzun metinler Lexend ile yazılır; cihazın sistem yazı tipi kullanılmaz. Telefonda HUD ve ipucu yazıları en az 16 px, sahne 1,12 kat büyük ve ileri görüş mesafesi aynıdır. Yükleme ekranı seçilen dilde açılır. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
+## 0.69.0–0.71.2 · Görsel bütünlük ve bomba nişanı
+
+Kök Motoru, kovan, ağır makineler, muhafızlar ve bölüm manzaraları tek piksel diline alındı; her bölümün kendi arka planı var. Bomba basılı tutulunca açı ve güç seçilir, yay, ilk temas ve patlama çemberi görünür; kısa basış eskisi gibi atar. Atölye kısaldı ve atlanabilir. Ayrıntılar [FORGE.md](FORGE.md) ve [sanat defterinde](docs/ART_BIBLE.md).
+
 ## 0.68.1 · Göreve dönüş ve mobil arayüz
 
 Karakter seçiminde kayıtlı kahraman ve kontrol noktası görünür. Aktif görevi yeniden başlatmak onay ister. Dede’nin ilk taliminde platform ve Zıpla tuşu birlikte vurgulanır. Savaş şeridi can ve cephaneyi öne çıkarır. Harita yön bulmayı, Keşif görünümü madalya ve çilekleri gösterir.

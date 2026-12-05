@@ -5,8 +5,26 @@
   const CACHE = 'aion-offline-' + BUILD;
   const PACK_PATH = '/aion.pck';
   const locale = (navigator.language || 'en').toLowerCase().split(/[-_]/)[0];
-  const lang = locale === 'tr' ? 'tr' : 'en';
+  // A language chosen in Settings wins over the browser, as in the game itself
+  // (GameText.overridden_language); the synchronous recovery copy holds it.
+  function savedLanguage() {
+    try {
+      const config = window.AionStorage?.read?.() || '';
+      const revision = Number((/^language_mode_revision=(\d+)/m.exec(config) || [])[1] || 0);
+      if (revision < 2 || !/^language_override=true\s*$/m.test(config)) return '';
+      return (/^language="(tr|en)"\s*$/m.exec(config) || [])[1] || '';
+    } catch (_) { return ''; }
+  }
+  const lang = savedLanguage() || (locale === 'tr' ? 'tr' : 'en');
   document.documentElement.lang = lang;
+  function localizeSplash() {
+    const title = document.querySelector('.fragaria-loading-label');
+    if (title) title.textContent = lang === 'tr' ? 'Yükleniyor…' : 'Loading…';
+    document.getElementById('status-progress')?.setAttribute('aria-label', lang === 'tr' ? 'Yükleme' : 'Loading');
+  }
+  // The splash markup follows this script; label it before the first paint.
+  if (document.readyState === 'loading') document.addEventListener?.('DOMContentLoaded', localizeSplash, {once:true});
+  else localizeSplash();
   const words = {
     tr: ['Oyun indiriliyor…','Oyun hazırlanıyor…','Oyun dosyası tam yüklenemedi. Bağlantını kontrol edip yeniden deneyebilirsin.','Yeniden dene','Güncel sürümü aç'],
     en: ['Downloading the game…','Preparing the game…','The game file could not be loaded completely. Check your connection and try again.','Try again','Open current version']
@@ -31,9 +49,7 @@
   }
   function notice(text) {
     const node = document.getElementById('status-notice');
-    const title = document.querySelector('.fragaria-loading-label');
-    if (title) title.textContent = lang === 'tr' ? 'Yükleniyor…' : 'Loading…';
-    document.getElementById('status-progress')?.setAttribute('aria-label', lang === 'tr' ? 'Yükleme' : 'Loading');
+    localizeSplash();
     if (node) {node.textContent = text; node.style.display = 'block'; node.setAttribute('role','status');}
   }
   async function forgetBadPack(url) {
@@ -56,10 +72,12 @@
     } catch (error) { console.info('Aion offline storage unavailable:',error.name); }
   }
   const EARLY_ENGINE_BYTES = 4 * 1024 * 1024;
-  async function loadPack(url, expected, progress, trusted) {
+  // splash=false: a pack fetched while the game runs; the game draws its own
+  // progress, so the boot overlay and boot state are left alone.
+  async function loadPack(url, expected, progress, trusted, splash = true, verifying = null) {
     let last;
     for (let attempt = 0; attempt < 3; attempt++) {
-      state.attempts++; stamp('downloading'); notice(words[0]);
+      if (splash) { state.attempts++; stamp('downloading'); notice(words[0]); }
       try {
         const response = await fetch(url, {cache:attempt ? 'reload':'default'});
         if (response.status !== 200 || /text\/html|application\/json/i.test(response.headers.get('Content-Type') || '')) {
@@ -79,6 +97,7 @@
               bytes.set(part.value,size); size += part.value.byteLength;
               if (size >= Math.min(EARLY_ENGINE_BYTES,expected.bytes) && bytes[0]===71 && bytes[1]===68 && bytes[2]===80 && bytes[3]===67) trusted?.();
               progress?.(size,expected.bytes);
+              if (!splash) continue;
               paintSegments(size/expected.bytes);
               const output=document.getElementById('aion-loading-percent');
               if(output)output.textContent=Math.floor(size/expected.bytes*100)+'%';
@@ -87,7 +106,7 @@
           if (size !== expected.bytes) throw new Error('pack-incomplete:'+size);
           buffer = bytes.buffer;
         } else { buffer = await response.arrayBuffer(); }
-        stamp('verifying'); notice(words[1]);
+        if (splash) { stamp('verifying'); notice(words[1]); } else verifying?.();
         const header = new Uint8Array(buffer,0,Math.min(4,buffer.byteLength));
         if (buffer.byteLength !== expected.bytes || header.join(',') !== '71,68,80,67') throw new Error('pack-invalid-header-or-size');
         const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -131,7 +150,7 @@
     if (!node || document.getElementById('aion-retry')) return;
     for (const [id,label,fresh] of [['aion-retry',words[3],false],['aion-current',words[4],true]]) {
       const button = document.createElement('button'); button.id=id; button.textContent=label;
-      Object.assign(button.style,{margin:'12px 6px',padding:'12px 18px',borderRadius:'0',border:'2px solid #edc88f',background:'#b65c77',color:'#fff1d5',font:'20px AionPixel, monospace',cursor:'pointer'});
+      Object.assign(button.style,{margin:'12px 6px',padding:'12px 18px',borderRadius:'0',border:'2px solid #edc88f',background:'#b65c77',color:'#fff1d5',font:'24px AionGame, AionPixel, monospace',cursor:'pointer'});
       button.onclick = () => {
         const url = new URL('./',location.href);
         if (!fresh) url.searchParams.set('build',BUILD);
@@ -159,13 +178,36 @@
     stamp('starting'); notice(words[1]);
     try {
       const result = await engine.startGame({...options,onProgress:()=>{},mainPack:PACK_PATH});
+      gameEngine = engine;
       stamp('ready');
       const url = new URL(location.href); url.searchParams.delete('aion-recovery'); url.searchParams.delete('retry'); history.replaceState(null,'',url);
       window.dispatchEvent(new Event('aion-game-started'));
       return result;
     } finally { engine.preloadFile = original; pack = null; }
   }
-  window.AION_BOOT = {start,failure,get state(){return {...state};}};
+  // Packs the game asks for later (RunnerDeferredArt): the same verified,
+  // cached download as the main pack, written into the engine file system.
+  const EXTRA = __EXTRA__;
+  const extras = {};
+  let gameEngine = null;
+  function extra(name) {
+    const item = extras[name];
+    if (item) return {phase:item.phase,loaded:item.loaded,total:item.total,path:item.path,error:item.error};
+    return {phase:EXTRA[name] ? 'idle' : 'failed',loaded:0,total:EXTRA[name]?.bytes || 0,path:'',error:''};
+  }
+  function loadExtra(name) {
+    const spec = EXTRA[name];
+    if (!spec || !gameEngine) return false;
+    if (extras[name] && extras[name].phase !== 'failed') return true;
+    const item = extras[name] = {phase:'downloading',loaded:0,total:spec.bytes,path:'/aion-'+name+'.pck',error:''};
+    const mark = () => { document.documentElement.dataset['extra'+name[0].toUpperCase()+name.slice(1)] = item.phase; };
+    mark();
+    loadPack(new URL(spec.file,location.href).href,spec,size => { item.loaded = size; },null,false,() => { item.phase = 'verifying'; mark(); })
+      .then(buffer => { gameEngine.copyToFS(item.path,buffer); item.loaded = item.total; item.phase = 'ready'; mark(); })
+      .catch(error => { item.phase = 'failed'; item.error = String(error?.message || error); mark(); console.warn('Aion extra pack',name,item.error); });
+    return true;
+  }
+  window.AION_BOOT = {start,failure,extra,loadExtra,get state(){return {...state};}};
   addEventListener('error',event => {
     if (state.phase !== 'ready' && ((event.target?.tagName === 'SCRIPT') || /Engine is not defined/.test(event.message || ''))) failure(new Error('engine-script-unavailable'));
   },true);

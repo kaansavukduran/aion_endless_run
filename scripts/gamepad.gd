@@ -134,6 +134,7 @@ func back() -> void:
 	elif host.page=="paused": host.resume_run()
 	elif host.page in ["settings","help"]: host.show_page(host.return_page)
 	elif host.page in ["finished","bosses"]: host.main_menu()
+	elif host.page=="run_art": host.cancel_run_art()
 func step(dt: float) -> void:
 	if not menu_active(): return
 	if direction<0: return

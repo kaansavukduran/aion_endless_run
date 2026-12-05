@@ -159,7 +159,9 @@ func run() -> void:
 			var label: String=str(dimensions)+"/"+str(scale)
 			check(game.actions.context.visible and game.actions.context.caption==game.t("skill_tongue"),"Actual Light skill remains reachable: "+label)
 			check(Rect2(Vector2.ZERO,Vector2(game.view_w,game.view_h)).encloses(context_rect),"Context touch action fits: "+label)
-			check(context_rect.position.x>game.view_w*.5 and context_rect.size==Vector2(90,90),"Compact context action stays on the right: "+label)
+			# 0.72: landscape touch puts the context action in the control row under the ground line.
+			var compact_size: bool=context_rect.size==Vector2(90,90) if not game.touch_landscape() else context_rect.size.y*game.display_unit>=44. and context_rect.position.y>=game.ground_line()-.5
+			check(context_rect.position.x>game.view_w*.5 and compact_size,"Compact context action stays on the right: "+label)
 			check(context_rect.position.y>=game.view_h-220. and game.actions.attack.position.y>=game.view_h-220.,"Upper touch row stays below the baseline floor: "+label)
 			for key in ["attack","jump","grenade"]:
 				check(not context_rect.intersects(game.actions[key].get_global_rect()),"Context action never overlaps manual touch routing: "+label+"/"+key)

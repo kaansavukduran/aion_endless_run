@@ -14,6 +14,7 @@
   "ui_font": "인터페이스 글꼴",
   "font_system": "시스템 글꼴",
   "font_pixel": "픽셀 글꼴",
+  "font_readable": "읽기 쉬운 글꼴",
   "text_size": "글자 크기",
   "reduced_motion": "장식 움직임 줄이기",
   "controller": "컨트롤러",

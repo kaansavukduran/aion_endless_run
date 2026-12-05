@@ -21,7 +21,7 @@ The packaged PNG hashes match the donor. Display pixelation of companions happen
 
 ## Font
 
-Lexend, SIL Open Font License 1.1. The unchanged local font and its license remain in the source as `assets/Lexend.ttf` and `assets/LEXEND-OFL.txt`. The game no longer uses it, so exported builds exclude the font file; no network request is made. Upstream: https://github.com/google/fonts/tree/main/ofl/lexend .
+Lexend, SIL Open Font License 1.1. The unchanged local font and its license are bundled as `assets/Lexend.ttf` and `assets/LEXEND-OFL.txt`. From 0.72 it sets wrapped paragraphs, and every interface text in the Readable font option; no network request is made. Upstream: https://github.com/google/fonts/tree/main/ofl/lexend .
 
 ## Engine
 
@@ -75,7 +75,9 @@ Two unchanged original AI-assisted PNG outputs, agility-wolf.png and agility-owl
 
 ## 0.13 interface and Fragaria
 
-Pixelify Sans is bundled unchanged under SIL Open Font License 1.1 in assets/PixelifySans.ttf with assets/PIXELIFY-OFL.txt. Upstream: https://github.com/google/fonts/tree/main/ofl/pixelifysans . TR/EN/CS glyph coverage is checked locally. The previous Lexend font and license remain in the source. No runtime font CDN is used.
+Pixelify Sans is bundled unchanged under SIL Open Font License 1.1 in assets/PixelifySans.ttf with assets/PIXELIFY-OFL.txt. Upstream: https://github.com/google/fonts/tree/main/ofl/pixelifysans . TR/EN/CS glyph coverage is checked locally. The previous Lexend font and license remain in the source. No runtime font CDN is used. From 0.72 it draws only the Fragaria Interactive wordmark.
+
+Jersey 10 (Copyright 2023 The Soft Type Project Authors) is bundled unchanged under SIL Open Font License 1.1 in assets/fonts/Jersey10-Regular.ttf with assets/fonts/OFL-Jersey10.txt; it is the interface face from 0.72. Upstream: https://github.com/google/fonts/tree/main/ofl/jersey10 (source project https://github.com/googlefonts/soft-type-jersey). Retrieval date and SHA-256 are recorded in assets/fonts/README.md. TR/EN glyph coverage is checked by tests/test_campaign_phone_layout.gd. No runtime font CDN is used.
 
 The transparent Fragaria strawberry is an owner-authorized cutout generated from the supplied reference. Its source reference and SHA-256 are recorded in assets/FRAGARIA-PROVENANCE.json. The original Drive JPEGs remain unchanged. Brand text, actual loading progress and version are rendered separately. All existing hero PNGs are unchanged; only anatomical registration metadata is corrected.
 
