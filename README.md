@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.74.0 · Kod sağlığı ve test güveni
+
+Oyuncunun gördüğü hiçbir şey değişmez. Görev sahnesinin ana betiği 2100 satırdan 1152 satıra indi; ses, kayıt, menüler, girdi ve tarayıcı köprüsü ayrı dosyalarda durur. CI artık 300 karakteri aşan satırların artmasını engeller ve sıcak yolların kare süresini ölçer. Android duman testi yalnız emülatörün sistem süreci öldüğünde bir kez yeniden dener. Kurtarma tarayıcı testindeki nişan sapması düzeltildi.
+
 ## 0.73.0 · Günlük seri, sonuç paylaşma ve görünümler
 
 Günün Rotası'nı art arda günlerde bitirince seri sayacı büyür ve görev ekranında görünür. Sonuç ekranındaki Paylaş, skoru, rütbeyi ve seriyi tek satır metin olarak paylaşır ya da panoya kopyalar. Çilek, madalya, S rütbesi ve tam tamamlanma altı görünüm açar: zincir yazısı renkleri, bomba yayı rengi ve depar kıvılcımı. Görünümler yalnızca görseldir; puan, rütbe ve zorluk aynı kalır. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)

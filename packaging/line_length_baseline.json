@@ -1,0 +1,27 @@
+{
+ "limit": 300,
+ "files": {
+  "scripts/adventure.gd": 1,
+  "scripts/campaign_native_diagnostics.gd": 1,
+  "scripts/campaign_presentation.gd": 1,
+  "scripts/campaign_projectile_art.gd": 1,
+  "scripts/campaign_rescue.gd": 2,
+  "scripts/campaign_share.gd": 1,
+  "scripts/campaign_text.gd": 17,
+  "scripts/campaign_view.gd": 1,
+  "scripts/campaign_weapons.gd": 1,
+  "scripts/campaign_world.gd": 2,
+  "scripts/forge_hero_art.gd": 1,
+  "scripts/forge_vehicle_art.gd": 2,
+  "scripts/frame_bank.gd": 1,
+  "scripts/front_presentation.gd": 1,
+  "scripts/front_text.gd": 8,
+  "scripts/game.gd": 4,
+  "scripts/m1_damage_art.gd": 1,
+  "scripts/m1_hero_action_art.gd": 1,
+  "scripts/m1_hero_art.gd": 1,
+  "scripts/mission_hero_art.gd": 1,
+  "scripts/native_diagnostics.gd": 2,
+  "scripts/text.gd": 2
+ }
+}

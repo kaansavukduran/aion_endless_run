@@ -326,7 +326,11 @@ func menu_title() -> String:
 
 func safe_rect(raw: Vector2) -> Rect2:
 	if OS.has_feature("web"):
-		var json = JavaScriptBridge.eval("(()=>{const d=document.createElement('div');d.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(d);const s=getComputedStyle(d),a=[parseFloat(s.paddingLeft),parseFloat(s.paddingTop),parseFloat(s.paddingRight),parseFloat(s.paddingBottom),innerWidth,innerHeight];d.remove();return JSON.stringify(a)})()")
+		var json = JavaScriptBridge.eval("(()=>{const d=document.createElement('div');"
+			+"d.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';"
+			+"document.body.append(d);const s=getComputedStyle(d),"
+			+"a=[parseFloat(s.paddingLeft),parseFloat(s.paddingTop),parseFloat(s.paddingRight),parseFloat(s.paddingBottom),innerWidth,innerHeight];"
+			+"d.remove();return JSON.stringify(a)})()")
 		var a = JSON.parse_string(str(json))
 		if a is Array and a.size()==6:
 			var unit := Vector2(raw.x/maxf(1,float(a[4])),raw.y/maxf(1,float(a[5])))
@@ -426,7 +430,7 @@ func build_ui() -> void:
 	fade_panel=ColorRect.new();fade_panel.color=Color(0.06,.06,.09,0);fade_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;fade_panel.size=Vector2(view_w,view_h);ui.add_child(fade_panel)
 	presentation=null;presentation_skip=null
 	if presentation_stage!="":build_presentation()
-	if menu_kind!="": build_menu()
+	if menu_kind!="": CampaignMenus.build_menu(self)
 	update_hud()
 	view.queue_redraw()
 	finish_layout.call_deferred(ui_generation)
@@ -483,192 +487,7 @@ func build_touch() -> void:
 		hint.position=Vector2(stick.size.x+10.,stick.size.y-hint.get_combined_minimum_size().y-6.)
 	else:hint.position=Vector2(0,-hint.get_combined_minimum_size().y-4.)
 
-func build_menu() -> void:
-	release_all()
-	if menu_kind=="continue_offer":
-		build_continue_picker()
-		return
-	var shade:=ColorRect.new();shade.color=Color("12101caa");shade.size=Vector2(view_w,view_h);ui.add_child(shade)
-	menu=PanelContainer.new();menu.name="CampaignMenu";ui.add_child(menu);menu.add_theme_stylebox_override("panel",options.style("surface","border",16))
-	var life_menu:=menu_kind=="dead"
-	if life_menu:menu.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
-	menu.custom_minimum_size.x=minf(view_w-32,(570. if life_menu else 840.) if not portrait else 508.)
-	menu.size.x=menu.custom_minimum_size.x
-	column=VBoxContainer.new();column.add_theme_constant_override("separation",10);menu.add_child(column)
-	if menu_kind in ["paused","map","equipment"] and options.text_scale>1.5 and view_h<760.:
-		column.add_theme_constant_override("separation",6)
-		menu.add_theme_stylebox_override("panel",options.style("surface","border",12))
-	var title:=label(menu_title(),26)
-	title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(title)
-	match menu_kind:
-		"workshop_map":
-			column.add_child(paragraph(workshop_word("map_here")))
-			column.add_child(paragraph(workshop_word("map_route")))
-			column.add_child(paragraph(workshop_word("map_hint")))
-			action(old("resume"),close_menu,true).name="WorkshopMapReturn"
-		"briefing":
-			if checkpoint_invalid:column.add_child(paragraph(t("save_corrupt"),17))
-			column.add_child(paragraph(t("mission")+" · "+old("name_"+selected_hero),18))
-			collect_style_news()
-			if style_news.is_empty():column.add_child(paragraph(t("brief")))
-			else:add_style_news()
-			if saved_can_resume():
-				action(t("continue")+" · "+old("name_"+str(saved.get("character","aion"))),resume_saved,true).name="CampaignContinue"
-			action(t("restart") if saved_can_resume() else t("start"),request_restart,true).name="CampaignBegin"
-			var today:=CampaignProgress.daily_key()
-			var today_best: int=int(Dictionary(saved.get("daily_best",{})).get(today,0))
-			var days:=CampaignProgress.streak(saved,today)
-			var daily_label: String=t("daily_route")+" · "+old("name_"+CampaignProgress.daily_hero(today))+(" · "+t("daily_best")%today_best if today_best>0 else "")+(" · "+t("streak_days")%days if days>0 else "")
-			action(daily_label,request_restart.bind(today)).name="CampaignDaily"
-			var report: Button=null
-			if not saved.is_empty() and bool(saved.get("completed",false)):
-				report=action(t("report"),func():
-					if world.restore(saved):menu_kind="complete";new_best=false;build_ui())
-				report.name="CampaignLastReport"
-			var style:=action(t("style")+" · "+t("style_"+cosmetic),func():menu_kind="style";build_ui())
-			style.name="CampaignStyle"
-			var main:=action(t("back"),return_main)
-			main.name="CampaignBriefingMain"
-			# Paired rows keep the briefing as short as it was before the style page.
-			if report!=null:
-				CampaignFieldUI.pair(self,report,style)
-				column.move_child(main,-1)
-			else:CampaignFieldUI.pair(self,style,main)
-		"help":
-			# Two short instruction pairs keep the real chosen font and 200%
-			# text readable. System fonts have different line heights on Linux,
-			# Windows and mobile; do not shrink text or hide the Skip action.
-			var pages: Array[String]=[]
-			var sentences: PackedStringArray=t("help").split(". ",false)
-			for index in range(0,sentences.size(),2):
-				var message: String=". ".join(sentences.slice(index,mini(index+2,sentences.size())))
-				if not message.ends_with(".") and not message.ends_with("。"):message+="."
-				pages.append(message)
-			pages.append(t("touch") if touch_mode else pad_help() if not Input.get_connected_joypads().is_empty() else t("keys"))
-			pages.append(t("help_rescue"))
-			pages.append(t("help_route"))
-			if world.character in world.CHARGE_HEROES:pages.append(t("rabbit_jump_help"))
-			if world.character in ["aion","sheep","rabbit","eren","frog","armadillo"]:pages.append(RunnerFrontText.mission_ability(language,world.character))
-			if world.character=="owl":pages.append(t("owl"))
-			column.add_child(paragraph(pages[clampi(help_step,0,pages.size()-1)]))
-			if options.text_scale<=1.5:
-				var example:=CampaignPresentation.new();example.host=self;example.tutorial_topic="help";example.topic_index=mini(help_step,4);example.custom_minimum_size=Vector2(180,68);example.mouse_filter=Control.MOUSE_FILTER_IGNORE;column.add_child(example)
-			action(t("next"),func():
-				help_step+=1
-				if help_step>=pages.size():finish_help()
-				else:build_ui(),true).name="CampaignGo"
-			action(old("story_skip"),finish_help)
-			action(workshop_word("open"),open_workshop_replay).name="CampaignWorkshopPractice"
-		"paused":
-			action(old("resume"),close_menu,true).name="CampaignResume"
-			if workshop!=null:
-				action(workshop_word("retry"),begin_workshop).name="WorkshopRestart"
-				action(workshop_word("map"),open_workshop_map).name="WorkshopPauseMap"
-				action(workshop_exit_label(),finish_workshop).name="WorkshopPauseExit"
-				if workshop_return==null:
-					action(t("back"),return_main).name="WorkshopPauseMain"
-			else:
-				CampaignFieldUI.add_pause_actions(self)
-				var controls:=action(t("controls"),func():help_return="paused";menu_kind="help";help_step=0;build_ui())
-				var settings:=action(t("settings"),func():menu_previous="paused";menu_kind="settings";settings_page=0;build_ui())
-				controls.name="CampaignControls";settings.name="CampaignSettings"
-				var restart:=action(t("restart_mission"),request_restart);restart.name="CampaignRestart"
-				var main:=action(t("back"),return_main);main.name="CampaignPauseMain"
-				if touch_mode or (view_h<620. and options.text_scale>=1.5):
-					CampaignFieldUI.pair(self,controls,settings)
-					CampaignFieldUI.pair(self,restart,main)
-		"confirm_restart":
-			var warning:=paragraph(t("confirm_restart_body"),18)
-			warning.accessibility_name=warning.text
-			column.add_child(warning)
-			action(t("confirm_restart_cancel"),cancel_restart,true).name="CampaignCancelRestart"
-			var confirm_key: String="restart" if restart_from in ["","workshop_pause","briefing"] else "restart_mission"
-			action(t(confirm_key),confirm_restart).name="CampaignConfirmRestart"
-		"map":CampaignFieldUI.build_map(self)
-		"equipment":CampaignFieldUI.build_equipment(self)
-		"style":CampaignCosmetics.build_page(self)
-		"dead":
-			column.add_child(paragraph(old("score")+" %05d · " % world.score+t(world.checkpoint),20))
-			action(t("restart"),begin_new,true).name="CampaignRestart"
-			action(t("back"),return_main)
-		"complete":
-			var compact: bool=options.text_scale>1.5 and view_h<760.
-			if compact:
-				column.add_theme_constant_override("separation",6)
-				menu.add_theme_stylebox_override("panel",options.style("surface","border",12))
-			# Landscape: score and rank share one row, leaving room for the share action.
-			var head:BoxContainer=VBoxContainer.new() if portrait else HBoxContainer.new();head.name="CampaignResultHead";head.add_theme_constant_override("separation",16);column.add_child(head)
-			result_score=headline("",28 if compact else 34)
-			result_score.add_theme_color_override("font_color",options.color("accent"))
-			result_score.name="CampaignResultScore";head.add_child(result_score)
-			result_score.size_flags_horizontal=Control.SIZE_EXPAND_FILL;result_score.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-			update_result_score(0.)
-			var rescues:=world.life_rescues()
-			var grade:=CampaignRank.grade(world)
-			var rank:=headline(t("rank_label")%grade+(" · "+t("rank_perfect") if grade=="S" else (" · "+t("rank_great") if grade=="A" else "")),24 if compact else 26)
-			rank.add_theme_color_override("font_color",options.color("success" if grade in ["S","A"] else "accent"))
-			rank.name="CampaignRank";head.add_child(rank)
-			rank.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rank.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT if portrait else HORIZONTAL_ALIGNMENT_RIGHT;rank.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-			# At large text the unlock notice waits for the briefing, which has room.
-			if not compact:
-				collect_style_news()
-				if not style_news.is_empty():add_style_news()
-			if not compact:
-				var advice:=CampaignRank.advice(world)
-				column.add_child(paragraph(t("rank_all") if advice.is_empty() else t("rank_next")%[str(advice.grade),t("rank_part_"+str(advice.part))],17))
-			if not compact:
-				add_result_tally()
-				column.add_child(paragraph(t("life_rescues")+" %d · "%rescues+t("elapsed")+" "+elapsed_time(world.time)+" · "+t("continue_count")+" %d"%world.continues_used,18))
-				if new_best:column.add_child(paragraph(t("new_best"),17))
-			if not compact and world.daily!="":
-				var days:=CampaignProgress.streak(saved,CampaignProgress.daily_key())
-				var daily_line:=paragraph(t("daily_route")+" "+world.daily+" · "+t("daily_best")%int(Dictionary(saved.get("daily_best",{})).get(world.daily,world.score))+(" · "+t("streak_days")%days if days>0 else ""),17)
-				daily_line.name="CampaignResultDaily";column.add_child(daily_line)
-			# Portrait at large text needs this row for the wrapped action pair.
-			if not (compact and portrait):column.add_child(paragraph(t("to_be_continued"),20))
-			var replay:=action(t("restart"),begin_new,true);replay.name="CampaignReplay"
-			var share:=action(t("share"),share_result);share.name="CampaignShare"
-			var details:=action(t("details"),func():detail_page=0;menu_kind="result_details";build_ui());details.name="CampaignReportDetails"
-			var back:=action(t("back"),return_main);back.name="CampaignReportMain"
-			if (not portrait and view_w>=960.) or compact:
-				var controls:=HBoxContainer.new();controls.add_theme_constant_override("separation",8);column.add_child(controls)
-				for button in ([details,back] if portrait else [replay,share,details,back]):
-					button.reparent(controls);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-				if portrait:
-					CampaignFieldUI.pair(self,replay,share)
-					column.move_child(controls,-1)
-			else:
-				# Tall portrait: Share sits beside New mission instead of adding a row.
-				var row:=CampaignFieldUI.pair(self,replay,share)
-				column.move_child(row,details.get_index())
-		"result_details":build_report_details()
-		"settings":build_settings()
-		"outro":
-			var pages: Array[String]=[t("won_text"),t("to_be_continued")]
-			var last_page:=outro_step>=pages.size()-1
-			column.add_child(paragraph(pages[mini(outro_step,pages.size()-1)],26 if last_page else 20))
-			action(t("report" if last_page else "next"),func():
-				outro_step+=1
-				if outro_step>=pages.size():
-					menu_kind="complete";result_elapsed=0.;result_tick=-1
-				build_ui(),true)
-			action(t("back"),return_main)
-	if not save_ok:
-		save_message=paragraph(t("save_failed"),16);column.add_child(save_message)
-		action(t("save_retry"),func():save_checkpoint();build_ui())
-	fit_menu.call_deferred(menu)
-
-func update_result_score(dt: float) -> void:
-	if menu_kind!="complete" or not is_instance_valid(result_score):return
-	var motion: bool=motion_enabled and not options.reduced_motion
-	result_elapsed=minf(1.85,result_elapsed+dt) if motion else 1.85
-	var ratio:=clampf(result_elapsed/1.85,0.,1.)
-	var value:=roundi(float(world.score)*smoothstep(0.,1.,ratio))
-	var caption:=old("score")+" %05d"%value
-	if result_score.text!=caption:result_score.text=caption
-	var tick:=floori(result_elapsed/.135)
-	if dt>0. and ratio<1. and tick!=result_tick:sound("tally_tick")
-	result_tick=tick
+func update_result_score(dt: float) -> void: CampaignMenus.update_result_score(self,dt)
 
 func fit_menu(target: PanelContainer) -> void:
 	if menu_kind in ["complete","paused","map","equipment","settings","confirm_restart","style","briefing"]:await get_tree().process_frame
@@ -710,176 +529,15 @@ func menu_back() -> bool:
 		"briefing":return_main();return true
 	return false
 
-func elapsed_time(seconds: float) -> String:
-	return "%02d:%02d"%[int(seconds)/60,int(seconds)%60]
+func result_tally() -> Dictionary: return CampaignMenus.result_tally(self)
 
-func result_tally() -> Dictionary:
-	var rescue_points:=world.life_rescues()*AionCampaignWorld.KEEPER_BONUS
-	var tally_bonus:=AionCampaignWorld.CLEAR_BONUS+rescue_points
-	if not world.awarded.has("mission:1") or world.score<tally_bonus:return {}
-	return {"field_points":world.score-tally_bonus,"clear_bonus":AionCampaignWorld.CLEAR_BONUS,"rescue_bonus":rescue_points}
+func result_breakdown() -> String: return CampaignMenus.result_breakdown(self)
 
-func result_breakdown() -> String:
-	var tally:=result_tally()
-	var values: Array[String]=[]
-	for key: String in tally:values.append(t(key)+" %d"%tally[key])
-	return " · ".join(values)
-
-func add_result_tally() -> void:
-	var tally:=result_tally()
-	if tally.is_empty():return
-	var panel:=PanelContainer.new()
-	panel.name="CampaignResultTally"
-	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel",options.style("raised","border",9))
-	column.add_child(panel)
-	var row:=HBoxContainer.new()
-	row.add_theme_constant_override("separation",12)
-	panel.add_child(row)
-	for key: String in tally:
-		var cell:=VBoxContainer.new()
-		cell.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		cell.add_theme_constant_override("separation",2)
-		row.add_child(cell)
-		var caption:=paragraph(t(key),16)
-		caption.add_theme_color_override("font_color",options.color("muted"))
-		cell.add_child(caption)
-		cell.add_child(label(str(tally[key]),23))
-
-func report_lines() -> Array[String]:
-	var gun_names: Array=[]
-	var vehicle_names: Array=[]
-	for key in world.weapons_used:gun_names.append(t(key))
-	for key in world.vehicles_used:vehicle_names.append(t(key))
-	var roles: Dictionary={}
-	for role in world.rescue_roles.values():roles[str(role)]=int(roles.get(str(role),0))+1
-	var roles_text: Array[String]=[]
-	for role in roles:roles_text.append(t(str(role))+" ×"+str(roles[role]))
-	var record: Dictionary=Dictionary(Dictionary(saved.get("performance",{})).get("hero:"+world.character,{}))
-	var values: Array[String]=[t("route")+": "+" → ".join(world.route.map(func(s):return t(s))),
-		t("elapsed")+": "+elapsed_time(world.time)+" · "+t("defeated")+": "+str(world.kills)+" · "+t("best_chain")+": "+str(world.best_chain),
-		t("damage_taken")+": "+str(world.losses)+" · "+t("secrets_found")+": "+str(CampaignStory.secret_count(world)),
-		t("keepers")+": "+str(world.rescued.size())+" · "+t("arena")+": "+t("won"),
-		old("best")+": %05d"%int(saved.get("best_score",world.score)),
-		t("fastest")+": "+elapsed_time(float(record.get("time",world.time)))+" · "+t("best_rescues")+": "+str(record.get("rescues",world.rescued.size()))]
-	var tally:=result_breakdown()
-	if not tally.is_empty():values.append(tally)
-	values.append(t("progress_run")%[world.run_medals.size(),world.run_berries.size()])
-	values.append(t("rank_label")%CampaignRank.grade(world)+" · "+t("rank_breakdown")%[CampaignRank.total(world),CampaignRank.part_points(world,"rescue"),CampaignRank.part_points(world,"damage"),CampaignRank.part_points(world,"secret"),CampaignRank.part_points(world,"chain"),CampaignRank.part_points(world,"continue")])
-	values.append(t("life_rescues")+" %d · "%world.life_rescues()+t("continue_count")+" %d"%world.continues_used)
-	if new_best:values.append(t("new_best"))
-	# Long inventories are individual facts, so ten weapons cannot create one
-	# unbounded paragraph at 200% text in a short landscape viewport.
-	for group in [["used_weapons",gun_names],["used_vehicles",vehicle_names],["rescued_roles",roles_text]]:
-		if group[1].is_empty():values.append(t(group[0])+": —")
-		else:
-			for entry in group[1]:values.append(t(group[0])+": "+str(entry))
-	return values
-
-func build_report_details() -> void:
-	var values:=report_lines()
-	# One or two complete facts per page preserve 200% text without clipping.
-	var count:=1 if options.text_scale>=1.5 else 2
-	var page_count:=ceili(float(values.size())/count)
-	detail_page=clampi(detail_page,0,page_count-1)
-	for index in range(detail_page*count,mini(values.size(),(detail_page+1)*count)):
-		column.add_child(paragraph(values[index],19))
-	column.add_child(label("%d / %d"%[detail_page+1,page_count],16))
-	if detail_page<page_count-1:action(t("next"),func():detail_page+=1;build_ui(),true).name="CampaignReportNext"
-	if detail_page>0:action(t("previous"),func():detail_page-=1;build_ui()).name="CampaignReportPrevious"
-	action(t("summary"),func():menu_kind="complete";build_ui()).name="CampaignReportBack"
-
-func settings_change(key: String) -> void:
-	match key:
-		"theme":options.theme_mode=["dark","light","system"][( ["dark","light","system"].find(options.theme_mode)+1)%3];options.resolve_theme()
-		"font":options.font_mode="readable" if options.font_mode=="pixel" else "pixel"
-		"text":options.text_scale=1. if options.text_scale>=2. else options.text_scale+.5
-		"motion":options.reduced_motion=not options.reduced_motion
-		"audio":audio_enabled=not audio_enabled
-		"auto_walk":auto_walk=not auto_walk
-		"language":
-			var locales: Array=GameText.LANGUAGES
-			language=str(locales[(locales.find(language)+1)%locales.size()])
-	var cfg:=ConfigFile.new();cfg.load("user://save.cfg");RunnerBrowserSave.restore(cfg);options.save_to(cfg)
-	cfg.set_value("prefs","audio",audio_enabled)
-	cfg.set_value("prefs","campaign_auto_walk",auto_walk)
-	cfg.set_value("prefs","language",language)
-	if key=="language":cfg.set_value("prefs","language_override",true);cfg.set_value("prefs","language_mode_revision",2)
-	settings_ok=persist_preferences(cfg)
-	ui.theme=options.theme(FONT);view.font=options.font_for(FONT);build_ui()
-
-func persist_preferences(cfg: ConfigFile) -> bool:
-	# Use the same revisioned browser recovery channel as the main menu, so a
-	# quick reload cannot lose a language choice before asynchronous IDBFS sync.
-	var revision:=maxi(int(cfg.get_value("meta","revision",0))+1,int(Time.get_unix_time_from_system()*1000.))
-	cfg.set_value("meta","schema",1);cfg.set_value("meta","revision",revision)
-	var mirror:=RunnerBrowserSave.persist(cfg,revision)
-	var result:=cfg.save("user://campaign-prefs.tmp")
-	if result==OK:result=DirAccess.rename_absolute("user://campaign-prefs.tmp","user://save.cfg")
-	if OS.has_feature("web"):JavaScriptBridge.force_fs_sync()
-	return result==OK or mirror
-
-func build_settings() -> void:
-	if not settings_ok:column.add_child(paragraph(t("prefs_failed"),17))
-	var groups: Array= [
-		[["language",str(GameText.LANGUAGE_NAMES.get(language,language))],["theme",old("theme_"+options.theme_mode)],["font",old("font_"+options.font_mode)]],
-		[["text",str(roundi(options.text_scale*100.))+"%"],["motion",old("on") if options.reduced_motion else old("off")]],
-		[["audio",old("on") if audio_enabled else old("off")],["auto_walk",old("on") if auto_walk else old("off")]]]
-	for item in groups[settings_page]:
-		var key: String=item[0]
-		var setting_label:=old("language") if key=="language" else t("setting_"+key)
-		if key=="auto_walk":setting_label=CampaignFieldUI.text(self,"setting_auto_walk")
-		action(setting_label+": "+str(item[1]),func():settings_change(key),false).name="CampaignSetting_"+key
-	action(t("next")+" %d/3"%[settings_page+1],func():settings_page=(settings_page+1)%3;build_ui()).name="CampaignSettingsNext"
-	action(old("resume"),func():menu_kind=menu_previous;build_ui()).name="CampaignSettingsBack"
+func report_lines() -> Array[String]: return CampaignMenus.report_lines(self)
 
 func saved_can_resume() -> bool:
 	var phase: String=str(saved.get("phase","playing"))
 	return not saved.is_empty() and not bool(saved.get("completed",false)) and phase!="dead" and not (phase in ["continue_offer","continue_pick"] and float(saved.get("offer_remaining",0.))<=0.)
-
-func update_continue_offer() -> void:
-	var seconds:=ceili(world.continue_remaining)
-	if is_instance_valid(offer_label) and seconds!=offered_second:
-		offered_second=seconds
-		offer_label.text=str(seconds)
-
-func build_continue_picker() -> void:
-	menu=PanelContainer.new();menu.name="CampaignMenu";ui.add_child(menu)
-	menu.add_theme_stylebox_override("panel",options.style("surface","border",10))
-	menu.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
-	menu.custom_minimum_size.x=minf(view_w-24.,322.+76.*maxf(0.,options.text_scale-1.))
-	menu.position=Vector2(12.,12.)
-	column=VBoxContainer.new();column.add_theme_constant_override("separation",6);menu.add_child(column)
-	var header:=HBoxContainer.new();column.add_child(header)
-	var title:=label(menu_title(),17);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;header.add_child(title)
-	offer_label=label("",26);offer_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
-	offer_label.custom_minimum_size.x=font_size(36)
-	offer_label.add_theme_color_override("font_color",options.color("accent"));header.add_child(offer_label)
-	offered_second=-1;update_continue_offer()
-	var paging:=HBoxContainer.new();paging.add_theme_constant_override("separation",6);column.add_child(paging)
-	var hit_size:=48.
-	if touch_mode:
-		var logical_to_screen:=screen_transform.x.x
-		if OS.has_feature("web"):
-			logical_to_screen*=float(JavaScriptBridge.eval("window.innerWidth"))/maxf(1.,get_viewport_rect().size.x)
-		else:logical_to_screen/=maxf(1.,DisplayServer.screen_get_scale())
-		hit_size=maxf(hit_size,44./maxf(.5,logical_to_screen))
-	var confirm:=action(t("continue_enter"),confirm_continue,true);confirm.name="ArcadeConfirmHero"
-	confirm.custom_minimum_size.y=maxf(confirm.custom_minimum_size.y,hit_size)
-	for direction in [-1,1]:
-		var button:=action("‹" if direction<0 else "›",func():page_continue_hero(direction))
-		button.tooltip_text=t("previous_hero" if direction<0 else "next_hero")
-		button.custom_minimum_size=Vector2(hit_size,maxf(button.custom_minimum_size.y,hit_size))
-		button.name="ArcadePreviousHero" if direction<0 else "ArcadeNextHero"
-		button.reparent(paging,false)
-	picker_preview=HeroPreview.new();picker_preview.portrait_art=true
-	picker_preview.hero=world.continue_hero;picker_preview.animate=motion_enabled and not options.reduced_motion
-	picker_preview.custom_minimum_size=Vector2(70.,56.);picker_preview.set_select_state("select")
-	paging.add_child(picker_preview);paging.move_child(picker_preview,1)
-	picker_info=paragraph(old("name_"+world.continue_hero),18)
-	picker_info.size_flags_horizontal=Control.SIZE_EXPAND_FILL;picker_info.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	paging.add_child(picker_info);paging.move_child(picker_info,2)
-	fit_menu.call_deferred(menu)
 
 func page_continue_hero(direction: int) -> void:
 	if world.state!="continue_offer" or world.continue_remaining<=0.:return
@@ -1119,76 +777,14 @@ func return_main() -> void:
 	# The emitting Button must remain in-tree until its input event finishes.
 	get_tree().call_deferred("change_scene_to_file","res://main.tscn")
 
-func load_checkpoint() -> void:
-	var content: String=FileAccess.get_file_as_string("user://campaign.json") if FileAccess.file_exists("user://campaign.json") else ""
-	if OS.has_feature("web"):
-		var mirror = JavaScriptBridge.eval("(()=>{try{return localStorage.getItem('aion.campaign.v1')||''}catch(_){return ''}})()")
-		if mirror is String and not mirror.is_empty():content=mirror
-	if content.is_empty():return
-	var parsed=JSON.parse_string(content)
-	if parsed is Dictionary:
-		var probe:=AionCampaignWorld.new()
-		if probe.restore(parsed):
-			if not parsed.get("performance",{}) is Dictionary:parsed.performance={}
-			saved=parsed;restore_cosmetic();return
-	checkpoint_invalid=true
+func load_checkpoint() -> void: CampaignSave.load_checkpoint(self)
 
-func save_checkpoint() -> void:
-	if workshop!=null:return
-	var data:=world.snapshot()
-	data.best_score=maxi(int(saved.get("best_score",0)),world.score if world.completed else 0)
-	var records: Dictionary=Dictionary(saved.get("performance",{})).duplicate(true)
-	if world.completed:
-		var route_key: String="/".join(world.route)
-		for key in ["hero:"+world.character,"route:"+route_key]:
-			var record: Dictionary=Dictionary(records.get(key,{}))
-			new_best=new_best or world.score>int(record.get("score",-1))
-			record.score=maxi(world.score,int(record.get("score",0)))
-			record.time=minf(world.time,float(record.get("time",world.time)))
-			record.rescues=maxi(world.life_rescues(),int(record.get("rescues",0)))
-			record.losses=mini(world.losses,int(record.get("losses",world.losses)))
-			records[key]=record
-	data.performance=records
-	CampaignProgress.merge_profile(saved,world,data)
-	save_ok=write_save(JSON.stringify(data))
-	if save_ok:saved=data.duplicate(true)
+func save_checkpoint() -> void: CampaignSave.save_checkpoint(self)
 
-func write_save(content: String) -> bool:
-	var file:=FileAccess.open("user://campaign.tmp",FileAccess.WRITE)
-	var disk_ok:=false
-	if file!=null:
-		file.store_string(content);file.flush();disk_ok=file.get_error()==OK;file.close()
-		if disk_ok:disk_ok=DirAccess.rename_absolute("user://campaign.tmp","user://campaign.json")==OK
-	var mirror_ok:=false
-	if OS.has_feature("web"):
-		mirror_ok=bool(JavaScriptBridge.eval("(()=>{try{localStorage.setItem('aion.campaign.v1',"+JSON.stringify(content)+");return localStorage.getItem('aion.campaign.v1')==="+JSON.stringify(content)+"}catch(_){return false}})()"))
-		JavaScriptBridge.force_fs_sync()
-	return disk_ok or mirror_ok
-
-## Writes profile-only changes (style choice, announced styles) into the saved
-## checkpoint as it is, without touching the mission state it holds.
-func persist_profile() -> bool:
-	if saved.is_empty() or workshop!=null:return false
-	return write_save(JSON.stringify(saved))
+func persist_profile() -> bool: return CampaignSave.persist_profile(self)
 
 func restore_cosmetic() -> void:
 	cosmetic=CampaignCosmetics.resolve(saved,saved.get("cosmetic",""))
-
-## Announces newly earned styles once: they are marked as seen right away and
-## stay listed on this screen until the next mission starts.
-func collect_style_news() -> void:
-	if not style_news.is_empty() or saved.is_empty():return
-	var fresh:=CampaignCosmetics.fresh(saved)
-	if fresh.is_empty():return
-	style_news=fresh
-	saved["cosmetics_seen"]=CampaignCosmetics.seen(saved)+fresh
-	persist_profile()
-
-func add_style_news() -> void:
-	var news:=paragraph(t("style_unlocked")%", ".join(style_news.map(func(id):return t("style_"+str(id)))),17)
-	news.name="CampaignStyleUnlocked"
-	news.add_theme_color_override("font_color",options.color("success"))
-	column.add_child(news)
 
 func share_result() -> void:
 	share_last=CampaignShare.line(self,CampaignProgress.daily_key())
@@ -1202,106 +798,9 @@ func share_result() -> void:
 		if is_instance_valid(button) and generation==ui_generation:
 			button.text=t("share");button.accessibility_name=button.text)
 
-func release_all() -> void:
-	# Pause clears input sources but retains the frozen visible aim. Menu and
-	# settings rebuilds release inputs again, so preservation belongs here.
-	var keep_paused_aim: bool=world.state=="paused"
-	var frozen_aim: Vector2=world.aim_direction
-	if bool(world.grenade_throw.get("held",false)):CampaignGrenade.cancel(world)
-	grenade_source="";grenade_pad_neutral=false
-	if is_instance_valid(view):view.grenade_preview.clear()
-	movement_keys.clear()
-	held.clear();touch_actions.clear();stick_touch=-1;left_down=false;right_down=false;up_down=false;down_down=false;mouse_stick=false;mouse_axis=Vector2.ZERO;pad_axis=Vector2.ZERO;pad_look=Vector2.ZERO
-	mouse_aim=false;auto_walk_moving=false
-	world.stop_inputs()
-	if keep_paused_aim:world.aim_direction=frozen_aim
-	if is_instance_valid(stick):stick.axis=Vector2.ZERO;stick.active=false;stick.queue_redraw()
+func release_all() -> void: CampaignInput.release_all(self)
 
-func set_action(key: String,source: String,down: bool,canceled: bool=false) -> void:
-	# A press during the section fade must not remain latched when the next
-	# section opens. Releases remain safe even for an already hidden control.
-	if down and (fade>=0. or world.state!="playing" or CampaignVehicles.stunned(world)):return
-	# Reject compact-form presses before adding a source to held. Reopening
-	# the shell must require a new press, never a queued gun/jump/grenade.
-	if down and key in ["attack","jump","grenade"] and MissionHeroAbilities.compact(world):return
-	var sources: Dictionary=held.get(key,{})
-	var before:=not sources.is_empty()
-	if down:sources[source]=true
-	else:sources.erase(source)
-	held[key]=sources
-	var after:=not sources.is_empty()
-	if key=="grenade":
-		if down and not before:
-			update_arcade_aim()
-			if CampaignGrenade.prepare(world):
-				grenade_source=source
-				grenade_drag=Vector2.ZERO
-				grenade_drag_started=false
-		elif not down and source==grenade_source:
-			var aimed:=CampaignGrenade.aiming(world)
-			var drag_canceled:=aimed and grenade_drag_started and grenade_drag.length()<16.
-			if canceled or drag_canceled:
-				CampaignGrenade.cancel(world)
-			else:
-				update_grenade_aim(0.)
-				CampaignGrenade.confirm(world)
-			grenade_pad_neutral=aimed and source.begins_with("pad")
-			grenade_source=""
-			view.grenade_preview.clear()
-		return
-	if before==after:return
-	match key:
-		"jump":
-			if after:
-				if CampaignGrenade.aiming(world):CampaignGrenade.cancel(world);view.grenade_preview.clear()
-				world.jump_press()
-			else:world.jump_release(not canceled)
-		"attack":
-			if after:
-				update_arcade_aim()
-				# Target selection runs before the next physics frame applies the aim facing.
-				if absf(world.aim_direction.x)>.15:world.facing=1 if world.aim_direction.x>0. else -1
-				world.attack_press()
-			else:world.attack_release()
-		"boost":world.boost_held=after
-		"context":
-			var item: AionCampaignTouch=actions.context
-			if after and item.visible and not item.disabled:activate_context()
-
-func discard_compact_actions() -> void:
-	if not MissionHeroAbilities.compact(world):return
-	for key in ["attack","jump","grenade"]:held.erase(key)
-	world.attack_release();world.jump_release(false);world.jump_buffer_timer=0.
-
-func update_grenade_drag(point: Vector2) -> void:
-	grenade_drag=point-grenade_drag_origin
-	grenade_drag_started=grenade_drag_started or grenade_drag.length()>=22.
-
-func grenade_aim_vector(delta: Vector2,full_range: float) -> void:
-	if delta.length()<5.:return
-	var side:=int(world.grenade_throw.direction) if absf(delta.x)<5. else (1 if delta.x>0. else -1)
-	var angle:=atan2(maxf(0.,-delta.y),absf(delta.x))
-	var strength:=lerpf(CampaignGrenade.FORCE_MIN,CampaignGrenade.FORCE_MAX,clampf(delta.length()/full_range,0.,1.))
-	CampaignGrenade.choose_aim(world,side,angle,strength)
-
-func update_grenade_aim(dt: float) -> void:
-	if not CampaignGrenade.aiming(world):return
-	if grenade_source.begins_with("touch") or grenade_source=="mouse-touch":
-		if grenade_drag.length()>=16.:grenade_aim_vector(grenade_drag,136.)
-	elif grenade_source=="mouse-right":
-		var transform:=view.get_global_transform_with_canvas()
-		var body: Vector2=view.at(world.player-Vector2(0.,view.camera_y))
-		grenade_aim_vector(transform.affine_inverse()*mouse_point-body,490.)
-	elif grenade_source.begins_with("pad"):
-		var pads:=Input.get_connected_joypads()
-		if pads.is_empty():return
-		var aim:=Vector2(Input.get_joy_axis(pads[0],JOY_AXIS_LEFT_X),Input.get_joy_axis(pads[0],JOY_AXIS_LEFT_Y))
-		if aim.length()>maxf(.2,pad.deadzone):grenade_aim_vector(aim*100.,100.)
-	else:
-		var adjust_angle:=float(movement_keys.has(KEY_UP))-float(movement_keys.has(KEY_DOWN))
-		var adjust_force:=float(movement_keys.has(KEY_RIGHT))-float(movement_keys.has(KEY_LEFT))
-		var current: Dictionary=world.grenade_throw
-		CampaignGrenade.choose_aim(world,int(current.direction),float(current.angle)+adjust_angle*dt*1.65,float(current.force)+adjust_force*dt*.85)
+func set_action(key: String,source: String,down: bool,canceled: bool=false) -> void: CampaignInput.set_action(self,key,source,down,canceled)
 
 func cancel_unspent_actions() -> void:
 	# Losing the application is an interruption, unlike an explicit pause.
@@ -1316,7 +815,7 @@ func activate_context() -> bool:
 		workshop.start_advanced(world)
 		return true
 	var used: bool=world.interact()
-	discard_compact_actions()
+	CampaignInput.discard_compact_actions(self)
 	return used
 
 func _notification(what: int) -> void:
@@ -1329,186 +828,11 @@ func _notification(what: int) -> void:
 	elif what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(ui) and menu_kind!="briefing":save_checkpoint()
 	elif what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_WM_WINDOW_FOCUS_IN:application_active=true
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch or event is InputEventScreenDrag:active_input="touch";mouse_aim=false
-	elif event is InputEventJoypadButton or event is InputEventJoypadMotion:active_input="gamepad";mouse_aim=false
-	elif event is InputEventKey or (event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION):active_input="keyboard"
-	if event is InputEventKey and menu_kind in ["continue_offer","dead"] and event.echo and (event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or event.is_action("ui_accept")):
-		get_viewport().set_input_as_handled();return
-	if event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_X,JOY_BUTTON_START]:
-		var identity:=Vector2i(event.device,event.button_index)
-		var was_down:=confirm_buttons_down.has(identity)
-		if event.pressed:confirm_buttons_down[identity]=true
-		else:confirm_buttons_down.erase(identity)
-		if event.pressed and was_down and menu_kind in ["continue_offer","dead"]:
-			get_viewport().set_input_as_handled();return
-	if fade>=0. or world.state=="travel":
-		release_all();get_viewport().set_input_as_handled();return
-	if presentation_stage!="":
-		if (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER,KEY_SPACE,KEY_ESCAPE]) or (event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_X,JOY_BUTTON_B,JOY_BUTTON_START]) or (event is InputEventScreenTouch and event.pressed and not event.canceled):
-			skip_presentation();get_viewport().set_input_as_handled()
-		return
-	if event is InputEventJoypadMotion and event.axis==JOY_AXIS_TRIGGER_RIGHT:
-		if menu_kind=="":set_action("attack","trigger",event.axis_value>.5)
-		get_viewport().set_input_as_handled();return
-	if menu_kind=="continue_offer" and event is InputEventKey and event.keycode in [KEY_LEFT,KEY_RIGHT]:
-		if event.pressed and not event.echo:page_continue_hero(-1 if event.keycode==KEY_LEFT else 1)
-		get_viewport().set_input_as_handled();return
-	if event is InputEventJoypadButton:
-		if menu_kind!="":
-			if not event.pressed:return
-			if menu_kind=="continue_offer" and event.button_index in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
-				page_continue_hero(-1 if event.button_index==JOY_BUTTON_DPAD_LEFT else 1)
-			elif event.button_index in [JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_RIGHT]:menu_focus(1)
-			elif event.button_index in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_LEFT]:menu_focus(-1)
-			elif event.button_index in [JOY_BUTTON_A,JOY_BUTTON_X]:
-				var focus:=get_viewport().gui_get_focus_owner()
-				if focus is Button and focus.is_inside_tree() and focus.is_visible_in_tree() and not focus.disabled:focus.pressed.emit()
-			elif event.button_index==JOY_BUTTON_B:menu_back()
-			elif event.button_index==JOY_BUTTON_START:
-				if menu_kind=="paused":close_menu()
-				elif menu_kind=="continue_offer":confirm_continue()
-			get_viewport().set_input_as_handled();return
-		if event.button_index==JOY_BUTTON_START and event.pressed:toggle_pause();get_viewport().set_input_as_handled();return
-		if workshop!=null and event.button_index==JOY_BUTTON_BACK and event.pressed:open_workshop_map();get_viewport().set_input_as_handled();return
-		for key in ["jump","attack","shoot","duck","boost"]:
-			if event.button_index==pad.bindings[key]:set_action({"shoot":"attack","duck":"grenade"}.get(key,key),"pad"+str(event.button_index),event.pressed)
-		if event.pressed and event.button_index==interact_binding():activate_context()
-		get_viewport().set_input_as_handled();return
-	if menu_kind!="":return
-	if world.state!="playing":get_viewport().set_input_as_handled();return
-	if event is InputEventScreenTouch:
-		var p: Vector2=screen_transform.affine_inverse()*event.position
-		if event.pressed and not event.canceled:
-			# Each finger owns its initial action until release, even on a
-			# disabled button. Dragging across controls never fires them.
-			if touch_actions.has(event.index):
-				get_viewport().set_input_as_handled();return
-			for key in actions:
-				if actions[key].hit(p):
-					if key=="grenade" and grenade_source.is_empty():grenade_drag_origin=p
-					touch_actions[event.index]=key
-					set_action(key,"touch"+str(event.index),true)
-					get_viewport().set_input_as_handled()
-					return
-			if is_instance_valid(stick) and stick_touch<0 and Rect2(stick.position,stick.size).has_point(p):
-				stick_touch=event.index;stick.axis=stick.value(p);stick.active=true;stick.queue_redraw();get_viewport().set_input_as_handled()
-		else:
-			if touch_actions.has(event.index):
-				var action: String=str(touch_actions[event.index])
-				if grenade_source=="touch"+str(event.index) and not event.canceled:update_grenade_drag(p)
-				set_action(action,"touch"+str(event.index),false,event.canceled)
-				touch_actions.erase(event.index);get_viewport().set_input_as_handled()
-			if event.index==stick_touch:stick_touch=-1;stick.axis=Vector2.ZERO;stick.active=false;stick.queue_redraw();get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag:
-		if touch_actions.has(event.index):
-			if grenade_source=="touch"+str(event.index):update_grenade_drag(screen_transform.affine_inverse()*event.position)
-			get_viewport().set_input_as_handled()
-			return
-		if event.index==stick_touch:stick.axis=stick.value(screen_transform.affine_inverse()*event.position);stick.queue_redraw();get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
-		var p: Vector2=screen_transform.affine_inverse()*event.position
-		if event.button_index==MOUSE_BUTTON_RIGHT:
-			mouse_point=event.position
-			set_action("grenade","mouse-right",event.pressed);get_viewport().set_input_as_handled();return
-		if event.button_index==MOUSE_BUTTON_LEFT:
-			if not event.pressed:
-				if grenade_source=="mouse-touch":update_grenade_drag(p)
-				for key in actions:set_action(key,"mouse-touch",false)
-				mouse_stick=false;mouse_axis=Vector2.ZERO
-				if is_instance_valid(stick):stick.axis=Vector2.ZERO;stick.active=false;stick.queue_redraw()
-				set_action("attack","mouse",false)
-			else:
-				for key in actions:
-					if actions[key].hit(p):
-						if key=="grenade" and grenade_source.is_empty():grenade_drag_origin=p
-						set_action(key,"mouse-touch",true);get_viewport().set_input_as_handled();return
-				if is_instance_valid(stick) and Rect2(stick.position,stick.size).has_point(p):mouse_stick=true;mouse_axis=stick.value(p);stick.axis=mouse_axis;stick.active=true;stick.queue_redraw();get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion and not mouse_stick and event.device!=InputEvent.DEVICE_ID_EMULATION:
-		if grenade_source=="mouse-touch":update_grenade_drag(screen_transform.affine_inverse()*event.position)
-		if event.relative.length_squared()>=1.:
-			active_input="keyboard";mouse_aim=true;mouse_point=event.position
-	elif event is InputEventMouseMotion and mouse_stick:
-		mouse_axis=stick.value(screen_transform.affine_inverse()*event.position);stick.axis=mouse_axis;stick.queue_redraw();get_viewport().set_input_as_handled()
+func _input(event: InputEvent) -> void: CampaignInput.handle_input(self,event)
 
-func _unhandled_input(event: InputEvent) -> void:
-	if fade>=0. or world.state=="travel":
-		release_all();get_viewport().set_input_as_handled();return
-	if event is InputEventKey:
-		if event.echo:return
-		if event.keycode==KEY_ESCAPE and event.pressed:
-			if menu_kind!="":menu_back()
-			else:toggle_pause()
-			get_viewport().set_input_as_handled();return
-		if menu_kind!="":return
-		if event.pressed and event.physical_keycode in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT] and not world.fire_held and not down_down:
-			mouse_aim=false
-		match event.physical_keycode:
-			KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN:
-				if event.pressed:movement_keys[event.physical_keycode]=true
-				else:movement_keys.erase(event.physical_keycode)
-				left_down=movement_keys.has(KEY_A) or movement_keys.has(KEY_LEFT)
-				right_down=movement_keys.has(KEY_D) or movement_keys.has(KEY_RIGHT)
-				up_down=movement_keys.has(KEY_W) or movement_keys.has(KEY_UP)
-				down_down=movement_keys.has(KEY_S) or movement_keys.has(KEY_DOWN)
-			KEY_SPACE:set_action("jump","keyboard",event.pressed)
-			KEY_F,KEY_J:set_action("attack","key"+str(event.physical_keycode),event.pressed)
-			KEY_G:set_action("grenade","keyboard",event.pressed)
-			KEY_SHIFT:set_action("boost","keyboard",event.pressed)
-			KEY_E:
-				if event.pressed:activate_context()
-		get_viewport().set_input_as_handled()
-	if event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION and menu_kind=="" and event.button_index==MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			mouse_aim=true;mouse_point=event.position
-		set_action("attack","mouse",event.pressed);get_viewport().set_input_as_handled()
+func _unhandled_input(event: InputEvent) -> void: CampaignInput.handle_unhandled_input(self,event)
 
-func menu_focus(delta: int) -> void:
-	if buttons.is_empty():return
-	var focused:=get_viewport().gui_get_focus_owner()
-	if focused in buttons:focus_index=buttons.find(focused)
-	focus_index=posmod(focus_index+delta,buttons.size());buttons[focus_index].grab_focus()
-
-func interact_binding() -> int:
-	for candidate in [JOY_BUTTON_Y,JOY_BUTTON_X,JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
-		if candidate not in pad.bindings.values():return candidate
-	return JOY_BUTTON_Y
-
-func pad_help() -> String:
-	var skill: Dictionary=MissionHeroAbilities.context(world)
-	var context_label: String=t("ride")+(" / "+t(str(skill.label_key)) if bool(skill.visible) else "")
-	return t("move")+" ↖ ↑ ↗ ← → ↙ ↓ ↘ · "+pad.binding_name("jump")+" "+old("control_jump")+" · "+pad.binding_name("shoot")+" "+old("control_shoot")+" · "+pad.binding_name("duck")+" "+t("grenade")+" · "+pad.binding_name("boost")+" "+old("control_boost")+" · "+str(pad.NAMES[interact_binding()])+" "+context_label
-
-func poll_pad() -> void:
-	pad_axis=Vector2.ZERO;pad_look=Vector2.ZERO
-	if fade>=0. or world.state=="travel":return
-	var pads:=Input.get_connected_joypads()
-	if pads.is_empty():return
-	var id: int=pads[0]
-	if menu_kind!="":
-		if menu_kind=="continue_offer":
-			var horizontal:=Input.get_joy_axis(id,JOY_AXIS_LEFT_X)
-			if absf(horizontal)>.55 and pad_menu_wait<=0.:
-				page_continue_hero(1 if horizontal>0. else -1);pad_menu_wait=.3
-			if absf(horizontal)<.2:pad_menu_wait=0.
-			return
-		var vertical:=Input.get_joy_axis(id,JOY_AXIS_LEFT_Y)
-		if absf(vertical)>.55 and pad_menu_wait<=0.:menu_focus(1 if vertical>0. else -1);pad_menu_wait=.25
-		if absf(vertical)<.2:pad_menu_wait=0.
-		return
-	var axis:=Input.get_joy_axis(id,JOY_AXIS_LEFT_X)
-	if absf(axis)>pad.deadzone:pad_axis.x=signf(axis)*inverse_lerp(pad.deadzone,1.,absf(axis))
-	if Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_LEFT):pad_axis.x=-1.
-	if Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_RIGHT):pad_axis.x=1.
-	var vertical: float=Input.get_joy_axis(id,JOY_AXIS_LEFT_Y)
-	if absf(vertical)>pad.deadzone:pad_axis.y=signf(vertical)*inverse_lerp(pad.deadzone,1.,absf(vertical))
-	if Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_UP):pad_axis.y=-1.
-	if Input.is_joy_button_pressed(id,JOY_BUTTON_DPAD_DOWN):pad_axis.y=1.
-	var look_x:float=Input.get_joy_axis(id,JOY_AXIS_RIGHT_X)
-	var look_y:float=Input.get_joy_axis(id,JOY_AXIS_RIGHT_Y)
-	if Vector2(look_x,look_y).length()>maxf(.25,pad.deadzone):pad_look=Vector2(look_x,look_y).normalized()
-	if grenade_pad_neutral and pad_axis.length()<.2:grenade_pad_neutral=false
-	if grenade_pad_neutral or (grenade_source.begins_with("pad") and CampaignGrenade.aiming(world)):pad_axis=Vector2.ZERO
+func interact_binding() -> int: return CampaignInput.interact_binding(self)
 
 func start_travel() -> void:
 	release_all();fade=0.;fade_loaded=false
@@ -1527,84 +851,9 @@ func advance_travel(dt: float) -> void:
 	if fade>=duration:
 		release_all();fade=-1.;fade_panel.color.a=0.
 
-func can_assist_walk() -> bool:
-	if workshop!=null or not auto_walk or walk_assist_needs_step or not application_active or world.section=="arena" or CampaignRoutes.is_fork(world.section):
-		return false
-	if bool(world.mount.ridden) or world.entry_guard or world.rescue_time>0. or CampaignVehicles.stunned(world) or MissionHeroAbilities.compact(world):
-		return false
-	if not world.grounded() and not auto_walk_moving:
-		return false
-	var foot:=CampaignRoutes.foot(world)
-	var ahead_x:=foot.x+75.
-	if ahead_x>=world.length()-120. or CampaignRoutes.clamp_horizontal(world,foot.x,ahead_x)<ahead_x-.1:
-		return false
-	for object in world.objects:
-		if str(object.kind)=="gate" and not bool(object.active) and absf(float(object.x)-ahead_x)<110.:
-			return false
-	for x in [foot.x+24.,ahead_x]:
-		var next_floor:=CampaignVehicles.support_below(world,x,foot.y-14.)
-		if not CampaignGround.has_floor(next_floor) or next_floor-foot.y>25. or next_floor-foot.y< -26.:
-			return false
-	for hazard in world.hazards:
-		var x:=float(hazard.x)
-		if x>=foot.x-14. and x<=ahead_x+24.:return false
-	return true
+func update_arcade_aim(dt: float=0.) -> void: CampaignInput.update_arcade_aim(self,dt)
 
-func update_arcade_aim(dt: float=0.) -> void:
-	# Left stick controls movement in X and 8-way aiming in XY. Right stick,
-	# when active, overrides aiming without changing movement (twin-stick).
-	var axis: float=float(right_down)-float(left_down)
-	var vertical: float=float(down_down)-float(up_down)
-	if grenade_source=="keyboard" and CampaignGrenade.aiming(world):
-		axis=float(movement_keys.has(KEY_D))-float(movement_keys.has(KEY_A))
-		vertical=float(movement_keys.has(KEY_S))-float(movement_keys.has(KEY_W))
-	if absf(pad_axis.x)>.01:axis=pad_axis.x
-	if absf(pad_axis.y)>.01:vertical=pad_axis.y
-	if mouse_stick:
-		axis=mouse_axis.x;vertical=mouse_axis.y
-	if stick_touch>=0 and is_instance_valid(stick):
-		axis=stick.axis.x;vertical=stick.axis.y
-	var raw:=Vector2(axis,vertical)
-	var analog: bool=stick_touch>=0 or mouse_stick or absf(pad_axis.x)>.01 or absf(pad_axis.y)>.01
-	# A grounded Down press is a low firing stance, not accidental floor aim.
-	if vertical>.55 and world.grounded() and not bool(world.mount.ridden):raw.y=0.
-	if pad_look.length_squared()>.25:raw=pad_look;analog=true
-	var move_y:=vertical
-	if world.character=="armadillo" and analog and not down_down and vertical>0. and absf(axis)>=vertical:
-		move_y=0.
-	if absf(axis)>.25:walk_assist_needs_step=false
-	var keyboard_direction_held: bool=left_down or right_down or up_down or down_down
-	auto_walk_moving=not CampaignGrenade.aiming(world) and not keyboard_direction_held and absf(axis)<.05 and absf(move_y)<.1 and can_assist_walk()
-	world.move_axis=Vector2(.66 if auto_walk_moving else axis,move_y)
-	# Mouse aim: any angle toward the pointer, unless a stick, pad or W/S aim is in use.
-	if mouse_aim and not analog and not up_down and (not down_down or world.grounded()) and is_instance_valid(view):
-		var direction:=pointer_aim()
-		if direction!=Vector2.ZERO:world.steer_aim(direction,0.);return
-	if raw.length_squared()<.04:raw=Vector2(1 if auto_walk_moving else world.facing,0.)
-	if not world.fire_held and absf(axis)>.25 and absf(raw.y)<.12 and pad_look==Vector2.ZERO:
-		world.steer_aim(Vector2(signf(axis),0.),0.)
-		return
-	if analog and not bool(world.mount.ridden):
-		# Sticks aim freely through 360 degrees; a nearly level push stays level.
-		if absf(raw.y)<.12*raw.length():raw.y=0.
-		world.steer_aim(raw.normalized(),dt);return
-	var snapped:=Vector2(signf(raw.x) if absf(raw.x)>.25 else 0.,signf(raw.y) if absf(raw.y)>.25 else 0.)
-	if snapped.length_squared()<.5:snapped=Vector2(world.facing,0.)
-	world.steer_aim(raw.normalized() if bool(world.mount.ridden) else snapped.normalized(),dt)
-
-func pointer_aim() -> Vector2:
-	# Direction from the hand (or vehicle saddle) to the pointer, in screen space.
-	var offset: Vector2=Vector2(0.,-42.) if bool(world.mount.ridden) else Vector2(M1CombatArt.placement(world).grip)
-	var transform:=view.get_global_transform_with_canvas()
-	# Between the two possible hand positions, a mirrored hand would cross
-	# the pointer and reverse aim again next frame. Use the body centre there.
-	var local_point:=transform.affine_inverse()*mouse_point
-	if absf(local_point.x-view.at(world.player).x)<=absf(offset.x):offset.x=0.
-	# During _draw the view already subtracts camera_y from its ground line.
-	# Pointer events use the unshifted line, so project the same visible grip.
-	var hand:=world.player+offset-Vector2(0.,view.camera_y)
-	var toward:=mouse_point-transform*view.at(hand)
-	return toward.normalized() if toward.length()>10. else Vector2.ZERO
+func pointer_aim() -> Vector2: return CampaignInput.pointer_aim(self)
 
 func camera_hud_edge() -> float:
 	var bottom:=68.
@@ -1692,10 +941,10 @@ func _process(dt: float) -> void:
 	update_ambient()
 	update_result_score(dt)
 	pad_menu_wait=maxf(0.,pad_menu_wait-dt)
-	poll_pad()
+	CampaignInput.poll_pad(self)
 	if world.state=="playing" and menu_kind=="" and fade<0. and application_active:
 		update_arcade_aim(clampf(dt,0.,.05))
-		discard_compact_actions()
+		CampaignInput.discard_compact_actions(self)
 		if (stick_touch>=0 or mouse_stick):world.boost_held=absf(world.move_axis.x)>.85 or not Dictionary(held.get("boost",{})).is_empty()
 		var simulation_dt: float=clampf(dt,0.,.05)
 		if impact_hold>0. and motion_enabled and not options.reduced_motion:
@@ -1703,7 +952,7 @@ func _process(dt: float) -> void:
 		else:impact_hold=0.
 		if simulation_dt>0.:
 			world.step(simulation_dt,dt)
-			update_grenade_aim(simulation_dt)
+			CampaignInput.update_grenade_aim(self,simulation_dt)
 			var drag_canceled:=grenade_drag_started and grenade_drag.length()<16.
 			if CampaignGrenade.aiming(world) and not drag_canceled:
 				view.grenade_preview=CampaignGrenade.preview(world,view.grenade_preview)
@@ -1735,7 +984,7 @@ func _process(dt: float) -> void:
 			if before!=ceili(world.continue_remaining):
 				save_checkpoint()
 				if world.continue_remaining>0.:sound("continue_tick")
-		update_continue_offer()
+		CampaignMenus.update_continue_offer(self)
 	advance_travel(dt)
 	if fade<0. and world.section=="arena" and not boss_announced and world.state=="playing" and absf(world.player.x-float(world.boss.x))<reference_scene_w*.40:
 		boss_announced=true;world.stop_inputs();start_presentation("boss_reveal")
@@ -1752,14 +1001,7 @@ func _process(dt: float) -> void:
 		if event in ["checkpoint","rescue","rescue_gift","secret","story_clue","mechanism","life_changed","vehicle_impact","vehicle_wreck","shield_hit","boss_supply","turret_break"]:
 			checkpoint_dirty=true
 		if event=="enemy" and impact_cooldown<=0. and motion_enabled and not options.reduced_motion and world.state=="playing":impact_hold=.035;impact_cooldown=.18
-		if event in ["vehicle_impact","vehicle_wreck"]:
-			if event=="vehicle_impact":release_all()
-			sound("hurt" if event=="vehicle_impact" else "blast")
-		if event.begins_with("chain:"):sound_chain(int(event.trim_prefix("chain:")))
-		elif event.begins_with("shot:"):sound_weapon(event.trim_prefix("shot:"))
-		elif event=="medal":sound("secret")
-		elif event=="rocket_impact" or ENCOUNTER_SOUNDS.has(event):sound(event)
-		elif event in ["melee","grenade","grenade_bounce","grenade_blast","hero_roll","hero_tongue","hero_contact","sprint_ignite","blast","pickup","rescue","hurt","cut","rescue_gift","gift_drop","npc_contact","secret","mechanism","enemy_shot","scout_shot","lob_throw","guardian","boss_attack","boss_port","boss_wave","boss_beam","boss_charge_warning","complete","checkpoint","enemy","armour_hit","shield_hit"]:sound(event)
+		CampaignAudio.dispatch(self,event)
 	if checkpoint_dirty and menu_kind!="briefing":save_checkpoint()
 	world.pending_events.clear()
 	# Camera movement follows physics, never an atlas bounding box or ear tip.
@@ -1896,184 +1138,11 @@ func update_touch_context(item: AionCampaignTouch,active_controls: bool) -> void
 	if item.disabled and float(skill.get("remaining",0.))>0.:description+=" %.1f s"%float(skill.remaining)
 	if item.accessibility_description!=description:item.accessibility_description=description
 
-func update_ambient() -> void:
-	if not audio_enabled:
-		if ambient_started and is_instance_valid(ambient):ambient.stop()
-		if is_instance_valid(weapon_voice) and weapon_voice.playing:weapon_voice.stop()
-		ambient_started=false
-		return
-	var key: String="workshop" if workshop!=null else REGION_MUSIC.get(world.section,"forest")
-	if world.section=="arena" and bool(world.boss.get("engaged",false)):key="boss-battle"
-	if not is_instance_valid(ambient):
-		ambient=AudioStreamPlayer.new();ambient.playback_type=AudioServer.PLAYBACK_TYPE_STREAM;add_child(ambient)
-	if ambient_key!=key:
-		ambient.stop();ambient_started=false
-		if not ambient_cache.has(key):
-			var track: AudioStreamOggVorbis=load("res://assets/audio/mission1-"+key+".ogg").duplicate()
-			track.loop=true
-			ambient_cache[key]=track
-		ambient.stream=ambient_cache[key];ambient_key=key
-	var music_gain:=.23 if key=="boss-battle" else (.16 if key=="workshop" else .20)
-	if world.completed:music_gain*=1.-smoothstep(0.,CampaignBossPressure.VICTORY_SECONDS,world.victory_time)
-	ambient.volume_db=linear_to_db(maxf(.001,audio_volume*music_gain))
-	# Web sample playback does not provide a reliable frame-by-frame playing
-	# signal for a paused/looping source. Start once at a track/unmute boundary.
-	if not ambient_started:ambient.play();ambient_started=true;ambient_starts+=1
-	ambient.stream_paused=not application_active or menu_kind!="" or world.state in ["briefing","paused","dead","complete"]
+func update_ambient() -> void: CampaignAudio.update_ambient(self)
 
-func sound_weapon(kind: String) -> void:
-	if not audio_enabled:return
-	if not is_instance_valid(weapon_voice):
-		weapon_voice=AudioStreamPlayer.new()
-		weapon_voice.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
-		add_child(weapon_voice)
-	weapon_voice.stream=WEAPON_SOUNDS.get(kind,WEAPON_SOUNDS.pistol)
-	weapon_voice.volume_db=linear_to_db(maxf(.001,audio_volume*.75))
-	weapon_voice.play()
+func sound(event: String) -> void: CampaignAudio.sound(self,event)
 
-## A short two-note chime whose pitch rises a whole tone per chain step.
-func sound_chain(step: int) -> void:
-	if not audio_enabled:return
-	var key:="chain_%d"%clampi(step,2,CampaignStyle.CHIME_STEPS+1)
-	if not sound_cache.has(key):
-		var base: float=660.*pow(2.,float(clampi(step,2,CampaignStyle.CHIME_STEPS+1)-2)*2./12.)
-		var count:=1900;var bytes:=PackedByteArray();bytes.resize(count*2)
-		for i in count:
-			var phase: float=float(i)/22050.;var envelope: float=pow(1.-float(i)/count,2.)
-			var pitch: float=base if i<count*.4 else base*1.5
-			bytes.encode_s16(i*2,int(sin(phase*pitch*TAU)*envelope*.16*32700.))
-		var stream:=AudioStreamWAV.new();stream.format=AudioStreamWAV.FORMAT_16_BITS;stream.mix_rate=22050;stream.data=bytes;sound_cache[key]=stream
-	if voices.is_empty():return
-	for voice in voices:
-		if not voice.playing:voice.stream=sound_cache[key];voice.volume_db=linear_to_db(maxf(.001,audio_volume));voice.play();break
-
-func sound(event: String) -> void:
-	if not audio_enabled:return
-	if event in ["enemy","armour_hit"]:
-		if defeat_sound_wait>0.:return
-		defeat_sound_wait=.055
-	if voices.is_empty():
-		for i in 6:
-			var voice:=AudioStreamPlayer.new();voice.playback_type=AudioServer.PLAYBACK_TYPE_STREAM;add_child(voice);voices.append(voice)
-	if not sound_cache.has(event):
-		if GRENADE_SOUNDS.has(event):sound_cache[event]=GRENADE_SOUNDS[event]
-		elif ENCOUNTER_SOUNDS.has(event):sound_cache[event]=load(ENCOUNTER_SOUNDS[event])
-		else:
-			var bytes:=PackedByteArray();var count:=3600 if event in ["blast","hurt"] else (2400 if event in ["enemy","armour_hit"] else 1400)
-			var pitch: float={"melee":210.,"grenade":350.,"blast":75.,"pickup":880.,"rescue":660.,"hurt":140.,"cut":1050.,"rescue_gift":990.,"gift_drop":780.,"npc_contact":920.,"secret":740.,"mechanism":320.,"enemy_shot":280.,"guardian":190.,"boss_attack":110.,"boss_port":310.,"boss_wave":68.,"boss_beam":424.,"complete":1040.,"menu_focus":440.,"menu_confirm":730.,"mission_start":620.,"victory":1180.,"checkpoint":820.,"continue_tick":385.}.get(event,660.)
-			if event.begins_with("boss_"):count=4500 if event=="boss_wave" else 2800
-			if event=="enemy":pitch=180.
-			elif event=="armour_hit":pitch=1140.
-			elif event=="scout_shot":pitch=410.;count=1400
-			elif event=="lob_throw":pitch=155.;count=2800
-			elif event=="tally_tick":pitch=990.;count=850
-			elif event=="shield_hit":pitch=875.;count=2600
-			bytes.resize(count*2)
-			for i in count:
-				var phase: float=float(i)/22050.;var envelope: float=pow(1.-float(i)/count,2.)
-				var sample:=sin(phase*pitch*TAU*(1.-float(i)/count*.4))*envelope*.22
-				if event=="enemy":sample=(sin(phase*180.*TAU)*.6+sin(phase*73.*TAU)*.4)*envelope*.26
-				elif event=="armour_hit":sample=(sin(phase*1140.*TAU)*.6+sin(phase*1733.*TAU)*.4)*envelope*.20
-				bytes.encode_s16(i*2,int(sample*32700.))
-			var stream:=AudioStreamWAV.new();stream.format=AudioStreamWAV.FORMAT_16_BITS;stream.mix_rate=22050;stream.data=bytes;sound_cache[event]=stream
-	for voice in voices:
-		if not voice.playing:voice.stream=sound_cache[event];voice.volume_db=linear_to_db(maxf(.001,audio_volume));voice.play();break
-	if event=="hurt" and pad.haptics:
-		for id in Input.get_connected_joypads():Input.start_joy_vibration(id,.2,.35,.1)
-
-func metadata() -> void:
-	if not OS.has_feature("web"):return
-	accessible_update()
-	if not web_qa:return
-	var data: Dictionary=world.snapshot(false)
-	data.merge({"state":world.state,"menu":menu_kind,"section":world.section,"player":[world.player.x,world.player.y],"facing":world.facing,"hp":world.hp,"shots":world.shots,"grenades":world.grenades,"melee":world.melee_time,"mounted":world.mount.ridden,"boss_hp":world.boss.hp,"save_ok":save_ok,"view":[view_w,view_h],"camera":view.camera_x,"pose":view.hero_marker,"actions":{},"transform":[screen_transform.x.x,screen_transform.origin.x,screen_transform.origin.y],"world_zoom":view.transform.x.x/maxf(.01,screen_transform.x.x),"enemies":[],"platforms":[],"gates":[],"pits":[]})
-	for key in actions:
-		if key!="context" or actions[key].visible:data.actions[key]=[actions[key].position.x,actions[key].position.y,actions[key].size.x,actions[key].size.y]
-	if is_instance_valid(stick):data.stick=[stick.position.x,stick.position.y,stick.size.x,stick.size.y]
-	for e in world.enemies:
-		if not bool(e.defeated):data.enemies.append({"kind":e.kind,"x":e.x,"y":e.y,"hp":e.hp,"windup":e.windup,"recover":e.get("recover",0.),"attacks":e.attacks})
-	for p in world.platforms:data.platforms.append([p.position.x,p.position.y,p.size.x,p.size.y])
-	for p in world.pits:data.pits.append([p.x,p.y])
-	var rects: Dictionary={}
-	if ui_ready:
-		for b in buttons:
-			if is_instance_valid(b) and b.is_inside_tree() and b.is_visible_in_tree():rects[b.name]=[b.global_position.x,b.global_position.y,b.size.x,b.size.y,b.text]
-	data.buttons=rects
-	data.context_action={"visible":false}
-	if workshop!=null:data.workshop={"lesson":workshop.lesson,"hint":workshop.hint_key(world),"marker":[workshop.marker.x,workshop.marker.y],"replay":workshop_return!=null,"advanced":workshop.advanced,"advanced_finished":workshop.advanced_finished,"music":ambient_key}
-	var context: AionCampaignTouch=actions.get("context")
-	if is_instance_valid(context) and context.is_visible_in_tree():
-		data.context_action={"rect":[context.position.x,context.position.y,context.size.x,context.size.y],"visible":true,"disabled":context.disabled,"text":context.caption,"icon":context.action}
-	data.ui_generation=ui_generation
-	data.ui_ready=ui_ready
-	data.raw=[get_viewport_rect().size.x,get_viewport_rect().size.y]
-	data.velocity=[world.velocity.x,world.velocity.y]
-	data.move_axis=[world.move_axis.x,world.move_axis.y]
-	data.keyboard_movement=[left_down,right_down,up_down,down_down]
-	data.vehicle_stunned=CampaignVehicles.stunned(world)
-	data.npcs=[]
-	for n in world.npcs:data.npcs.append({"id":n.id,"x":n.x,"y":n.y,"freed":n.freed,"age":n.free_age,"gift":n.gift,"secret":n.secret,"phase":n.get("phase","bound"),"facing":n.get("facing",-1),"thank_age":n.get("thank_age",0.)})
-	data.continue_remaining=world.continue_remaining;data.continue_hero=world.continue_hero
-	data.boss_y=world.boss.y;data.boss_engaged=world.boss.engaged
-	data.boss_warning=world.boss.get("beam_warning",0.);data.boss_beam_x=world.boss.get("beam_x",-999.);data.boss_x=world.boss.x;data.boss_phase=world.boss.phase;data.mount_type=CampaignVehicles.kind(world);data.music_starts=ambient_starts;data.native_memory=Performance.get_monitor(Performance.MEMORY_STATIC);data.node_count=Performance.get_monitor(Performance.OBJECT_NODE_COUNT);data.rescue_candidate=CampaignRescue.cut_target(world).get("id","");data.rescue_time=world.rescue_time;data.weapon=world.weapon;data.ammunition=world.ammunition;data.objects=world.objects;data.rooms=world.rooms
-	data.bullets=[]
-	for bullet in world.bullets:
-		if bullet.owner=="enemy":data.bullets.append([bullet.p.x,bullet.p.y,bullet.v.x,bullet.v.y,bullet.kind])
-	data.camera_y=view.camera_y;data.ground=view.ground
-	data.travel_active=fade>=0. or world.state=="travel";data.travel_target=world.travel_target
-	data.grounded=world.grounded();data.invulnerable=world.invulnerable;data.aim=[world.aim_direction.x,world.aim_direction.y]
-	data.shield_charge=world.shield_charge;data.shield_ready=world.shield_ready()
-	data.presentation=presentation_stage;data.presentation_time=presentation_time;data.help_step=help_step;data.hud_summary=hud_panel.summary;data.report_lines=report_lines();data.input_kind=active_input;data.mount_transition=world.mount_transition;data.mount_transition_time=world.mount_transition_time
-	# Passive acceptance observations: these mirror real state, never mutate it.
-	data.engine_process_frames=Engine.get_process_frames();data.engine_physics_frames=Engine.get_physics_frames()
-	data.engine_process_seconds=Performance.get_monitor(Performance.TIME_PROCESS);data.engine_physics_seconds=Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
-	data.crouching=world.crouching()
-	data.charging=world.charging;data.charge_ratio=world.charge_ratio();data.jumps=world.jumps
-	data.waiting_to_charge=world.waiting_to_charge
-	data.auto_walk=auto_walk;data.auto_walk_moving=auto_walk_moving
-	data.ammunition=world.ammunition;data.pistol_reserve=world.pistol_reserve
-	data.sprint_fire=world.sprint_fire;data.sprint_recovery=world.sprint_recovery
-	data.roll_charges=world.roll_charges;data.roll_cooldown=world.roll_cooldown
-	data.rally=world.rally;data.retry_count=world.retry_count;data.chain=world.chain;data.chain_time=world.chain_time;data.best_chain=world.best_chain
-	data.bridge_timers=world.bridge_timers;data.boss_ports=world.boss.get("ports",[]);data.boss_dash=world.boss.get("dash",0.)
-	if world.section=="arena":
-		var core:=CampaignBossPressure.core_point(world)
-		var supply:=CampaignBossPressure.supply_point(world)
-		data.arena_core=[core.x,core.y]
-		data.arena_supply=[supply.x,supply.y]
-		data.arena_sidearm=CampaignWeapons.sidearm_stock(world)
-		data.arena_vulnerable=world.boss_vulnerable()
-		data.arena_fan=float(world.boss.windup)>0. and int(world.boss.phase)==1
-	var hit: Vector2=world.player_hit_center()
-	data.player_hit_center=[hit.x,hit.y];data.player_hit_radius=world.player_hit_radius()
-	data.assist_attacks=world.assist_attacks;data.assists=[]
-	for assist in world.assists:
-		var stones:=[]
-		for stone in assist.stones:stones.append({"x":stone.x,"y":stone.y,"age":stone.age})
-		data.assists.append({"kind":assist.kind,"remaining":assist.remaining,"age":assist.age,"phase":assist.phase,"x":assist.x,"y":assist.y,"stones":stones})
-	data.pickups=[]
-	for item in world.pickups:
-		if not world.taken.has(str(item.id)):data.pickups.append(item.duplicate(true))
-	data.hero_projectiles=[]
-	var mouth: Vector2=MissionHeroAbilities.mouth(world)
-	var tongue_tip: Vector2=MissionHeroAbilities.tongue_tip(world)
-	data.hero_skill={"phase":world.hero_skill.get("phase",""),"clock":world.hero_skill.get("clock",0.),"hits":world.hero_skill.get("hits",[]).duplicate(),"extent":world.hero_skill.get("extent",0.),"mouth":[mouth.x,mouth.y],"tongue_tip":[tongue_tip.x,tongue_tip.y]}
-	data.grenade_throw={"phase":world.grenade_throw.get("phase",""),"elapsed":world.grenade_throw.get("elapsed",0.),"released":world.grenade_throw.get("released",false)}
-	data.grenade_aim=[]
-	if not view.grenade_preview.is_empty():
-		var target: Vector2=view.grenade_preview.blast
-		var contact: Vector2=view.grenade_preview.contact
-		data.grenade_aim={"target":[target.x,target.y],"first_contact":[contact.x,contact.y] if contact.is_finite() else [],
-			"angle":rad_to_deg(view.grenade_preview.angle),"power":view.grenade_preview.force}
-	data.bombs=[]
-	for bomb in world.bombs:data.bombs.append({"p":[bomb.p.x,bomb.p.y],"v":[bomb.v.x,bomb.v.y],"age":bomb.age})
-	data.grenade_blasts=[]
-	for blast in world.blasts:
-		if str(blast.get("kind",""))=="grenade":data.grenade_blasts.append({"p":[blast.p.x,blast.p.y],"age":blast.age})
-	for bullet in world.bullets:
-		if bullet.owner=="hero":data.hero_projectiles.append({"p":[bullet.p.x,bullet.p.y],"v":[bullet.v.x,bullet.v.y],"kind":bullet.kind,"age":bullet.age})
-	data.spiders=CampaignWeapons.spider_snapshot(world)
-	JavaScriptBridge.eval("document.getElementById('canvas')?.setAttribute('data-campaign',"+JSON.stringify(JSON.stringify(data))+");")
+func metadata() -> void: CampaignWebBridge.metadata(self)
 
 func accessible_action(args: Array) -> void:
 	if args.size()<2:return
@@ -2081,23 +1150,3 @@ func accessible_action(args: Array) -> void:
 	if not is_instance_valid(item) or not item is Button or not item.is_inside_tree() or not ui.is_ancestor_of(item) or not item.is_visible_in_tree() or item.disabled:return
 	if str(args[0])=="focus":item.grab_focus()
 	elif str(args[0])=="activate":item.pressed.emit()
-
-func accessible_update() -> void:
-	if not ui_ready:return
-	var entries:=[]
-	for item in ui.find_children("*","Button",true,false):
-		if item.is_visible_in_tree():entries.append({"id":str(item.get_instance_id()),"label":item.tooltip_text if item.text in ["II","‹","›"] else item.text,"disabled":item.disabled,"toggle":false,"pressed":false})
-	var summary: String=menu_title() if menu_kind!="" else (workshop_word("title") if workshop!=null else hud_panel.summary)
-	if menu_kind=="confirm_restart":summary+=" · "+t("confirm_restart_body")
-	if menu_kind in ["map","equipment"]:summary+=" · "+CampaignFieldUI.screen_summary(self)
-	if menu_kind=="" and presentation_stage=="":
-		summary+=" · "+(CampaignFieldUI.objective(self) if workshop==null else workshop_word(workshop.hint_key(world)))
-	if menu_kind=="continue_offer":summary+=" · %d · "%ceili(world.continue_remaining)+old("name_"+world.continue_hero)
-	if menu_kind=="" and world.section=="arena" and bool(world.boss.active):summary+=" · "+t("arena")+" %d/%d"%[world.boss.hp,world.boss.max_hp]+" · "+t("phase")+" "+str(world.boss.phase)
-	if presentation_stage=="boss_reveal":summary=t("arena")
-	elif presentation_stage=="victory":summary=t("won")+" · "+t("lights_restored")
-	var payload:=JSON.stringify({"items":entries,"language":language,"page":menu_kind,"summary":summary})
-	if payload==accessibility_stamp:return
-	accessibility_stamp=payload
-	var api=JavaScriptBridge.get_interface("AionAccessibility")
-	if api!=null:api.update(payload)
