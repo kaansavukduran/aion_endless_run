@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.73.0 · Günlük seri, sonuç paylaşma ve görünümler
+
+Günün Rotası'nı art arda günlerde bitirince seri sayacı büyür ve görev ekranında görünür. Sonuç ekranındaki Paylaş, skoru, rütbeyi ve seriyi tek satır metin olarak paylaşır ya da panoya kopyalar. Çilek, madalya, S rütbesi ve tam tamamlanma altı görünüm açar: zincir yazısı renkleri, bomba yayı rengi ve depar kıvılcımı. Görünümler yalnızca görseldir; puan, rütbe ve zorluk aynı kalır. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
+
 ## 0.72.0 · Küçük ilk indirme, telefonda okunur arayüz, tek yazı ailesi
 
 Web sürümünün ilk indirmesi 166,8 MB'tan 118,6 MB'a indi: yalnız sonsuz koşunun kullandığı 54 görsel sayfası ayrı pakette durur ve o mod açılınca iner. Başlıklar, düğmeler, HUD ve sayılar Jersey 10, uzun metinler Lexend ile yazılır; cihazın sistem yazı tipi kullanılmaz. Telefonda HUD ve ipucu yazıları en az 16 px, sahne 1,12 kat büyük ve ileri görüş mesafesi aynıdır. Yükleme ekranı seçilen dilde açılır. [Mission 1 oynanış devri](docs/MISSION1-GAMEPLAY-HANDOFF.md)
