@@ -530,6 +530,9 @@ with sync_playwright() as playwright:
                     bounds = canvas_box[0]
                     transform = current['transform']
                     width, height = current['raw']
+                    # World points are drawn through the world zoom (touch
+                    # landscape and portrait differ from the interface scale).
+                    x *= current['world_zoom']; y *= current['world_zoom']
                     xx, yy = x*transform[0]+transform[1], y*transform[0]+transform[2]
                     return bounds['x']+xx/width*bounds['width'], bounds['y']+yy/height*bounds['height']
 
