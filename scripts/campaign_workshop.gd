@@ -181,7 +181,7 @@ func step(world) -> void:
 	var x: float = world.player.x
 	match lesson:
 		"jump":
-			var over_plank:=x>=PLATFORM.position.x and x<=PLATFORM.end.x and world.player.y<=PLATFORM.position.y+.1
+			var over_plank: bool=x>=PLATFORM.position.x and x<=PLATFORM.end.x and world.player.y<=PLATFORM.position.y+.1
 			if over_plank and (quick or world.grounded()):
 				set_lesson(world, "aim" if quick else "crawl")
 		"crawl":
