@@ -41,6 +41,8 @@ def inspect_png(path: Path) -> dict:
 
 
 def inspect_registered_art(assets: Path, raster: dict) -> list:
+    from PIL import Image
+
     color_pass = json.loads((assets / "CAMPAIGN-COLOR-PASS.json").read_text(encoding="utf-8"))
     layout = []
 
@@ -77,6 +79,20 @@ def inspect_registered_art(assets: Path, raster: dict) -> list:
     record("m1-hazard-materials.png", "trap states", [
         [frame * 256, kind * 288, 256, 288] for kind in range(6) for frame in range(5)
     ], [128, 144])
+    route_signs = "m1-route-signs.png"
+    story_plates = [[state * 192, route * 128, 192, 128] for route in range(4) for state in range(2)]
+    record(route_signs, "route story plates", story_plates, [88, 38])
+    record(route_signs, "small direction signs", [[i * 192, 512, 192, 128] for i in range(4)], [44, 25])
+    record(route_signs, "junction label panel", [[384, 0, 352, 128]], [164, 31])
+    record(route_signs, "route approach panel", [[0, 640, 608, 128]], [288, 34])
+    with Image.open(assets / route_signs) as atlas:
+        for x, y, width, height in story_plates:
+            cell = atlas.crop((x, y, x + width, y + height))
+            if cell.getbbox() != (8, 36, 184, 112):
+                raise ValueError(f"{route_signs}: visible size or planted feet changed")
+            half = cell.resize((width // 2, height // 2), Image.Resampling.NEAREST)
+            if half.resize(cell.size, Image.Resampling.NEAREST).tobytes() == cell.tobytes():
+                raise ValueError(f"{route_signs}: enlarged low-resolution plate at {x},{y}")
     return layout
 
 

@@ -155,17 +155,39 @@ func material_support() -> void:
 	check(before[1].world_x==after[1].world_x and before[1].y==after[1].y,"Camera subpixel movement cannot reshape a hillside column")
 
 func panorama_support() -> void:
-	for stage: String in CampaignEnvironmentView.PANORAMA_FOCUS:
-		var texture:=load("res://assets/m1-panorama-%s.png" % stage) as Texture2D
-		check(texture!=null and texture.get_width()>720,"Each authored stage has its own loaded panorama: "+stage)
-		var track: Vector2=CampaignEnvironmentView.PANORAMA_FOCUS[stage]
-		for viewport in [Vector2(393,873),Vector2(873,393),Vector2(1280,720),Vector2(2560,1080)]:
-			for focus in [track.x,(track.x+track.y)*.5,track.y]:
-				var bounds:=CampaignEnvironmentView.panorama_rect(texture.get_size(),viewport,focus)
-				check(bounds.encloses(Rect2(Vector2.ZERO,viewport)),"The single panorama covers the whole view at every travel position")
-			var start:=CampaignEnvironmentView.panorama_rect(texture.get_size(),viewport,track.x)
-			var finish:=CampaignEnvironmentView.panorama_rect(texture.get_size(),viewport,track.y)
-			check(start.position.x>=finish.position.x,"Camera travels forward without repeating or mirroring the source")
+	for stage: String in AionCampaignWorld.STAGES:
+		var authored:=CampaignEnvironmentView.PANORAMA_FOCUS.has(stage)
+		var spec: Dictionary=AionCampaignWorld.STAGES[stage]
+		var texture:=load("res://assets/m1-panorama-%s.png" % stage) as Texture2D if authored else CampaignEnvironmentView.background_texture(stage,int(spec.biome))
+		check(texture!=null and texture.get_width()>720,"Section panorama loads: "+stage)
+		var focus: float=CampaignEnvironmentView.PANORAMA_FOCUS.get(stage,.52)
+		for viewport in [Vector2(750,1666),Vector2(1403,648),Vector2(1152,648),Vector2(1296,648),Vector2(1536,648),Vector2(2350,648)]:
+			var limit:=maxf(0.,float(spec.length)-viewport.x)
+			var source:=texture.get_size()
+			var start:=CampaignEnvironmentView.panorama_rect(source,viewport,focus,0.,limit)
+			var prev:=start
+			var near_start:=CampaignEnvironmentView.overhang_rect(viewport,0.,limit)
+			var prev_near:=near_start
+			var static_frame:=CampaignEnvironmentView.panorama_rect(source,viewport,focus,0.,limit,false)
+			var static_near:=CampaignEnvironmentView.overhang_rect(viewport,0.,limit,false)
+			var valid:=true
+			for step in range(1,24):
+				var x:=limit*step/23.
+				var bounds:=CampaignEnvironmentView.panorama_rect(source,viewport,focus,x,limit)
+				var near:=CampaignEnvironmentView.overhang_rect(viewport,x,limit)
+				var moved:=prev.position.x-bounds.position.x
+				var near_moved:=prev_near.position.x-near.position.x
+				valid=valid and bounds.encloses(Rect2(Vector2.ZERO,viewport)) and near.position.x<=0. and near.end.x>=viewport.x
+				valid=valid and moved>=0. and moved<=limit/23.*.08+1. and near_moved>=0. and near_moved<=limit/23.*.18+1.
+				valid=valid and CampaignEnvironmentView.panorama_rect(source,viewport,focus,x,limit,false)==static_frame
+				valid=valid and CampaignEnvironmentView.overhang_rect(viewport,x,limit,false)==static_near
+				prev=bounds;prev_near=near
+			check(valid,"Far and near layers remain bounded, covered, forward, and stationary in reduced motion: %s %s"%[stage,viewport])
+			check(start.position.x-prev.position.x<=limit*.08+1. and near_start.position.x-prev_near.position.x<=limit*.18+1.,"Full scroll preserves the distance budget")
+			if stage in ["fork_one","canopy","fork_two"] and limit>=100.:
+				var forward:=CampaignEnvironmentView.panorama_rect(source,viewport,focus,100.,limit)
+				var back:=CampaignEnvironmentView.panorama_rect(source,viewport,focus,0.,limit)
+				check(start.position.x-forward.position.x>=4. and back==start,"Affected sections retain subtle and reversible depth")
 
 func run() -> void:
 	safe_main_lanes();upper_routes();bridge_and_skimmer();camera_and_cover();saved_revision();material_support()

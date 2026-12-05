@@ -7,8 +7,15 @@ const PLATFORM := Rect2(270., -72., 175., 18.)
 const BEAM := Rect2(540., -126., 100., 70.)
 const WORKBENCH := 3395.
 const EXIT := 4290.
+const QUICK_LENGTH := 1390.
+const QUICK_EXIT := 1200.
 const KEEPER := "workshop:keeper"
 const STOPS := ["jump", "crawl", "dash", "aim", "high", "punch", "bomb", "rescue", "gift", "hero", "moving_fire"]
+const QUICK_STOPS := ["jump", "aim", "bomb"]
+const QUICK_POSITIONS := {
+	"jump": Vector2(355., -72.), "aim": Vector2(632., -30.),
+	"bomb": Vector2(1030., -30.), "exit": Vector2(QUICK_EXIT, -24.),
+}
 const ADVANCED_STOPS := ["board", "drive", "dismount", "equip", "last_round", "empty"]
 const POSITIONS := {
 	"jump": Vector2(355., -72.), "crawl": Vector2(600., -8.), "dash": Vector2(780., -4.),
@@ -23,6 +30,7 @@ const COPY := {
 	"title": ["Ölümsüz Dede’nin Atölyesi", "Immortal Elder’s Workshop"],
 	"elder": ["Ölümsüz Dede", "Immortal Elder"],
 	"go": ["Eğitimi atla", "Skip tutorial"], "return": ["Göreve dön", "Return to mission"],
+	"start": ["Göreve başla", "Start mission"],
 	"open": ["Atölyede dene", "Practice in the workshop"],
 	"retry": ["Atölyeyi baştan al", "Restart practice"],
 	"advanced": ["İleri talim", "Advanced practice"], "map": ["Rota levhası", "Route board"],
@@ -33,6 +41,7 @@ const COPY := {
 	"jump_tap": ["Zıplamaya kısa basıp bırak ve platforma çık", "Tap and release Jump to reach the platform"],
 	"tap_jump": ["Kısa basıp bırak", "Tap and release"],
 	"welcome": ["Önce şu tahtaya çık. Altın işaret sıradaki denemeyi gösterir.", "Start on that plank. The gold marker points to your next exercise."],
+	"quick_welcome": ["Dede · Şu tahtaya çık, sonra hedefleri dene.", "Elder · Jump onto the plank, then try the targets."],
 	"crawl": ["Kirişin altından eğilerek geç", "Crouch under the beam"],
 	"dash": ["Çizgiyi deparla geç", "Sprint across the line"],
 	"aim": ["Öndeki hedefe uzaktan ateş et", "Shoot the target ahead from a distance"],
@@ -86,18 +95,28 @@ var swallowed := false
 var advanced := false
 var advanced_finished := false
 var lesson_started := 0.
+var quick: bool
+
+func _init(short_course: bool=true) -> void:
+	quick=short_course
+
+func exit_x() -> float:
+	return QUICK_EXIT if quick else EXIT
 
 static func word(language: String, key: String) -> String:
 	return str(COPY[key][1 if language == "en" else 0])
 
 func coaching(language: String, world) -> String:
 	var key := "advanced_exit" if lesson == "exit" and advanced_finished else hint_key(world)
-	if world.player.x >= EXIT and lesson != "exit": key = "exit_ahead"
+	if world.player.x >= exit_x() and lesson != "exit": key = "exit_ahead"
+	if quick:
+		if key in ["jump", "jump_tap"]: return word(language, "quick_welcome")
+		return COACHING.exit_ahead[1 if language == "en" else 0] if key=="exit_ahead" else ""
 	if key in ["jump", "jump_tap"]: return word(language, "welcome")
 	return str(COACHING[key][1 if language == "en" else 0]) if COACHING.has(key) else ""
 
 func progress_text(language: String) -> String:
-	var steps := ADVANCED_STOPS if advanced else STOPS
+	var steps := ADVANCED_STOPS if advanced else (QUICK_STOPS if quick else STOPS)
 	var index: int = steps.find(lesson)
 	var title := word(language, "advanced" if advanced else "title")
 	return "%s  ·  %d/%d" % [title, steps.size() if index < 0 else index+1, steps.size()]
@@ -107,8 +126,8 @@ static func set_up(world) -> void:
 	world.player = Vector2(140., 0.)
 	world.stop_inputs()
 	world.platforms.append(PLATFORM)
-	world.platforms.append(Rect2(BEAM.position, Vector2(BEAM.size.x, 18.)))
-	world.boss = CampaignBossPressure.initial_state(LENGTH + 400.)
+	if not world.workshop_quick:world.platforms.append(Rect2(BEAM.position, Vector2(BEAM.size.x, 18.)))
+	world.boss = CampaignBossPressure.initial_state(world.length() + 400.)
 	world.mount = {"available":false, "ridden":false, "x":0., "hp":CampaignVehicles.MAX_HP}
 	world.checkpoint_ready = false
 	world.state = "playing"
@@ -125,7 +144,7 @@ static func defeated(world, id: String) -> bool:
 
 func set_lesson(world, next: String) -> void:
 	lesson = next
-	marker = POSITIONS[next]
+	marker = QUICK_POSITIONS[next] if quick else POSITIONS[next]
 	lesson_started = world.time
 	match next:
 		"aim", "high": target(world, next, marker.x, marker.y + 30., "")
@@ -152,7 +171,7 @@ func start_advanced(world) -> void:
 	set_lesson(world, "board")
 
 func at_bench(world) -> bool:
-	return lesson == "exit" and absf(world.player.x - WORKBENCH) < 175.
+	return not quick and lesson == "exit" and absf(world.player.x - WORKBENCH) < 175.
 
 func step(world) -> void:
 	if lesson not in ["last_round", "empty"] and not CampaignWeapons.has_rounds(world):
@@ -162,14 +181,18 @@ func step(world) -> void:
 	var x: float = world.player.x
 	match lesson:
 		"jump":
-			if world.grounded() and is_equal_approx(world.player.y, PLATFORM.position.y) and x >= PLATFORM.position.x and x <= PLATFORM.end.x: set_lesson(world, "crawl")
+			var over_plank: bool=x>=PLATFORM.position.x and x<=PLATFORM.end.x and world.player.y<=PLATFORM.position.y+.1
+			if over_plank and (quick or world.grounded()):
+				set_lesson(world, "aim" if quick else "crawl")
 		"crawl":
 			if BEAM.has_point(Vector2(x, -65.)) and world.crouching(): crawled = true
 			if crawled and x >= BEAM.end.x + 12.: set_lesson(world, "dash")
 		"dash":
 			if x >= 730. and world.velocity.x > 315.: set_lesson(world, "aim")
 		"aim", "high", "punch", "bomb":
-			if defeated(world, lesson): set_lesson(world, STOPS[STOPS.find(lesson) + 1])
+			if defeated(world, lesson):
+				var next: String=STOPS[STOPS.find(lesson) + 1] if not quick else ("bomb" if lesson=="aim" else "exit")
+				set_lesson(world, next)
 		"rescue":
 			if world.rescued.has(KEEPER): set_lesson(world, "gift")
 		"gift":
