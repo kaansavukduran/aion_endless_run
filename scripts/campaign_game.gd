@@ -1868,6 +1868,14 @@ func metadata() -> void:
 	data.roll_charges=world.roll_charges;data.roll_cooldown=world.roll_cooldown
 	data.rally=world.rally;data.retry_count=world.retry_count;data.chain=world.chain;data.chain_time=world.chain_time;data.best_chain=world.best_chain
 	data.bridge_timers=world.bridge_timers;data.boss_ports=world.boss.get("ports",[]);data.boss_dash=world.boss.get("dash",0.)
+	if world.section=="arena":
+		var core:=CampaignBossPressure.core_point(world)
+		var supply:=CampaignBossPressure.supply_point(world)
+		data.arena_core=[core.x,core.y]
+		data.arena_supply=[supply.x,supply.y]
+		data.arena_sidearm=CampaignWeapons.sidearm_stock(world)
+		data.arena_vulnerable=world.boss_vulnerable()
+		data.arena_fan=float(world.boss.windup)>0. and int(world.boss.phase)==1
 	var hit: Vector2=world.player_hit_center()
 	data.player_hit_center=[hit.x,hit.y];data.player_hit_radius=world.player_hit_radius()
 	data.assist_attacks=world.assist_attacks;data.assists=[]

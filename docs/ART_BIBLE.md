@@ -1,5 +1,11 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.71.1 · Kovan etkileri ve atış okunurluğu
+
+Duman, bal ve toz için dört gerçek kareli ayrı sıralar kullanılır. Çarpma zerreleri yalnız fiziksel yer temasında çıkar, aşağı düşen bal zeminde kesilir. Bomba yayı aynı fizik yolu üzerinde açık kenarlı koyu sınırla çizilir. [Efekt paftası](art-source/m1-hive-fx-keys.png)
+
+`python3 packaging/draw_m1_hive_particles.py`
+
 ## 0.71.0 · Kök Motoru evreleri
 
 İkinci ve üçüncü evrenin bekleme, hazırlık ve saldırı pozları ayrı çizimdir. Kaynak paftada port, çekirdek ve zemin noktaları ayrı ölçülür. Sağlam kareler ve enkaz akışı dâhil 18 etkin hücre vardır. [Faz kaynakları](art-source/root-engine-phase-keys.png)
