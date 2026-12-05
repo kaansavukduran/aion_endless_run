@@ -1,5 +1,11 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.70.3 · Kıyı, iskele ve arena panoramaları
+
+Fener Kıyısı açık deniz ve feneri, Kırık İskele kazık ve vinci, arena ise karanlık kök odasını gösterir. Özgün panolar görüntü üretimiyle çizildi ve kaynak boyutunda ayrıldı. Her biri kendi sahne boyu boyunca sınırları içinde kayar. Onarım alanları ve sahne dekoru dâhil bütün fizik öndeki mevcut katmanda kalır.
+
+`python3 packaging/draw_m1_story_panoramas.py shore quay arena`
+
 ## 0.70.2 · Ağır makine ve muhafız kareleri
 
 Yedi atlasın 152 karesinden, ayrı bir pozun parlak ayrıntılarını tüm karelere taşıyan geçiş çıkarıldı. Kaynak çizim her karenin malzemesini kendi üzerinde taşır. Saydam silüet, ayak kökeni, kare bölgeleri ve oynatma sırası önceki atlasla eşleşir.
