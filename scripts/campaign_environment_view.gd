@@ -6,6 +6,9 @@ const SHARED_BACKDROPS := {"fork_one":"quay","fork_two":"terrace","canopy":"caus
 const PANORAMA_FOCUS := {
 	"shore":Vector2(.63,.86),
 	"quay":Vector2(.47,.83),
+	"canopy":Vector2(.36,.68),
+	"causeway":Vector2(.4,.78),
+	"relay":Vector2(.40,.61),
 	"arena":Vector2(.44,.55),
 }
 const BACKDROP_SHADE := {
