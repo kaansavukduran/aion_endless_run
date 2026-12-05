@@ -4,7 +4,8 @@ extends RefCounted
 static var paper: Texture2D
 static var elder: Texture2D
 const SHEET_STEP := Vector2(384, 256)
-const ELDER_CELL := 128
+const ELDER_CELL := 256
+const ELDER_FLOOR := 250
 const ELDER_ANCHOR := Vector2(231, 0)
 const ELDER_EXIT := Vector2(4202, 0)
 const CHALK := Color("cfdfdf")
@@ -121,15 +122,20 @@ static func elder_frame(clock: float, elapsed: float, animate: bool, greeting: b
 	if greeting and elapsed < 1.8: return 2 if elapsed < .7 else 3
 	return 1 if fposmod(clock, 4.7) > 4.55 else 0
 
+static func elder_portrait(frame: int) -> Texture2D:
+	var region:=Rect2i(frame*ELDER_CELL+34,8,184,158)
+	return RunnerSourcePixels.render_cell(elder_texture().resource_path,region)
+
 static func draw_elder(view, anchor: Vector2, workshop, greeting: bool) -> void:
 	var ground: Vector2 = view.at(anchor)
 	var clock: float = view.world.time
 	var cell := elder_frame(clock, clock-workshop.lesson_started, view.host.motion_enabled and not view.host.options.reduced_motion, greeting)
-	var body := Rect2(-72, -141, 144, 144)
+	var size:=144.
+	var body := Rect2(-size*.5,-size*ELDER_FLOOR/ELDER_CELL,size,size)
 	view.draw_rect(Rect2(ground + Vector2(-45, -4), Vector2(86, 2)), Color("112538"))
 	view.draw_rect(Rect2(ground + Vector2(-34, -6), Vector2(68, 2)), Color("112538"))
 	view.draw_set_transform(ground)
-	view.draw_texture_rect_region(elder_texture(), body, Rect2(cell * ELDER_CELL, 0, ELDER_CELL, ELDER_CELL))
+	view.draw_texture_rect_region(elder_texture(), body, Rect2(cell * ELDER_CELL, 0, ELDER_CELL, ELDER_CELL),Color.WHITE,false,true)
 	view.draw_set_transform(Vector2.ZERO)
 
 static func draw_marker(view, p: Vector2, accent: bool) -> void:

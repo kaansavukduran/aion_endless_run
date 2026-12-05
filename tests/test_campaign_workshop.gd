@@ -181,11 +181,13 @@ func advanced() -> void:
 func run() -> void:
 	root.size = Vector2i(1152,648)
 	var atlas := WorkshopArt.elder_texture().get_image()
-	check(atlas.get_size() == Vector2i(512,128), "Elder uses four fixed-size animation cells")
+	var size:=WorkshopArt.ELDER_CELL
+	check(atlas.get_size() == Vector2i(size*4,size), "Elder uses four fixed-size animation cells")
 	for frame in [0,1,2,3]:
-		for foot in [47,82]:
-			var x: int = frame*WorkshopArt.ELDER_CELL+foot
-			check(atlas.get_pixel(x,124).a>0. and atlas.get_pixel(x,125).a==0., "Both feet share the same baseline in Elder cel %d" % frame)
+		var pose:=atlas.get_region(Rect2i(frame*size,0,size,size))
+		var support:=pose.get_region(Rect2i(0,WorkshopArt.ELDER_FLOOR-4,size,4)).get_used_rect()
+		check(pose.get_used_rect().end.y==WorkshopArt.ELDER_FLOOR and support.position.x==89,
+			"The planted sole keeps its floor and lateral anchor in Elder cel %d" % frame)
 	check(WorkshopArt.elder_frame(.4,.4,false,true)==0 and WorkshopArt.elder_frame(.4,.4,true,true)==2, "Reduced motion uses the still Elder and the welcome uses its drawn greeting")
 	for hero in AionCampaignWorld.HEROES:
 		keys.clear()

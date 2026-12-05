@@ -1,5 +1,11 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.70.9 · Dede ve bekçi ölçeği
+
+Atölye rehberinin dört yeni paftası ortak ayak çizgisinde. Aynı kaynak konuşma portresini de besliyor. Fener bekçileri artık dik duran Aion’un 1,36 katı, teknisyen 1,31 katı boyda. Hediye çantası bu ortak ölçüyü kullanır. [Dede kaynak paftası](art-source/m1-workshop-elder-poses.png)
+
+`python3 packaging/draw_m1_workshop_elder.py`
+
 ## 0.70.8 · Ağır makineler ve muhafız ana pozları
 
 Yedi aile için 28 ayrı ana çizim yeni malzemeye kayıtlı. Her sıra bekleme, hazırlık, saldırı veya yıkım pozu kullanır. 152 çalışma karesinin ikincil salınımı yerdeki sabit gövde desteğine göre bükülür. [Makine paftası](art-source/m1-heavy-poses.png) · [Muhafız paftası](art-source/m1-warden-poses.png)
