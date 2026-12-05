@@ -1,13 +1,10 @@
 """Register the campaign material pass on one native game-pixel grid.
 
-The source cels still own the silhouette, pose sequence and feet. An authored
-colour and bevel pass is applied after registration. The new heavy-machine and
-guardian paintings contribute high-frequency material detail, on a fixed local
-grid shared by every pose of their family. Output is one transparent 2x atlas per
-family, with a fixed foot datum and independent loading.
+The source cels own the silhouette, material detail, pose sequence and feet.
+A colour and bevel pass is applied after registration. Output is one
+transparent 2x atlas per family, with a fixed foot datum and independent loading.
 """
 
-import argparse
 import hashlib
 import json
 import math
@@ -20,7 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
 BLOCK = {"heavy-machines":4, "mini-bosses":4, "water-enemies":4,
          "garden-enemies":4, "root-enemies":4, "environment":1}
-REFERENCE_ROW = {"heavy-machines":0, "mini-bosses":4}
 INK = "#302329"
 GLINT = "#e6ac6c"
 
@@ -44,27 +40,9 @@ def registered_cel(source, frame, scale):
     return cel, x, y
 
 
-def material_guide(reference, index, size):
-    tile = (reference.width // 4, reference.height // 2)
-    x, y = index % 4 * tile[0], index // 4 * tile[1]
-    sprite = reference.crop((x, y, x + tile[0], y + tile[1])).convert("RGBA")
-    sprite = sprite.crop(sprite.getbbox()).resize(size, Image.Resampling.LANCZOS)
-    light = sprite.convert("L")
-    detail = ImageChops.subtract(light, light.filter(ImageFilter.GaussianBlur(2)), offset=128)
-    # Accept the guide only where it has actual opaque paint.
-    return Image.composite(detail, Image.new("L", size, 128), sprite.getchannel("A"))
-
-
-def coat(sprite, guide):
+def coat(sprite):
     alpha = sprite.getchannel("A")
-    if guide is not None:
-        scale = guide.point(lambda value: min(255, max(0, (value - 128) * 2 + 128)))
-        red, green, blue = sprite.convert("RGB").split()
-        rgb = Image.merge("RGB", tuple(ImageChops.add(channel, scale, offset=-128)
-                                      for channel in (red, green, blue)))
-    else:
-        rgb = sprite.convert("RGB")
-    rgb = ImageEnhance.Contrast(rgb).enhance(1.12)
+    rgb = ImageEnhance.Contrast(sprite.convert("RGB")).enhance(1.12)
     src = rgb.quantize(colors=88, dither=Image.Dither.NONE).convert("RGBA")
     src.putalpha(alpha)
     shell = ImageChops.subtract(alpha, alpha.filter(ImageFilter.MinFilter(3)))
@@ -83,7 +61,7 @@ def coat(sprite, guide):
     return src
 
 
-def family(reference, source, key, group, spec):
+def family(source, key, group, spec):
     span = BLOCK[key]
     row_start = group * span
     frames = [spec["frames"][row] for row in range(row_start, row_start + span)]
@@ -99,17 +77,13 @@ def family(reference, source, key, group, spec):
     count = sum(map(len, cells))
     columns = min(max(map(len, cells)), 4096 // cell[0])
     sheet = Image.new("RGBA", (cell[0] * columns, cell[1] * math.ceil(count / columns)))
-    guide = None
-    if key in REFERENCE_ROW:
-        guide = material_guide(reference, group + REFERENCE_ROW[key], (width, height))
     placements = []
     index = 0
     for row_data in cells:
         places = []
         for art, x, y in row_data:
             placement = (x-left, y-top)
-            local_guide = guide.crop((*placement, placement[0]+art.width, placement[1]+art.height)) if guide is not None else None
-            painted = coat(art, local_guide)
+            painted = coat(art)
             cell_art = Image.new("RGBA", (width, height))
             cell_art.alpha_composite(painted, placement)
             atlas_position = (index % columns * cell[0], index // columns * cell[1])
@@ -149,7 +123,7 @@ def pickups():
             art_size = (max(1, round(sprite.width*scale)), max(1, round(sprite.height*scale)))
         sprite = sprite.resize(art_size, Image.Resampling.BICUBIC)
         sprite.putalpha(sprite.getchannel("A").point(lambda value: 255 if value >= 125 else 0))
-        color = coat(sprite, None)
+        color = coat(sprite)
         cel = Image.new("RGBA", (64, 64))
         pad = ((64-color.width)//2, (64-color.height)//2)
         cel.alpha_composite(color, pad)
@@ -161,21 +135,16 @@ def pickups():
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("keys", type=Path)
-    args = parser.parse_args()
-    reference = Image.open(args.keys)
     atlas = json.loads((ASSETS / "CAMPAIGN-EXPANSION-PROVENANCE.json").read_text())["atlases"]
     report = {}
     (ASSETS / "cohesion").mkdir(exist_ok=True)
     for key, span in BLOCK.items():
         spec = atlas[key]
         source = Image.open(ROOT / spec["path"]).convert("RGBA")
-        report[key] = {"rows_per_atlas":span, "families":[family(reference, source, key, n, spec)
+        report[key] = {"rows_per_atlas":span, "families":[family(source, key, n, spec)
                        for n in range(len(spec["frames"]) // span)]}
     pickup_cells = pickups()
-    result = {"pickups": pickup_cells, "style":"Registered at one game pixel, baked material paint and two source texels per pixel.",
-              "reference_sha256":hashlib.sha256(args.keys.read_bytes()).hexdigest(),
+    result = {"pickups": pickup_cells, "style":"Registered source poses with silhouette-bound colour and bevel. Two stored texels per authored pixel.",
               "atlases":report}
     (ASSETS / "CAMPAIGN-COLOR-PASS.json").write_text(json.dumps(result, separators=(",", ":"))+"\n")
     print(sum(len(item["families"]) for item in report.values()), "atlas families registered")
