@@ -44,6 +44,12 @@ static func draw(view: CanvasItem, kind: String, foot: Vector2, frame: int = 0) 
 	var key := resolve(kind)
 	assert(ENTRIES.has(key), "Unknown Mission 1 forge prop: " + kind)
 	if not ENTRIES.has(key): return
+	if key=="ammo_cache":
+		M1FieldPropArt.draw(view,foot,0)
+		return
+	if key=="shore_signal":
+		M1FieldPropArt.draw(view,foot,clampi(frame,0,3),1)
+		return
 	var entry: Array = ENTRIES[key]
 	var source := Rect2(Vector2(clampi(frame, 0, int(entry[1]) - 1) * CELL.x, int(entry[0]) * CELL.y), CELL)
 	var destination := Rect2((foot - anchor(key) * PIXEL_SCALE).round(), CELL * PIXEL_SCALE)

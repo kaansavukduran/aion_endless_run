@@ -54,7 +54,7 @@ static func draw_lift(v,deck: Rect2,canopy: Rect2,at_stop: bool) -> void:
 	var housing := header+Vector2(72,30)
 	v.draw_rect(Rect2(housing,Vector2(5,2)),Color("ddcf8a") if at_stop else Color("84b39e"))
 
-static func draw_steel_deck(v,deck: Rect2,support_y: float=INF) -> void:
+static func draw_steel_deck(v,deck: Rect2,support_y: float=INF,lookout:=false) -> void:
 	var surface: Vector2=v.at(deck.position)
 	var width := roundi(deck.size.x)
 	var height := roundi(deck.size.y)
@@ -67,6 +67,9 @@ static func draw_steel_deck(v,deck: Rect2,support_y: float=INF) -> void:
 		if length>=BRACE.size.y:
 			var right: bool=x>width*.5
 			piece(v,BRACE_RIGHT if right else BRACE,surface+Vector2(x-20. if right else x+4.,height-1))
+	if lookout:
+		M1FieldPropArt.roof(v,surface,width)
+		return
 	if height>18:
 		v.draw_rect(Rect2(surface+Vector2(0,18),Vector2(width,height-18)),CABLE_DARK)
 	for x in range(0,width,SILL_WIDTH):

@@ -70,6 +70,10 @@ def inspect_registered_art(assets: Path, raster: dict) -> list:
     record("cohesion/gates.png", "gate", [
         [frame * 256, material * 384, 256, 384] for material in range(3) for frame in range(6)
     ], [128, 192])
+    record("cohesion/field-props.png", "field equipment", [
+        [column * 384, row * 288, 384, 288] for row, columns in ((0, 3), (1, 4))
+        for column in range(columns)
+    ], [128, 96])
     return layout
 
 
