@@ -609,8 +609,10 @@ func build_menu() -> void:
 			rank.add_theme_color_override("font_color",options.color("success" if grade in ["S","A"] else "accent"))
 			rank.name="CampaignRank";head.add_child(rank)
 			rank.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rank.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT if portrait else HORIZONTAL_ALIGNMENT_RIGHT;rank.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-			collect_style_news()
-			if not style_news.is_empty():add_style_news()
+			# At large text the unlock notice waits for the briefing, which has room.
+			if not compact:
+				collect_style_news()
+				if not style_news.is_empty():add_style_news()
 			if not compact:
 				var advice:=CampaignRank.advice(world)
 				column.add_child(paragraph(t("rank_all") if advice.is_empty() else t("rank_next")%[str(advice.grade),t("rank_part_"+str(advice.part))],17))
@@ -622,7 +624,8 @@ func build_menu() -> void:
 				var days:=CampaignProgress.streak(saved,CampaignProgress.daily_key())
 				var daily_line:=paragraph(t("daily_route")+" "+world.daily+" · "+t("daily_best")%int(Dictionary(saved.get("daily_best",{})).get(world.daily,world.score))+(" · "+t("streak_days")%days if days>0 else ""),17)
 				daily_line.name="CampaignResultDaily";column.add_child(daily_line)
-			column.add_child(paragraph(t("to_be_continued"),20))
+			# Portrait at large text needs this row for the wrapped action pair.
+			if not (compact and portrait):column.add_child(paragraph(t("to_be_continued"),20))
 			var replay:=action(t("restart"),begin_new,true);replay.name="CampaignReplay"
 			var share:=action(t("share"),share_result);share.name="CampaignShare"
 			var details:=action(t("details"),func():detail_page=0;menu_kind="result_details";build_ui());details.name="CampaignReportDetails"
