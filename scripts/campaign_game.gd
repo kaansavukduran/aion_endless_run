@@ -186,6 +186,11 @@ var application_active := true
 var checkpoint_invalid := false
 var launch_on_ready := false
 var settings_ok := true
+## 0.73.0: the chosen visual style (validated against the profile on load) and
+## styles unlocked since they were last announced.
+var cosmetic := CampaignCosmetics.DEFAULT
+var style_news: Array = []
+var share_last := ""
 
 # The large data-campaign QA mirror is for browser automation or ?aion-qa only.
 var web_qa := false
@@ -317,7 +322,7 @@ func menu_title() -> String:
 	if menu_kind=="map":
 		return CampaignFieldUI.text(self,["map","passages","exploration"][clampi(int(get_meta("field_page",0)),0,2)])
 	if menu_kind=="equipment":return CampaignFieldUI.text(self,menu_kind)
-	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","result_details":"details","outro":"won","settings":"settings"}.get(menu_kind,"title"))
+	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","result_details":"details","outro":"won","settings":"settings","style":"style_title"}.get(menu_kind,"title"))
 
 func safe_rect(raw: Vector2) -> Rect2:
 	if OS.has_feature("web"):
@@ -379,7 +384,7 @@ func touch_target() -> float:
 func action(value: String,callback: Callable,primary: bool=false) -> Button:
 	var item:=Button.new();item.text=value;item.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	item.custom_minimum_size.y=maxf(48.,reading_size(20)*1.4+12.)
-	if menu_kind in ["paused","map","equipment","settings","confirm_restart"]:
+	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style","briefing","complete"]:
 		item.custom_minimum_size.y=maxf(item.custom_minimum_size.y,touch_target())
 	item.add_theme_font_size_override("font_size",font_size(20));item.pressed.connect(func():sound("menu_confirm");callback.call())
 	item.focus_entered.connect(func():sound("menu_focus"))
@@ -504,18 +509,31 @@ func build_menu() -> void:
 		"briefing":
 			if checkpoint_invalid:column.add_child(paragraph(t("save_corrupt"),17))
 			column.add_child(paragraph(t("mission")+" · "+old("name_"+selected_hero),18))
-			column.add_child(paragraph(t("brief")))
+			collect_style_news()
+			if style_news.is_empty():column.add_child(paragraph(t("brief")))
+			else:add_style_news()
 			if saved_can_resume():
 				action(t("continue")+" · "+old("name_"+str(saved.get("character","aion"))),resume_saved,true).name="CampaignContinue"
 			action(t("restart") if saved_can_resume() else t("start"),request_restart,true).name="CampaignBegin"
 			var today:=CampaignProgress.daily_key()
 			var today_best: int=int(Dictionary(saved.get("daily_best",{})).get(today,0))
-			var daily_label: String=t("daily_route")+" · "+old("name_"+CampaignProgress.daily_hero(today))+(" · "+t("daily_best")%today_best if today_best>0 else "")
+			var days:=CampaignProgress.streak(saved,today)
+			var daily_label: String=t("daily_route")+" · "+old("name_"+CampaignProgress.daily_hero(today))+(" · "+t("daily_best")%today_best if today_best>0 else "")+(" · "+t("streak_days")%days if days>0 else "")
 			action(daily_label,request_restart.bind(today)).name="CampaignDaily"
+			var report: Button=null
 			if not saved.is_empty() and bool(saved.get("completed",false)):
-				action(t("report"),func():
-					if world.restore(saved):menu_kind="complete";new_best=false;build_ui()).name="CampaignLastReport"
-			action(t("back"),return_main)
+				report=action(t("report"),func():
+					if world.restore(saved):menu_kind="complete";new_best=false;build_ui())
+				report.name="CampaignLastReport"
+			var style:=action(t("style")+" · "+t("style_"+cosmetic),func():menu_kind="style";build_ui())
+			style.name="CampaignStyle"
+			var main:=action(t("back"),return_main)
+			main.name="CampaignBriefingMain"
+			# Paired rows keep the briefing as short as it was before the style page.
+			if report!=null:
+				CampaignFieldUI.pair(self,report,style)
+				column.move_child(main,-1)
+			else:CampaignFieldUI.pair(self,style,main)
 		"help":
 			# Two short instruction pairs keep the real chosen font and 200%
 			# text readable. System fonts have different line heights on Linux,
@@ -568,6 +586,7 @@ func build_menu() -> void:
 			action(t(confirm_key),confirm_restart).name="CampaignConfirmRestart"
 		"map":CampaignFieldUI.build_map(self)
 		"equipment":CampaignFieldUI.build_equipment(self)
+		"style":CampaignCosmetics.build_page(self)
 		"dead":
 			column.add_child(paragraph(old("score")+" %05d · " % world.score+t(world.checkpoint),20))
 			action(t("restart"),begin_new,true).name="CampaignRestart"
@@ -577,15 +596,21 @@ func build_menu() -> void:
 			if compact:
 				column.add_theme_constant_override("separation",6)
 				menu.add_theme_stylebox_override("panel",options.style("surface","border",12))
+			# Landscape: score and rank share one row, leaving room for the share action.
+			var head:BoxContainer=VBoxContainer.new() if portrait else HBoxContainer.new();head.name="CampaignResultHead";head.add_theme_constant_override("separation",16);column.add_child(head)
 			result_score=headline("",28 if compact else 34)
 			result_score.add_theme_color_override("font_color",options.color("accent"))
-			result_score.name="CampaignResultScore";column.add_child(result_score)
+			result_score.name="CampaignResultScore";head.add_child(result_score)
+			result_score.size_flags_horizontal=Control.SIZE_EXPAND_FILL;result_score.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 			update_result_score(0.)
 			var rescues:=world.life_rescues()
 			var grade:=CampaignRank.grade(world)
 			var rank:=headline(t("rank_label")%grade+(" · "+t("rank_perfect") if grade=="S" else (" · "+t("rank_great") if grade=="A" else "")),24 if compact else 26)
 			rank.add_theme_color_override("font_color",options.color("success" if grade in ["S","A"] else "accent"))
-			rank.name="CampaignRank";column.add_child(rank)
+			rank.name="CampaignRank";head.add_child(rank)
+			rank.size_flags_horizontal=Control.SIZE_EXPAND_FILL;rank.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT if portrait else HORIZONTAL_ALIGNMENT_RIGHT;rank.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+			collect_style_news()
+			if not style_news.is_empty():add_style_news()
 			if not compact:
 				var advice:=CampaignRank.advice(world)
 				column.add_child(paragraph(t("rank_all") if advice.is_empty() else t("rank_next")%[str(advice.grade),t("rank_part_"+str(advice.part))],17))
@@ -594,15 +619,25 @@ func build_menu() -> void:
 				column.add_child(paragraph(t("life_rescues")+" %d · "%rescues+t("elapsed")+" "+elapsed_time(world.time)+" · "+t("continue_count")+" %d"%world.continues_used,18))
 				if new_best:column.add_child(paragraph(t("new_best"),17))
 			if not compact and world.daily!="":
-				column.add_child(paragraph(t("daily_route")+" "+world.daily+" · "+t("daily_best")%int(Dictionary(saved.get("daily_best",{})).get(world.daily,world.score)),17))
+				var days:=CampaignProgress.streak(saved,CampaignProgress.daily_key())
+				var daily_line:=paragraph(t("daily_route")+" "+world.daily+" · "+t("daily_best")%int(Dictionary(saved.get("daily_best",{})).get(world.daily,world.score))+(" · "+t("streak_days")%days if days>0 else ""),17)
+				daily_line.name="CampaignResultDaily";column.add_child(daily_line)
 			column.add_child(paragraph(t("to_be_continued"),20))
 			var replay:=action(t("restart"),begin_new,true);replay.name="CampaignReplay"
+			var share:=action(t("share"),share_result);share.name="CampaignShare"
 			var details:=action(t("details"),func():detail_page=0;menu_kind="result_details";build_ui());details.name="CampaignReportDetails"
 			var back:=action(t("back"),return_main);back.name="CampaignReportMain"
 			if (not portrait and view_w>=960.) or compact:
 				var controls:=HBoxContainer.new();controls.add_theme_constant_override("separation",8);column.add_child(controls)
-				for button in ([details,back] if portrait else [replay,details,back]):
+				for button in ([details,back] if portrait else [replay,share,details,back]):
 					button.reparent(controls);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+				if portrait:
+					CampaignFieldUI.pair(self,replay,share)
+					column.move_child(controls,-1)
+			else:
+				# Tall portrait: Share sits beside New mission instead of adding a row.
+				var row:=CampaignFieldUI.pair(self,replay,share)
+				column.move_child(row,details.get_index())
 		"result_details":build_report_details()
 		"settings":build_settings()
 		"outro":
@@ -633,9 +668,9 @@ func update_result_score(dt: float) -> void:
 	result_tick=tick
 
 func fit_menu(target: PanelContainer) -> void:
-	if menu_kind in ["complete","paused","map","equipment","settings","confirm_restart"]:await get_tree().process_frame
+	if menu_kind in ["complete","paused","map","equipment","settings","confirm_restart","style","briefing"]:await get_tree().process_frame
 	if not is_instance_valid(target) or not target.is_inside_tree() or not target.is_visible_in_tree(): return
-	if menu_kind in ["paused","map","equipment","settings","confirm_restart"] and target.get_combined_minimum_size().y>view_h-16.:
+	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style"] and target.get_combined_minimum_size().y>view_h-16.:
 		var scroll:=ScrollContainer.new()
 		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.follow_focus=true
@@ -666,6 +701,7 @@ func menu_back() -> bool:
 		"confirm_restart":cancel_restart();return true
 		"map","equipment":menu_kind="paused";build_ui();return true
 		"settings":menu_kind=menu_previous;build_ui();return true
+		"style":menu_kind="briefing";build_ui();return true
 		"result_details":menu_kind="complete";build_ui();return true
 		"help":finish_help();return true
 		"briefing":return_main();return true
@@ -1044,7 +1080,7 @@ func begin_new(daily_key: String="") -> void:
 	hud_goal_context=""
 	walk_assist_needs_step=false
 	var hero: String=CampaignProgress.daily_hero(daily_key) if daily_key!="" else selected_hero
-	checkpoint_invalid=false;world.begin(hero,false,daily_key);world.state="playing";menu_kind=""
+	checkpoint_invalid=false;world.begin(hero,false,daily_key);world.state="playing";menu_kind="";style_news=[]
 	CampaignStory.opening(world)
 	presentation_stage="";presentation_time=0.
 	help_step=0;help_return="";outro_step=0;boss_announced=false
@@ -1055,7 +1091,7 @@ func resume_saved() -> void:
 	if not saved_can_resume():return
 	if not world.restore(saved):checkpoint_invalid=true;world.begin(selected_hero);build_ui();return
 	walk_assist_needs_step=world.entry_guard
-	hud_goal_context=""
+	hud_goal_context="";style_news=[]
 	selected_hero=world.character
 	menu_kind="continue_offer" if world.state=="continue_offer" else ""
 	help_step=0;boss_announced=bool(world.boss.get("engaged",false))
@@ -1091,7 +1127,7 @@ func load_checkpoint() -> void:
 		var probe:=AionCampaignWorld.new()
 		if probe.restore(parsed):
 			if not parsed.get("performance",{}) is Dictionary:parsed.performance={}
-			saved=parsed;return
+			saved=parsed;restore_cosmetic();return
 	checkpoint_invalid=true
 
 func save_checkpoint() -> void:
@@ -1111,7 +1147,10 @@ func save_checkpoint() -> void:
 			records[key]=record
 	data.performance=records
 	CampaignProgress.merge_profile(saved,world,data)
-	var content:=JSON.stringify(data)
+	save_ok=write_save(JSON.stringify(data))
+	if save_ok:saved=data.duplicate(true)
+
+func write_save(content: String) -> bool:
 	var file:=FileAccess.open("user://campaign.tmp",FileAccess.WRITE)
 	var disk_ok:=false
 	if file!=null:
@@ -1121,8 +1160,44 @@ func save_checkpoint() -> void:
 	if OS.has_feature("web"):
 		mirror_ok=bool(JavaScriptBridge.eval("(()=>{try{localStorage.setItem('aion.campaign.v1',"+JSON.stringify(content)+");return localStorage.getItem('aion.campaign.v1')==="+JSON.stringify(content)+"}catch(_){return false}})()"))
 		JavaScriptBridge.force_fs_sync()
-	save_ok=disk_ok or mirror_ok
-	if save_ok:saved=data.duplicate(true)
+	return disk_ok or mirror_ok
+
+## Writes profile-only changes (style choice, announced styles) into the saved
+## checkpoint as it is, without touching the mission state it holds.
+func persist_profile() -> bool:
+	if saved.is_empty() or workshop!=null:return false
+	return write_save(JSON.stringify(saved))
+
+func restore_cosmetic() -> void:
+	cosmetic=CampaignCosmetics.resolve(saved,saved.get("cosmetic",""))
+
+## Announces newly earned styles once: they are marked as seen right away and
+## stay listed on this screen until the next mission starts.
+func collect_style_news() -> void:
+	if not style_news.is_empty() or saved.is_empty():return
+	var fresh:=CampaignCosmetics.fresh(saved)
+	if fresh.is_empty():return
+	style_news=fresh
+	saved["cosmetics_seen"]=CampaignCosmetics.seen(saved)+fresh
+	persist_profile()
+
+func add_style_news() -> void:
+	var news:=paragraph(t("style_unlocked")%", ".join(style_news.map(func(id):return t("style_"+str(id)))),17)
+	news.name="CampaignStyleUnlocked"
+	news.add_theme_color_override("font_color",options.color("success"))
+	column.add_child(news)
+
+func share_result() -> void:
+	share_last=CampaignShare.line(self,CampaignProgress.daily_key())
+	var how:=CampaignShare.send(share_last)
+	var button: Button=find_child("CampaignShare",true,false)
+	if button==null:return
+	button.text=t("share_opened" if how=="share" else "share_copied")
+	button.accessibility_name=button.text
+	var generation:=ui_generation
+	get_tree().create_timer(2.).timeout.connect(func():
+		if is_instance_valid(button) and generation==ui_generation:
+			button.text=t("share");button.accessibility_name=button.text)
 
 func release_all() -> void:
 	# Pause clears input sources but retains the frozen visible aim. Menu and

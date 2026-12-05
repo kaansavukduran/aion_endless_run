@@ -301,6 +301,7 @@ func draw_world() -> void:
 	if host.motion_enabled and not host.options.reduced_motion:
 		MissionHeroArt.draw_shell_contacts(self)
 	MissionHeroArt.draw_sprint_fire(self,false)
+	draw_sprint_sparkles()
 	if not bool(world.mount.ridden) and world.mount_transition.is_empty():
 		draw_pose(pose,world.player,int(M1CombatArt.body_spec(world).mirror),1.,tint)
 	if not world.mount_transition.is_empty():
@@ -403,10 +404,11 @@ func draw_world() -> void:
 			CampaignProjectileArt.draw_armour_chip(self,blast)
 			continue
 		CampaignEffectsArt.draw_energy_impact(self,blast)
+	var inks:=chain_inks()
 	for popup in world.score_popups:
 		# Longer chains print larger and warmer, so a streak reads at phone scale.
 		var tier: int=clampi(int(popup.chain)-1,0,4)
-		caption(host.t("chain_bonus")%[int(popup.bonus),int(popup.chain)],at(Vector2(popup.p)-Vector2(0,float(popup.age)*24.)),host.font_size(14+tier*2),CHAIN_INK[tier])
+		caption(host.t("chain_bonus")%[int(popup.bonus),int(popup.chain)],at(Vector2(popup.p)-Vector2(0,float(popup.age)*24.)),host.font_size(14+tier*2),inks[tier])
 	draw_chain_badge()
 	draw_assists()
 	draw_combat_cues()
@@ -608,6 +610,41 @@ func draw_berry(p: Vector2,known: bool) -> void:
 
 const CHAIN_INK := [Color("fff2d4"),Color("ffe7b0"),Color("ffd77f"),Color("ffc35a"),Color("ffad3d")]
 
+## The host's chosen visual style; hosts without one draw the original look.
+func cosmetic() -> String:
+	var id=host.get("cosmetic") if host!=null else null
+	return str(id) if id is String else CampaignCosmetics.DEFAULT
+
+func chain_inks() -> Array:
+	return CampaignCosmetics.chain_ink(cosmetic(),CHAIN_INK)
+
+## World positions of a few sparks behind the hero while sprinting on foot;
+## empty without a trail style or with reduced motion. They come from the
+## distance walked, so nothing is stored and nothing is simulated.
+func sprint_sparkles() -> Array[Vector2]:
+	var points: Array[Vector2]=[]
+	if CampaignCosmetics.trail(cosmetic()).a<=0. or host.options.reduced_motion or not host.motion_enabled:return points
+	if not world.boost_held or bool(world.mount.ridden) or world.state!="playing" or not world.grounded() or absf(world.velocity.x)<=1.:return points
+	var behind: float=-1. if world.velocity.x>0. else 1.
+	var phase: float=fposmod(world.walk_distance,36.)
+	for i in 4:
+		points.append(world.player+Vector2(behind*(34.+i*24.+phase*.6),-(22.+float((i*37)%4)*12.)))
+	return points
+
+func draw_sprint_sparkles() -> void:
+	var ink:=CampaignCosmetics.trail(cosmetic())
+	var outline:=Color("2a1b2e")
+	var points:=sprint_sparkles()
+	for i in points.size():
+		var p:=at(points[i])
+		var fade: float=1.-float(i)*.2
+		var arm: float=7. if i%2==0 else 5.
+		# A small four-point glint with a dark rim, readable on sky and stone.
+		var bars:=[Rect2(p.x-arm,p.y-1.,arm*2.,2.),Rect2(p.x-1.,p.y-arm,2.,arm*2.)]
+		for bar in bars:draw_rect(bar.grow(1.),Color(outline,.7*fade))
+		for bar in bars:draw_rect(bar,Color(ink,.95*fade))
+		draw_rect(Rect2(p-Vector2(2.,2.),Vector2(4.,4.)),Color(Color.WHITE,.9*fade))
+
 ## The live chain above the hero: count, and a bar for the time left to extend it.
 func draw_chain_badge() -> void:
 	if world.chain<2 or world.state!="playing":return
@@ -621,10 +658,11 @@ func draw_chain_badge() -> void:
 	var top:=Vector2(left,maxf(host.world_hud_bottom(left,left+width)+size+8.,head.y))
 	var outline:=Color("2a1b2e")
 	for offset in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1)]:caption(label,top+offset*2.,size,outline)
-	caption(label,top,size,CHAIN_INK[mini(tier+1,4)])
+	var inks:=chain_inks()
+	caption(label,top,size,inks[mini(tier+1,4)])
 	var bar:=Rect2(top+Vector2(0,6),Vector2(width,5))
 	draw_rect(bar,outline)
-	draw_rect(Rect2(bar.position+Vector2(1,1),Vector2((bar.size.x-2.)*clampf(world.chain_time/CampaignStyle.CHAIN_WINDOW,0.,1.),3)),CHAIN_INK[mini(tier+1,4)])
+	draw_rect(Rect2(bar.position+Vector2(1,1),Vector2((bar.size.x-2.)*clampf(world.chain_time/CampaignStyle.CHAIN_WINDOW,0.,1.),3)),inks[mini(tier+1,4)])
 
 func caption(value: String,p: Vector2,size: int,ink: Color=Color("fff2d4")) -> void:
 	if font!=null: draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,ink)
