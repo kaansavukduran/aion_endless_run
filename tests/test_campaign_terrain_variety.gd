@@ -154,7 +154,21 @@ func material_support() -> void:
 	var after:=terrain.campaign_surface_strips(w,5301.7,200.)
 	check(before[1].world_x==after[1].world_x and before[1].y==after[1].y,"Camera subpixel movement cannot reshape a hillside column")
 
+func panorama_support() -> void:
+	for stage: String in CampaignEnvironmentView.PANORAMA_FOCUS:
+		var texture:=load("res://assets/m1-panorama-%s.png" % stage) as Texture2D
+		check(texture!=null and texture.get_width()>720,"Each authored stage has its own loaded panorama: "+stage)
+		var track: Vector2=CampaignEnvironmentView.PANORAMA_FOCUS[stage]
+		for viewport in [Vector2(393,873),Vector2(873,393),Vector2(1280,720),Vector2(2560,1080)]:
+			for focus in [track.x,(track.x+track.y)*.5,track.y]:
+				var bounds:=CampaignEnvironmentView.panorama_rect(texture.get_size(),viewport,focus)
+				check(bounds.encloses(Rect2(Vector2.ZERO,viewport)),"The single panorama covers the whole view at every travel position")
+			var start:=CampaignEnvironmentView.panorama_rect(texture.get_size(),viewport,track.x)
+			var finish:=CampaignEnvironmentView.panorama_rect(texture.get_size(),viewport,track.y)
+			check(start.position.x>=finish.position.x,"Camera travels forward without repeating or mirroring the source")
+
 func run() -> void:
 	safe_main_lanes();upper_routes();bridge_and_skimmer();camera_and_cover();saved_revision();material_support()
+	panorama_support()
 	print("RESULT: %d campaign terrain-variety checks, %d failures"%[checks,failures])
 	quit(1 if failures else 0)

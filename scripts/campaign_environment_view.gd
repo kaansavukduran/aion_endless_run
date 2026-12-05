@@ -3,6 +3,11 @@ extends RefCounted
 const BRANCH_PANORAMA := "res://assets/campaign-panorama.png"
 const BRANCH_ROWS := {"water":0,"terrace":1,"roots":2}
 const SHARED_BACKDROPS := {"fork_one":"quay","fork_two":"terrace","canopy":"causeway"}
+const PANORAMA_FOCUS := {
+	"shore":Vector2(.63,.86),
+	"quay":Vector2(.47,.83),
+	"arena":Vector2(.44,.55),
+}
 const BACKDROP_SHADE := {
 	"shore":Color("344946"),"quay":Color("3e413e"),"causeway":Color("384842"),
 	"water":Color("263d4b"),"terrace":Color("39454b"),"roots":Color("352c3f"),
@@ -10,13 +15,36 @@ const BACKDROP_SHADE := {
 }
 
 static var _backgrounds: Dictionary
+static var _panorama_key := ""
+static var _panorama: Texture2D
+
+static func prepare_panorama(section: String) -> void:
+	if section==_panorama_key:return
+	_panorama_key=section
+	_panorama=null
+	if PANORAMA_FOCUS.has(section):
+		_panorama=load("res://assets/m1-panorama-%s.png" % section) as Texture2D
+
+static func panorama_rect(source: Vector2,viewport: Vector2,focus: float) -> Rect2:
+	var scale:=maxf(viewport.x*1.07/source.x,viewport.y/source.y)
+	var size:=(source*scale).ceil()
+	var x:=clampf(size.x*focus-viewport.x*.5,0.,size.x-viewport.x)
+	return Rect2(Vector2(-roundf(x),viewport.y-size.y),size)
 
 static func background(v) -> void:
 	var section: String=v.world.section
+	var animated: bool=v.host.motion_enabled and not v.host.options.reduced_motion
+	prepare_panorama(section)
+	if _panorama!=null:
+		var focal_track: Vector2=PANORAMA_FOCUS[section]
+		var distance:=maxf(1.,v.world.length()-v.scene_w)
+		var progress:=clampf(v.camera_x/distance,0.,1.) if animated else .5
+		var bounds:=panorama_rect(_panorama.get_size(),Vector2(v.scene_w,v.scene_h),lerpf(focal_track.x,focal_track.y,progress))
+		v.draw_texture_rect(_panorama,bounds,false)
+		return
 	var key: String=SHARED_BACKDROPS.get(section,section)
 	var branch:=BRANCH_ROWS.has(key)
 	var texture:=background_texture(key,v.world.biome())
-	var animated: bool=v.host.motion_enabled and not v.host.options.reduced_motion
 	var travel: float=v.camera_x*(.12 if branch else .13) if animated else 0.
 	var aspect:=float(texture.get_width())/texture.get_height()
 	var height: float=ceilf(maxf(v.scene_h,v.scene_w/aspect)*1.1 if branch else v.scene_h)
