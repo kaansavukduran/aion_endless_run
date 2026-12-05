@@ -82,8 +82,27 @@ var workshop_title: Label
 var workshop_portrait: TextureRect
 var workshop_exit_blocked := false
 var workshop_bomb_aim_seen := false
+## Game feel (CampaignFeel): hit-stop seconds still to hold, the gap before the
+## next freeze and the time already held in this one; shake and haptic timers.
 var impact_hold := 0.
 var impact_cooldown := 0.
+var impact_spent := 0.
+var shake_time := 0.
+var shake_length := 0.
+var shake_amp := 0.
+var shake_clock := 0.
+var haptic_wait := 0.
+var haptic_pulses := 0
+var handheld_vibration := -1
+## Off only in tests that compare a run with and without feel.
+var feel_enabled := true
+## Main-menu "Gentle camera and lightning effects" (prefs/effects); gates shake.
+var effects_enabled := true
+## The touch sprint hint and the rule that retires it for the run.
+var boost_hint: Label
+var hint_play := 0.
+var hint_done := false
+var hint_alpha := 1.
 var defeat_sound_wait := 0.
 var native_diagnostics := preload("res://scripts/campaign_native_diagnostics.gd").new()
 var options := RunnerInterfaceOptions.new()
@@ -217,6 +236,7 @@ func _ready() -> void:
 	auto_walk=bool(cfg.get_value("prefs","campaign_auto_walk",false))
 	audio_enabled=bool(cfg.get_value("prefs","audio",true));audio_volume=float(cfg.get_value("prefs","volume",.45))
 	motion_enabled=bool(cfg.get_value("prefs","motion",true))
+	effects_enabled=bool(cfg.get_value("prefs","effects",true))
 	touch_mode=OS.has_feature("mobile")
 	if OS.has_feature("web"): touch_mode=bool(JavaScriptBridge.eval("matchMedia('(pointer:coarse)').matches"))
 	load_checkpoint()
@@ -486,6 +506,7 @@ func build_touch() -> void:
 		# Beside the stick, inside the control band: it never covers the field.
 		hint.position=Vector2(stick.size.x+10.,stick.size.y-hint.get_combined_minimum_size().y-6.)
 	else:hint.position=Vector2(0,-hint.get_combined_minimum_size().y-4.)
+	boost_hint=hint;CampaignFeel.apply_hint(self)
 
 func update_result_score(dt: float) -> void: CampaignMenus.update_result_score(self,dt)
 
@@ -595,7 +616,8 @@ func begin_workshop() -> void:
 	world=AionCampaignWorld.new()
 	world.begin(selected_hero,true,"",workshop.quick)
 	view.world=world
-	menu_kind="";help_return="";fade=-1.;impact_hold=0.
+	menu_kind="";help_return="";fade=-1.;CampaignFeel.reset(self)
+	if workshop_return==null:CampaignFeel.reset_hint(self)
 	view.camera_x=0.;view.camera_y=0.;camera_pan_x=0.
 	build_ui()
 
@@ -611,7 +633,7 @@ func finish_workshop() -> void:
 	if workshop_return!=null:
 		release_all()
 		workshop=null
-		world=workshop_return;view.world=world;workshop_return=null
+		world=workshop_return;view.world=world;workshop_return=null;CampaignFeel.reset(self)
 		view.camera_x=workshop_camera.x;view.camera_y=workshop_camera.y;camera_pan_x=workshop_camera.z
 		menu_kind="paused"
 		build_ui()
@@ -745,7 +767,8 @@ func begin_new(daily_key: String="") -> void:
 	CampaignStory.opening(world)
 	presentation_stage="";presentation_time=0.
 	help_step=0;help_return="";outro_step=0;boss_announced=false
-	view.camera_x=0.;view.camera_y=0.;camera_pan_x=0.;impact_hold=0.;complete_presented=false;new_best=false
+	view.camera_x=0.;view.camera_y=0.;camera_pan_x=0.;complete_presented=false;new_best=false
+	CampaignFeel.reset(self);CampaignFeel.reset_hint(self)
 	save_checkpoint();sound("mission_start");build_ui()
 
 func resume_saved() -> void:
@@ -845,7 +868,7 @@ func advance_travel(dt: float) -> void:
 	var duration:=travel_duration();var midpoint:=duration*.5
 	fade+=clampf(dt,0.,.05)
 	if fade>=midpoint and not fade_loaded:
-		world.finish_travel();release_all();view.camera_x=0.;view.camera_y=0.
+		world.finish_travel();release_all();view.camera_x=0.;view.camera_y=0.;CampaignFeel.reset(self)
 		fade_loaded=true;boss_announced=false;save_checkpoint()
 	fade_panel.color.a=clampf(fade/midpoint if not fade_loaded else (duration-fade)/midpoint,0.,1.)
 	if fade>=duration:
@@ -930,7 +953,7 @@ func update_campaign_camera(dt: float,snap: bool=false) -> void:
 	world.recovery_view=Rect2(view.camera_x,view.camera_y-view.ground,view.scene_w,view.ground+60.)
 
 func _process(dt: float) -> void:
-	impact_cooldown=maxf(0.,impact_cooldown-dt);defeat_sound_wait=maxf(0.,defeat_sound_wait-dt)
+	CampaignFeel.tick(self,dt);defeat_sound_wait=maxf(0.,defeat_sound_wait-dt)
 	native_diagnostics.step(dt)
 	world.pose_motion_enabled=motion_enabled and not options.reduced_motion
 	if not is_instance_valid(view):return
@@ -942,15 +965,19 @@ func _process(dt: float) -> void:
 	update_result_score(dt)
 	pad_menu_wait=maxf(0.,pad_menu_wait-dt)
 	CampaignInput.poll_pad(self)
+	# Hit-stop holds whole world steps on real time. Inputs keep landing on the
+	# world (presses latch, held keys stay held) and act on the next step.
+	var steppable: bool=application_active and ((world.state=="playing" and menu_kind=="" and fade<0.) or world.state in ["victory","dying"])
+	var frozen: bool=steppable and CampaignFeel.hold_frame(self,dt)
+	var boss_phase_before:=int(world.boss.get("phase",0))
+	var step_dt:=0.
 	if world.state=="playing" and menu_kind=="" and fade<0. and application_active:
-		update_arcade_aim(clampf(dt,0.,.05))
+		if not frozen:update_arcade_aim(clampf(dt,0.,.05))
 		CampaignInput.discard_compact_actions(self)
 		if (stick_touch>=0 or mouse_stick):world.boost_held=absf(world.move_axis.x)>.85 or not Dictionary(held.get("boost",{})).is_empty()
-		var simulation_dt: float=clampf(dt,0.,.05)
-		if impact_hold>0. and motion_enabled and not options.reduced_motion:
-			var held_time: float=minf(impact_hold,simulation_dt);impact_hold-=held_time;simulation_dt-=held_time
-		else:impact_hold=0.
+		var simulation_dt: float=0. if frozen else clampf(dt,0.,.05)
 		if simulation_dt>0.:
+			step_dt=simulation_dt
 			world.step(simulation_dt,dt)
 			CampaignInput.update_grenade_aim(self,simulation_dt)
 			var drag_canceled:=grenade_drag_started and grenade_drag.length()<16.
@@ -974,7 +1001,7 @@ func _process(dt: float) -> void:
 		var area:=Rect2(view.camera_x,view.camera_y-view.ground,view.scene_w,view.ground+60.)
 		CampaignLives.start_entry(world,area)
 		view.camera_x=world.recovery_view.position.x
-	if world.state in ["victory","dying","respawn"] and application_active:world.step(dt)
+	if world.state in ["victory","dying","respawn"] and application_active and not frozen:world.step(dt)
 	if world.state=="continue_offer" and menu_kind=="continue_offer":
 		var visible_play:=application_active
 		if OS.has_feature("web"):visible_play=visible_play and not bool(JavaScriptBridge.eval("document.hidden || !document.hasFocus()"))
@@ -1000,13 +1027,15 @@ func _process(dt: float) -> void:
 	for event in world.pending_events:
 		if event in ["checkpoint","rescue","rescue_gift","secret","story_clue","mechanism","life_changed","vehicle_impact","vehicle_wreck","shield_hit","boss_supply","turret_break"]:
 			checkpoint_dirty=true
-		if event=="enemy" and impact_cooldown<=0. and motion_enabled and not options.reduced_motion and world.state=="playing":impact_hold=.035;impact_cooldown=.18
 		CampaignAudio.dispatch(self,event)
+	CampaignFeel.react(self,world.pending_events,boss_phase_before,step_dt)
 	if checkpoint_dirty and menu_kind!="briefing":save_checkpoint()
 	world.pending_events.clear()
+	CampaignFeel.update_hint(self,dt,step_dt)
 	# Camera movement follows physics, never an atlas bounding box or ear tip.
+	# A held world holds the camera too; shake is a separate draw offset.
 	var old_camera:=Vector2(view.camera_x,view.camera_y)
-	update_campaign_camera(dt)
+	if not frozen:update_campaign_camera(dt)
 	if world.state!="paused" or not old_camera.is_equal_approx(Vector2(view.camera_x,view.camera_y)):
 		view.queue_redraw()
 	update_hud()

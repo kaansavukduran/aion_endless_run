@@ -128,5 +128,3 @@ static func sound(host: AionCampaignGame,event: String) -> void:
 		if not voice.playing:
 			voice.stream=host.sound_cache[event];voice.volume_db=linear_to_db(maxf(.001,host.audio_volume));voice.play()
 			break
-	if event=="hurt" and host.pad.haptics:
-		for id in Input.get_connected_joypads():Input.start_joy_vibration(id,.2,.35,.1)
