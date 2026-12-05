@@ -1,5 +1,9 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.71.0 · Kök Motoru evreleri
+
+İkinci ve üçüncü evrenin bekleme, hazırlık ve saldırı pozları ayrı çizimdir. Kaynak paftada port, çekirdek ve zemin noktaları ayrı ölçülür. Sağlam kareler ve enkaz akışı dâhil 18 etkin hücre vardır. [Faz kaynakları](art-source/root-engine-phase-keys.png)
+
 ## 0.70.9 · Dede ve bekçi ölçeği
 
 Atölye rehberinin dört yeni paftası ortak ayak çizgisinde. Aynı kaynak konuşma portresini de besliyor. Fener bekçileri artık dik duran Aion’un 1,36 katı, teknisyen 1,31 katı boyda. Hediye çantası bu ortak ölçüyü kullanır. [Dede kaynak paftası](art-source/m1-workshop-elder-poses.png)
@@ -61,7 +65,7 @@ Pafta yenilerken bir kareyi normal oyun yakınlığında ve hareket içinde kont
 Üretim paftaları [art-source](art-source/) altında paket dışında tutulur. Pillow ile aşağıdaki komutları çalıştır.
 
 ```sh
-python3 packaging/draw_m1_root_engine_body.py docs/art-source/root-engine-reference.png docs/art-source/root-engine-poses.png
+python3 packaging/draw_m1_root_engine_body.py docs/art-source/root-engine-reference.png docs/art-source/root-engine-poses.png docs/art-source/root-engine-phase-keys.png
 python3 packaging/draw_campaign_pixel_pass.py
 python3 packaging/draw_m1_machine_poses.py
 python3 packaging/draw_m1_hive_defeat.py

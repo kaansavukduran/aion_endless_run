@@ -28,6 +28,16 @@ KEY_MOUNTS = [
     ((54, 293), (116, 308), (164, 295)),
     ((266, 304), (322, 322), (374, 303)),
 ]
+# Per-cell centers in the new 512px pose keys. The hit locations remain the
+# same when the chassis gets low for a dash or raises a foot for the roots.
+PHASE_MOUNTS = [
+    ((154,302),(285,353),(386,283)),
+    ((111,184),(264,265),(381,229)),
+    ((147,247),(294,292),(392,247)),
+    ((142,208),(290,285),(394,246)),
+    ((84,246),(191,275),(307,266)),
+    ((108,314),(237,273),(353,229)),
+]
 
 
 def opaque_art(source):
@@ -75,11 +85,11 @@ def clean_alpha(sprite):
     return sprite
 
 
-def authored_pose(sheet, index):
+def authored_pose(sheet, index, phase_key=False):
     raw_x, raw_y = index % 3 * 512, index // 3 * 512
     sprite = clean_alpha(sheet.crop((raw_x, raw_y, raw_x + 512, raw_y + 512)))
     bounds = sprite.getbbox()
-    if index == 5:
+    if index == 5 and not phase_key:
         art = sprite.crop(bounds)
         # The separate wreck drawing keeps its proportions and broken plates.
         art.thumbnail((306, 218), Image.Resampling.LANCZOS)
@@ -90,9 +100,14 @@ def authored_pose(sheet, index):
     columns = [6, 92, 193, 265, 319]
     rows = [[9, 144, 177, 296], [9, 144, 177, 296],
             [33, 144, 177, 296], [9, 144, 177, 296], [30, 144, 177, 296]]
-    dest_y = rows[index]
-    source = [(round(x * 1536 / 630 - raw_x), round(y * 1024 / 420 - raw_y))
-              for x, y in KEY_MOUNTS[index]]
+    if phase_key:
+        crown = [28,7,19,17,36,10]
+        dest_y = [crown[index],144,177,296]
+        source = PHASE_MOUNTS[index]
+    else:
+        dest_y = rows[index]
+        source = [(round(x * 1536 / 630 - raw_x), round(y * 1024 / 420 - raw_y))
+                  for x, y in KEY_MOUNTS[index]]
     source_x = [bounds[0], *[x for x, _ in source], bounds[2]]
     left, core, right = [y for _, y in source]
     source_y = [[bounds[1]] * 5,
@@ -107,8 +122,14 @@ def authored_pose(sheet, index):
             y10, y11 = source_y[row+1][col:col+2]
             dest = (columns[col], dest_y[row], columns[col+1], dest_y[row+1])
             mesh.append((dest, (a,y00,a,y10,b,y11,b,y01)))
-    posed = sprite.transform(CELL, Image.Transform.MESH, mesh, Image.Resampling.BICUBIC)
-    return clean_alpha(posed)
+    posed = clean_alpha(sprite.transform(CELL, Image.Transform.MESH, mesh, Image.Resampling.BICUBIC))
+    if phase_key and posed.getbbox()[3]!=PIVOT[1]:
+        # Seat the sole without moving any of the chest/port registration.
+        sole = posed.crop((0,177,CELL[0],posed.getbbox()[3]))
+        sole = clean_alpha(sole.resize((CELL[0],PIVOT[1]-177),Image.Resampling.BICUBIC))
+        posed.paste((0,0,0,0),(0,177,CELL[0],CELL[1]))
+        posed.alpha_composite(sole,(0,177))
+    return posed
 
 
 def stress(source, phase, intensity):
@@ -237,6 +258,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
     parser.add_argument("keys", type=Path, help="Six separately drawn production poses")
+    parser.add_argument("phase_keys", type=Path, help="Six stance, windup and attack keys for phases two and three")
     args = parser.parse_args()
     source = args.reference
     base = opaque_art(Image.open(source))
@@ -254,8 +276,15 @@ def main():
         stress(recovery, 3, 3), stress(windup, 3, 1),
         stress(wreck, 2, 0), wreck,
     ]
+    phase_keys = Image.open(args.phase_keys)
+    assert phase_keys.size == (1536, 1024)
+    phase_poses = [stress(authored_pose(phase_keys,index,phase_key=True),
+                          2 if index<3 else 3,index%3)
+                   for index in range(6)]
+    frames[8:12] = [phase_poses[index] for index in (1,2,4,5)]
+    frames.extend([phase_poses[0],phase_poses[3]])
     source_cell = (CELL[0] * 2, CELL[1] * 2)
-    sheet = Image.new("RGBA", (source_cell[0] * 4, source_cell[1] * 4))
+    sheet = Image.new("RGBA", (source_cell[0] * 4, source_cell[1] * ((len(frames)+3)//4)))
     hashes = []
     for index, frame in enumerate(frames):
         cell = ImageOps.scale(frame, 2, Image.Resampling.NEAREST)
@@ -272,6 +301,7 @@ def main():
         "source": "Original Aion Endless Run Root Engine reference, re-inked with OpenAI ImageGen, selected and registered in the project pixel pipeline.",
         "reference_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
         "authored_key_sheet_sha256": hashlib.sha256(args.keys.read_bytes()).hexdigest(),
+        "phase_key_sheet_sha256": hashlib.sha256(args.phase_keys.read_bytes()).hexdigest(),
         "distinct_frames": len(frames),
         "columns": 4,
         "frame_hashes": hashes,
