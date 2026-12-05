@@ -56,10 +56,12 @@
     } catch (error) { console.info('Aion offline storage unavailable:',error.name); }
   }
   const EARLY_ENGINE_BYTES = 4 * 1024 * 1024;
-  async function loadPack(url, expected, progress, trusted) {
+  // splash=false: a pack fetched while the game runs; the game draws its own
+  // progress, so the boot overlay and boot state are left alone.
+  async function loadPack(url, expected, progress, trusted, splash = true, verifying = null) {
     let last;
     for (let attempt = 0; attempt < 3; attempt++) {
-      state.attempts++; stamp('downloading'); notice(words[0]);
+      if (splash) { state.attempts++; stamp('downloading'); notice(words[0]); }
       try {
         const response = await fetch(url, {cache:attempt ? 'reload':'default'});
         if (response.status !== 200 || /text\/html|application\/json/i.test(response.headers.get('Content-Type') || '')) {
@@ -79,6 +81,7 @@
               bytes.set(part.value,size); size += part.value.byteLength;
               if (size >= Math.min(EARLY_ENGINE_BYTES,expected.bytes) && bytes[0]===71 && bytes[1]===68 && bytes[2]===80 && bytes[3]===67) trusted?.();
               progress?.(size,expected.bytes);
+              if (!splash) continue;
               paintSegments(size/expected.bytes);
               const output=document.getElementById('aion-loading-percent');
               if(output)output.textContent=Math.floor(size/expected.bytes*100)+'%';
@@ -87,7 +90,7 @@
           if (size !== expected.bytes) throw new Error('pack-incomplete:'+size);
           buffer = bytes.buffer;
         } else { buffer = await response.arrayBuffer(); }
-        stamp('verifying'); notice(words[1]);
+        if (splash) { stamp('verifying'); notice(words[1]); } else verifying?.();
         const header = new Uint8Array(buffer,0,Math.min(4,buffer.byteLength));
         if (buffer.byteLength !== expected.bytes || header.join(',') !== '71,68,80,67') throw new Error('pack-invalid-header-or-size');
         const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -159,13 +162,36 @@
     stamp('starting'); notice(words[1]);
     try {
       const result = await engine.startGame({...options,onProgress:()=>{},mainPack:PACK_PATH});
+      gameEngine = engine;
       stamp('ready');
       const url = new URL(location.href); url.searchParams.delete('aion-recovery'); url.searchParams.delete('retry'); history.replaceState(null,'',url);
       window.dispatchEvent(new Event('aion-game-started'));
       return result;
     } finally { engine.preloadFile = original; pack = null; }
   }
-  window.AION_BOOT = {start,failure,get state(){return {...state};}};
+  // Packs the game asks for later (RunnerDeferredArt): the same verified,
+  // cached download as the main pack, written into the engine file system.
+  const EXTRA = __EXTRA__;
+  const extras = {};
+  let gameEngine = null;
+  function extra(name) {
+    const item = extras[name];
+    if (item) return {phase:item.phase,loaded:item.loaded,total:item.total,path:item.path,error:item.error};
+    return {phase:EXTRA[name] ? 'idle' : 'failed',loaded:0,total:EXTRA[name]?.bytes || 0,path:'',error:''};
+  }
+  function loadExtra(name) {
+    const spec = EXTRA[name];
+    if (!spec || !gameEngine) return false;
+    if (extras[name] && extras[name].phase !== 'failed') return true;
+    const item = extras[name] = {phase:'downloading',loaded:0,total:spec.bytes,path:'/aion-'+name+'.pck',error:''};
+    const mark = () => { document.documentElement.dataset['extra'+name[0].toUpperCase()+name.slice(1)] = item.phase; };
+    mark();
+    loadPack(new URL(spec.file,location.href).href,spec,size => { item.loaded = size; },null,false,() => { item.phase = 'verifying'; mark(); })
+      .then(buffer => { gameEngine.copyToFS(item.path,buffer); item.loaded = item.total; item.phase = 'ready'; mark(); })
+      .catch(error => { item.phase = 'failed'; item.error = String(error?.message || error); mark(); console.warn('Aion extra pack',name,item.error); });
+    return true;
+  }
+  window.AION_BOOT = {start,failure,extra,loadExtra,get state(){return {...state};}};
   addEventListener('error',event => {
     if (state.phase !== 'ready' && ((event.target?.tagName === 'SCRIPT') || /Engine is not defined/.test(event.message || ''))) failure(new Error('engine-script-unavailable'));
   },true);

@@ -75,6 +75,11 @@ jobs:
               assert f.is_file() and f.stat().st_size==expected['bytes'],name
               with f.open('rb') as stream:actual=hashlib.file_digest(stream,'sha256').hexdigest()
               assert actual==expected['sha256'],name
+          for expected in meta.get('deferred',{}).values():
+              f=site/expected['file']
+              assert f.is_file() and f.stat().st_size==expected['bytes'],expected['file']
+              with f.open('rb') as stream:actual=hashlib.file_digest(stream,'sha256').hexdigest()
+              assert actual==expected['sha256'],expected['file']
           (site/'.nojekyll').touch()
           print('Verified',version,meta['build'],'and every fingerprinted asset')
           PYCODE

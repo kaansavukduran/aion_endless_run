@@ -197,6 +197,8 @@ jobs:
           python3 tests/browser_campaign.py --url http://127.0.0.1:8765 --evidence build/campaign-browser --combat-controls --offline
           python3 tests/browser_forge.py --url http://127.0.0.1:8765 --evidence build/forge-browser --scenario all --rescue
           python3 tests/browser_campaign_audio.py --url http://127.0.0.1:8765 --evidence build/campaign-browser-audio --seconds 30
+          python3 tests/test_web_packaging.py RealExportBudget
+          python3 tests/browser_deferred_art.py --evidence build/deferred-art-browser
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux' && always()
         with:
