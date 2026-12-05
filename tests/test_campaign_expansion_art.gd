@@ -77,6 +77,18 @@ func run() -> void:
   shapes[hash(beacon_cel.get_data())]=true
   check(beacon_cel.get_used_rect().end.y==264,"The cabinet beacon lights inside a housing with a fixed base")
  check(shapes.size()==4,"The runtime cabinet has four distinct signal states")
+ var hazards:=CampaignLockArt.HAZARDS.get_image()
+ var hazard_size:=Vector2i(CampaignLockArt.HAZARD_CELL)*2
+ for row in CampaignLockArt.TRAPS.size():
+  var distinct: Dictionary={}
+  for frame in 5:
+   var area:=Rect2i(Vector2i(frame,row)*hazard_size,hazard_size)
+   var hazard:=hazards.get_region(area)
+   var body:=hazard.get_used_rect()
+   check(body.end.y==hazard_size.y and body.position.x>0 and body.end.x<hazard_size.x,"The trap's material contacts the floor and stays within the registered sampling gutter")
+   distinct[hash(hazard.get_data())]=true
+  check(distinct.size()==5,"Each trap renders its own idle, warning, onset, active and release frames")
+ check(CampaignLockArt.hazard_frame(2.9,true)==1 and CampaignLockArt.hazard_frame(3.51,true)==2 and CampaignLockArt.hazard_frame(3.51,false)==3 and CampaignLockArt.hazard_frame(4.05,true)==4 and CampaignLockArt.hazard_frame(4.15,true)==0,"The artwork follows the real hazard pulse in both motion modes")
  var quay:=AionCampaignWorld.new()
  quay.prewarm_art=false;quay.begin("armadillo");quay.load_section("quay")
  var quay_ammo:=CampaignRoutes.QUAY_DISPATCH_AMMO
