@@ -943,8 +943,7 @@ func layout_workshop_controls() -> void:
 	workshop_portrait.size=Vector2(64.,64.)
 	workshop_portrait.visible=not first_lesson
 	var cell:=WorkshopArt.elder_frame(world.time,world.time-workshop.lesson_started,motion_enabled and not options.reduced_motion,true)
-	var portrait_region:=Rect2i(cell*WorkshopArt.ELDER_CELL+9,3,98,81)
-	var portrait_art:=RunnerSourcePixels.render_cell(WorkshopArt.elder_texture().resource_path,portrait_region)
+	var portrait_art:=WorkshopArt.elder_portrait(cell)
 	if workshop_portrait.texture!=portrait_art:workshop_portrait.texture=portrait_art
 	subtitle.position=Vector2(12. if first_lesson else 82.,guide_y)
 	workshop_advanced.visible=workshop.at_bench(world) and not workshop.advanced

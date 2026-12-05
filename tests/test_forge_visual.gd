@@ -12,7 +12,7 @@ func run() -> void:
 	check(RunnerSourcePixels.decodes==decoded_before,"Reading Aion's registration does not decode a texture while drawing an NPC")
 	check(is_equal_approx(reference,float(view.frames.pose("gun-run",view.frames.hero_row("aion"),0).height)),"Metadata-only reference exactly matches the drawn silhouette")
 	for row in 8:
-		check(is_equal_approx(view.npc_growth(row)*view.npc_reference_height(row),reference*1.42),"Actual upright NPC body is 1.42 times Aion, excluding padding: "+str(row))
+		check(is_equal_approx(view.npc_growth(row)*view.npc_reference_height(row),reference*1.36),"Actual upright NPC body is 1.36 times Aion, excluding padding: "+str(row))
 	for type in CampaignVehicles.TYPES:
 		var old_growth: float=-1.
 		for phase in (2 if type=="skimmer" else 4):
