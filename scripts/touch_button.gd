@@ -10,6 +10,8 @@ var disabled:=false
 var cooldown:=0.0
 var palette:={"pressed":"5b3d50","surface":"27212e","accent":"ffcf8c","border":"ad8d9f","text":"f5ebd9","muted":"cfbec4"}
 var font: Font
+## Smallest caption size in local units (0: no floor); hosts set it from the screen scale.
+var min_caption_size:=0
 var skins:={}
 var icons:={}
 const PIXEL:=2.0
@@ -79,8 +81,8 @@ func _draw() -> void:
  var origin: Vector2=((Vector2((size.x-icon_size.x)*.5,size.y*.13)*scale_value).round()/scale_value)+shift
  draw_texture_rect(icons[icon_key],Rect2(origin,icon_size),false)
  if font:
-  var font_size:=maxi(1,roundi(size.x*.21))
-  while font_size>16 and font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>size.x*.80:font_size-=1
+  var font_size:=maxi(maxi(1,roundi(size.x*.21)),min_caption_size)
+  while font_size>maxi(16,min_caption_size) and font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>size.x*.80:font_size-=1
   var measured:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size)
   var at: Vector2=(Vector2((size.x-measured.x)*.5,size.y*.80)*scale_value).round()/scale_value+shift
   draw_string(font,at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color(palette.muted if disabled else palette.text))

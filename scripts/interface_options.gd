@@ -11,13 +11,21 @@ const LIGHT := {
 }
 var touch_layout := "split"
 var theme_mode := "dark"
-var font_mode := "system"
+# 0.72 type system: "pixel" is Jersey 10 (the face passed to font_for) for the
+# interface with bundled Lexend for long paragraphs; "readable" is Lexend throughout. Both ship with
+# the game, so every device shows the same faces. The former device-font mode
+# ("system") is retired once by FONT_REVISION.
+const FONT_MODES := ["pixel","readable"]
+const FONT_REVISION := 2
+const LEXEND := preload("res://assets/Lexend.ttf")
+var font_mode := "pixel"
 var text_scale := 1.0
 var reduced_motion := false
 var dark := true
 var attract_enabled := true
 var colors: Dictionary = DARK
 var body_font: Font
+var paragraph_font: Font
 
 func load_from(cfg: ConfigFile) -> void:
  attract_enabled=bool(cfg.get_value("prefs","attract_enabled",true))
@@ -25,8 +33,11 @@ func load_from(cfg: ConfigFile) -> void:
  if touch_layout not in ["split","right"]:touch_layout="split"
  theme_mode=str(cfg.get_value("prefs","theme_mode","dark"))
  if theme_mode not in ["dark","light","system"]:theme_mode="dark"
- font_mode=str(cfg.get_value("prefs","font_mode","system"))
- if font_mode not in ["system","pixel"]:font_mode="system"
+ font_mode=str(cfg.get_value("prefs","font_mode","pixel"))
+ # Saves before the revision stored "system" for everyone by default; move them
+ # to the new game face once. Later explicit choices are kept.
+ if int(cfg.get_value("prefs","font_mode_revision",0))<FONT_REVISION:font_mode="pixel"
+ if font_mode not in FONT_MODES:font_mode="pixel"
  text_scale=clampf(float(cfg.get_value("prefs","text_scale",1.0)),1.0,2.0)
  var system_reduces:=DisplayServer.accessibility_should_reduce_animation()
  if OS.has_feature("web"):system_reduces=bool(JavaScriptBridge.eval("matchMedia('(prefers-reduced-motion: reduce)').matches"))
@@ -35,6 +46,7 @@ func load_from(cfg: ConfigFile) -> void:
 
 func save_to(cfg: ConfigFile) -> void:
  for key in ["theme_mode","font_mode","text_scale","reduced_motion","touch_layout","attract_enabled"]:cfg.set_value("prefs",key,get(key))
+ cfg.set_value("prefs","font_mode_revision",FONT_REVISION)
 
 func system_is_dark() -> bool:
  if OS.has_feature("web"):return bool(JavaScriptBridge.eval("matchMedia('(prefers-color-scheme: dark)').matches"))
@@ -46,23 +58,37 @@ func resolve_theme() -> bool:
  dark=next;colors=DARK if dark else LIGHT
  return changed
 
+## Jersey 10 sets a small em (condensed, short x-height): its sizes are scaled so
+## the game face reads as large as Lexend at the same nominal size. The boost
+## fades out toward 200% text, where layouts are already at their largest.
+const GAME_FACE_SCALE := 1.25
+
+func face_scale(scale: float=-1.) -> float:
+ if font_mode!="pixel":return 1.
+ var applied:=text_scale if scale<0. else scale
+ return lerpf(GAME_FACE_SCALE,1.,clampf(applied-1.,0.,1.))
+
+static func fallback_fonts() -> Array:
+ return [preload("res://assets/fonts/NotoSans-Game.ttf"),preload("res://assets/fonts/NotoSansCJK-Game.otf"),preload("res://assets/fonts/Campaign-CJK.otf"),ThemeDB.fallback_font]
+
+## Interface face (titles, buttons, HUD, numbers). Also prepares paragraph_font.
 func font_for(pixel_font: Font) -> Font:
- var multilingual: Font = preload("res://assets/fonts/NotoSansCJK-Game.otf")
- var campaign_cjk: Font = preload("res://assets/fonts/Campaign-CJK.otf")
- var latin: Font = preload("res://assets/fonts/NotoSans-Game.ttf")
- pixel_font.fallbacks=[latin,multilingual,campaign_cjk,ThemeDB.fallback_font]
- if font_mode=="pixel":body_font=pixel_font.duplicate();return body_font
- var system:=SystemFont.new()
- system.font_names=PackedStringArray(["system-ui","Segoe UI","Roboto","Helvetica Neue","Arial","sans-serif"])
- system.fallbacks=[latin,multilingual,campaign_cjk,ThemeDB.fallback_font]
- body_font=system
+ pixel_font.fallbacks=fallback_fonts()
+ var face: Font=(pixel_font if font_mode=="pixel" else LEXEND).duplicate()
+ face.fallbacks=fallback_fonts()
+ body_font=face
+ var reading: Font=LEXEND.duplicate()
+ reading.fallbacks=fallback_fonts()
+ paragraph_font=reading
  return body_font
 
 static func match_ui_font_sampling(font: Font, transform: Transform2D) -> void:
  if not (font is SystemFont or font is FontFile):return
  # The UI's CanvasLayer compensates for the project viewport scale. Default
  # font sampling sees only the latter, producing low-res glyphs on phones.
- var sampling:=maxf(1.,transform.x.length())
+ # Rasterise at the real on-screen size, also below 1:1 on small phones, so
+ # glyph texels map to screen pixels instead of being minified.
+ var sampling:=clampf(transform.x.length(),.25,8.)
  if not is_equal_approx(float(font.get("oversampling")),sampling):font.set("oversampling",sampling)
 
 func color(key: String) -> Color:return Color(colors[key])

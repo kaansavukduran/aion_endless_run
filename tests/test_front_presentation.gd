@@ -75,13 +75,14 @@ func run() -> void:
 	check(game.page=="characters" and not game.front.intro_active and game.ui.find_children("Select_*","Button",true,false).size()==6,"Fresh application exposes all six heroes directly after loading")
 	var default_window:=root.size
 	root.size=Vector2i(393,873);await settle()
-	var mobile_font:=game.ui.theme.default_font as SystemFont
+	# 0.72: the default is the bundled pixel face, rasterised at the real on-screen scale.
+	var mobile_font:=game.ui.theme.default_font as FontFile
 	var mobile_transform: Transform2D=root.get_final_transform()*game.screen_transform
-	check(mobile_font!=null and is_equal_approx(mobile_font.oversampling,maxf(1.,mobile_transform.x.length())),"Small-screen system font raster matches the composed UI transform")
-	check(game.ui.texture_filter==CanvasItem.TEXTURE_FILTER_LINEAR and game.front.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,"Smooth system text retains crisp title artwork")
+	check(mobile_font!=null and is_equal_approx(mobile_font.oversampling,clampf(mobile_transform.x.length(),.25,8.)),"Small-screen game font raster matches the composed UI transform")
+	check(game.ui.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST and game.front.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,"Pixel text and title artwork both stay crisp")
 	game.show_page("main");await settle()
 	var arcade_title: Label=game.ui.find_child("ArcadeTitle",true,false)
-	check(arcade_title.get_theme_font("font")==game.title_font and game.title_font.oversampling>=1. and arcade_title.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,"The authored pixel heading also retains its glyph resolution")
+	check(arcade_title.get_theme_font("font")==game.title_font and is_equal_approx(game.title_font.oversampling,clampf(mobile_transform.x.length(),.25,8.)) and arcade_title.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,"The authored pixel heading also retains its glyph resolution")
 	root.size=default_window;await settle()
 	var event:=InputEventKey.new();event.keycode=KEY_Y;event.pressed=true
 	game._input(event)

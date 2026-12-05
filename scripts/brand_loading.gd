@@ -1,7 +1,9 @@
 extends Control
 # ResourceLoader reports real project loading; setup after 100% is indeterminate.
 const FRUIT=preload("res://assets/fragaria-strawberry.png")
+# Pixelify Sans is the studio wordmark only; status copy uses the game's face.
 const PIXEL=preload("res://assets/PixelifySans.ttf")
+const TEXT=preload("res://assets/fonts/Jersey10-Regular.ttf")
 const SCENE="res://main.tscn"
 const PHRASES := {
 	"en": ["Loading…", "Preparing…", "Could not load the game.", "Try again"],
@@ -28,13 +30,12 @@ func _ready() -> void:
 		return
 	var config := ConfigFile.new()
 	config.load("user://save.cfg")
-	var saved_language := GameText.overridden_language(config)
-	lang = GameText.language_for_locale(OS.get_locale()) if saved_language.is_empty() else saved_language
+	lang = language_from(config, OS.get_locale())
 	reduced_motion = bool(config.get_value("prefs", "reduced_motion", DisplayServer.accessibility_should_reduce_animation()))
 	retry = Button.new()
 	retry.text = PHRASES[lang][3]
 	retry.accessibility_name = retry.text
-	retry.add_theme_font_override("font",PIXEL)
+	retry.add_theme_font_override("font",TEXT)
 	var dark := RunnerInterfaceOptions.new()
 	retry.add_theme_stylebox_override("normal",dark.style("surface"))
 	retry.add_theme_stylebox_override("hover",dark.style("raised","accent"))
@@ -47,6 +48,12 @@ func _ready() -> void:
 	retry.hide()
 	get_viewport().size_changed.connect(queue_redraw)
 	begin.call_deferred()
+
+## The game's own rule: a language chosen in Settings, else the device locale.
+static func language_from(config: ConfigFile, locale: String) -> String:
+	var saved_language := GameText.overridden_language(config)
+	var chosen := GameText.language_for_locale(locale) if saved_language.is_empty() else saved_language
+	return chosen if PHRASES.has(chosen) else "en"
 
 func begin() -> void:
 	failed = false
@@ -104,9 +111,9 @@ func finish() -> void:
 	if packed is PackedScene and get_tree().change_scene_to_packed(packed)==OK:return
 	show_failure()
 
-func centered(value: String,at: Vector2,font_size: int,color: Color=Color.WHITE) -> void:
-	var width:=PIXEL.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
-	draw_string(PIXEL,Vector2(at.x-width*.5,at.y).round(),value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,color)
+func centered(value: String,at: Vector2,font_size: int,color: Color=Color.WHITE,face: Font=TEXT) -> void:
+	var width:=face.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+	draw_string(face,Vector2(at.x-width*.5,at.y).round(),value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,color)
 
 func _draw() -> void:
 	var raw:=size
@@ -122,9 +129,9 @@ func _draw() -> void:
 	var y:=logical.y*.31 if portrait else logical.y*.25
 	var fruit_size:=FRUIT.get_size()*minf(116.0/FRUIT.get_width(),130.0/FRUIT.get_height())
 	draw_texture_rect(FRUIT,canvas*Rect2(Vector2(x,y)-fruit_size*.5,fruit_size),false)
-	centered("Fragaria Interactive",canvas*Vector2(x,y+112),maxi(1,roundi(34*scale_value)))
+	centered("Fragaria Interactive",canvas*Vector2(x,y+112),maxi(1,roundi(34*scale_value)),Color.WHITE,PIXEL)
 	var bar_y:=logical.y*.63 if portrait else logical.y*.64
-	var status_size := maxi(1,roundi(24*scale_value))
+	var status_size := maxi(1,roundi(28*scale_value))
 	centered(PHRASES[lang][2 if failed else (1 if starting else 0)], canvas*Vector2(x,bar_y-44), status_size)
 	if not failed:
 		var percent := display_percent()
@@ -135,7 +142,7 @@ func _draw() -> void:
 			var filled := i == activity_segment if percent < 0 else percent >= (i + 1) * 10
 			draw_rect(canvas*Rect2(x-width*.5+i*36+2,bar_y+5,32,28), STRAWBERRY if filled else INACTIVE_SEGMENT)
 	var version := "v"+str(ProjectSettings.get_setting("application/config/version"))
-	draw_string(PIXEL,(canvas*Vector2(20,logical.y-22)).round(),version,HORIZONTAL_ALIGNMENT_LEFT,-1,maxi(1,roundi(18*scale_value)),Color.WHITE)
+	draw_string(TEXT,(canvas*Vector2(20,logical.y-22)).round(),version,HORIZONTAL_ALIGNMENT_LEFT,-1,maxi(1,roundi(20*scale_value)),Color.WHITE)
 	if failed and is_instance_valid(retry):
 		retry.position=(canvas*Vector2(x-120,bar_y)).round()
 		retry.size=Vector2(roundf(240*scale_value),maxf(44.,roundf(56*scale_value)))

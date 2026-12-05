@@ -16,6 +16,10 @@ var last_clock := 0.0
 var last_signature: Array = []
 var shield_fill := 0
 var items: ForgeItemBank
+## Layout unit: 1 at the 18-point design size, larger when text grows.
+var unit := 1.
+var smallest_size := 18
+var avatar_side := 36.
 
 func avatar_pose() -> Dictionary:
 	return host.view.m1_heroes.pose(host.world.character,"idle_fire",0)
@@ -23,9 +27,10 @@ func avatar_pose() -> Dictionary:
 func refresh() -> void:
 	items=host.hud_items
 	font=host.view.font
-	point_size=host.font_size(18)
+	point_size=host.hud_font_size()
 	var w: AionCampaignWorld=host.world
 	point_size=maxi(1,point_size)
+	unit=point_size/18.
 	var life_rescued:=w.life_rescues()
 	if last_health>=0 and w.hp<last_health:damage_flash=.45
 	var dt: float=maxf(0.,w.time-last_clock)
@@ -54,16 +59,22 @@ func refresh() -> void:
 	var weapon_icon: Dictionary=host.view.vehicle_pose(vehicle,0,0) if ridden else (items.pose(w.weapon) if w.ammunition>0 else {})
 	rows.clear();rows.append([])
 	var available: float=host.view_w-maxf(80.,host.touch_target()+16.)
-	var used:=48.
+	# The portrait fits a one-row strip, so a taller face never grows the bar.
+	avatar_side=minf(36.*unit,maxf(36.,font.get_height(point_size)+7.))
+	var used:=avatar_side+12.
+	smallest_size=point_size
 	for field in fields:
 		var secondary: bool=field[0] in ["reserve","score","rescues"]
 		var icon: Dictionary=weapon_icon if field[0]=="weapon" else {}
 		var value: String=field[1]
-		var size_px:=maxi(1,point_size-2) if secondary else point_size
-		var width: float=font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x+17.
-		if not icon.is_empty():width+=20.
+		# Secondary values step down only while they stay above the readability floor.
+		var size_px:=maxi(maxi(1,point_size-2),host.min_face_size()) if secondary else point_size
+		size_px=mini(size_px,point_size)
+		smallest_size=mini(smallest_size,size_px)
+		var width: float=font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x+17.*unit
+		if not icon.is_empty():width+=20.*unit
 		var portraits:=mini(3,life_rescued) if field[0]=="rescues" and point_size<=26 else 0
-		width+=portraits*19.
+		width+=portraits*19.*unit
 		if (used+width>available or (host.portrait and field[0]=="reserve")) and not rows[-1].is_empty():
 			rows.append([]);used=12.
 		rows[-1].append({"kind":field[0],"text":value,"advance":width,"icon":icon,"portraits":portraits,"font_size":size_px});used+=width
@@ -85,8 +96,9 @@ func _draw() -> void:
 	var primary_color:=Color(colors.text)
 	var muted_color:=Color(colors.text);muted_color.a=.82
 	var y:=7.+font.get_ascent(point_size)
+	var icon_side:=19.*unit
 	for row_index in rows.size():
-		var x:=48. if row_index==0 else 12.
+		var x:=avatar_side+12. if row_index==0 else 12.
 		for field in rows[row_index]:
 			var tint: Color=primary_color
 			if (field.kind=="life" and w.hp<=0) or (field.kind=="reserve" and w.attempts_remaining<=1):
@@ -101,27 +113,28 @@ func _draw() -> void:
 			var text_x:=x
 			if not icon.is_empty():
 				var raw: Vector2=icon.texture.get_size()
-				var icon_size:=raw*19./maxf(raw.x,raw.y)
-				draw_texture_rect(icon.texture,Rect2(Vector2(x-1,y-16)+(Vector2(19,19)-icon_size)*.5,icon_size),false)
-				text_x+=20.
+				var icon_size:=raw*icon_side/maxf(raw.x,raw.y)
+				draw_texture_rect(icon.texture,Rect2(Vector2(x-1,y-16.*unit)+(Vector2.ONE*icon_side-icon_size)*.5,icon_size),false)
+				text_x+=20.*unit
 			if int(field.portraits)>0:
 				var npc: Dictionary=host.view.catalogue.pose("rescue-npcs",7,3)
 				var shape: Vector2=npc.texture.get_size()
 				var face:=Rect2(Vector2(shape.x*.15,0.),shape*Vector2(.72,.61))
 				for index in int(field.portraits):
-					draw_texture_rect_region(npc.texture,Rect2(text_x,y-16.,17.,17.),face)
-					text_x+=19.
+					draw_texture_rect_region(npc.texture,Rect2(text_x,y-16.*unit,17.*unit,17.*unit),face)
+					text_x+=19.*unit
 			draw_string(font,Vector2(text_x,y),field.text,HORIZONTAL_ALIGNMENT_LEFT,-1,int(field.font_size),tint)
 			x+=float(field.advance)
 		y+=font.get_height(point_size)+5.
 	var pose: Dictionary=avatar_pose()
 	var dimensions: Vector2=pose.get("size",pose.texture.get_size()*float(pose.get("scale",1.)))
-	var factor:=minf(36./dimensions.x,36./dimensions.y)
-	draw_texture_rect(pose.texture,Rect2(Vector2(5,5)+(Vector2(36,36)-dimensions*factor)*.5,dimensions*factor),false)
+	var avatar:=avatar_side
+	var factor:=minf(avatar/dimensions.x,avatar/dimensions.y)
+	draw_texture_rect(pose.texture,Rect2(Vector2(5,5)+(Vector2.ONE*avatar-dimensions*factor)*.5,dimensions*factor),false)
 	if w.hp>0:draw_shield(colors)
 
 func draw_shield(colors: Dictionary) -> void:
-	var origin:=Vector2(33.,29.)
+	var origin:=Vector2(5.,5.)+Vector2(28.,24.)*avatar_side/36.
 	var surface:=Color(colors.surface)
 	var rim:=Color(colors.text);rim.a=.75
 	var fill:=Color(colors.text) if shield_fill==4 else rim

@@ -26,8 +26,8 @@ var last_jump:=0.
 const DEMOS := [["aion","shore"],["sheep","water"],["rabbit","terrace"],["eren","arena"]]
 const DEMO_BANNER_HEIGHT := 54.
 func t(key: String) -> String:return AionCampaignText.word(host.language,key)
-func font_size(size: int) -> int:return roundi(size*options.text_scale)
-func world_hud_bottom() -> float:return DEMO_BANNER_HEIGHT
+func font_size(size: int) -> int:return roundi(size*options.text_scale*options.face_scale())
+func world_hud_bottom(_left: float=-INF,_right: float=INF) -> float:return DEMO_BANNER_HEIGHT
 func copy(key: String) -> String:return RunnerFrontText.word(host.language,key)
 func begin_intro() -> void:
 	stop_demo();intro_time=0.;intro_active=true;idle_time=0.

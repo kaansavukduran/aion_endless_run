@@ -330,6 +330,7 @@ static func build_map(host) -> void:
 		map.found=visited(host.world)
 		map.causeway=host.world.STAGES.has("causeway")
 		map.font=host.ui.theme.default_font
+		map.label_size=host.font_size(14)
 		if host.options.text_scale<1.5:
 			for id in ["shore","quay","relay","arena"]:map.labels[id]=text(host,id+"_short")
 		map.custom_minimum_size.y=92. if compact else (142. if host.options.text_scale>=1.5 else 178.)
@@ -397,6 +398,7 @@ class FieldMap extends Control:
 	var found: Dictionary={}
 	var causeway := false
 	var font: Font
+	var label_size := 17
 	var labels: Dictionary={}
 
 	func map_position(id: String) -> Vector2:
@@ -444,6 +446,7 @@ class FieldMap extends Control:
 			for id in labels:
 				var title: String=labels[id]
 				var at:=map_position(id)
-				var title_width:=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+				var title_width:=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,label_size).x
 				var x:=clampf(at.x-title_width*.5,5.,size.x-title_width-5.)
-				draw_string(font,Vector2(x,at.y+36.),title,HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color(colors.text))
+				var baseline:=minf(at.y+18.+font.get_ascent(label_size),size.y-4.-font.get_descent(label_size))
+				draw_string(font,Vector2(x,baseline),title,HORIZONTAL_ALIGNMENT_LEFT,-1,label_size,Color(colors.text))

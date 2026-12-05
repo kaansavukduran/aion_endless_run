@@ -118,6 +118,9 @@ func hud() -> void:
 	h.position_control(h.ability_label,Vector2(18,h.view_h-(164 if h.portrait else 162) if h.touch_mode else h.view_h-56),Vector2(220 if h.portrait else h.view_w-360,40 if h.portrait and h.touch_mode else 32))
 	if h.portrait and h.touch_mode:h.ability_label.autowrap_mode=TextServer.AUTOWRAP_OFF
 	h.boss_label=h.label("",21,"f4c68b")
+	# The status shares one fixed row with the HP bar: keep its unscaled size
+	# (the condensed game face already fits more text per line).
+	h.boss_label.add_theme_font_size_override("font_size",roundi(h.boss_label.get_theme_font_size("font_size")/h.interface_options.face_scale()))
 	h.ui.add_child(h.boss_label)
 	h.boss_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	h.position_control(h.boss_label,Vector2(18,205),Vector2(h.view_w-36,96 if h.portrait else 36))
