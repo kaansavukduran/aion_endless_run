@@ -1,5 +1,11 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.70.4 · Dallar, orta geçit ve Bakır Röle
+
+Üst yolda açık gökyüzü, orta yolda taş set ve terk edilmiş servis rayı, Bakır Röle’de merkez kule uzaktan işaret olur. Üç pano bölüme özgü kaydırma sınırlarıyla aynı çiziciyi kullanır.
+
+`python3 packaging/draw_m1_story_panoramas.py canopy causeway relay`
+
 ## 0.70.3 · Kıyı, iskele ve arena panoramaları
 
 Fener Kıyısı açık deniz ve feneri, Kırık İskele kazık ve vinci, arena ise karanlık kök odasını gösterir. Özgün panolar görüntü üretimiyle çizildi ve kaynak boyutunda ayrıldı. Her biri kendi sahne boyu boyunca sınırları içinde kayar. Onarım alanları ve sahne dekoru dâhil bütün fizik öndeki mevcut katmanda kalır.
