@@ -50,6 +50,8 @@ static func render_cell(path: String, region: Rect2i) -> ImageTexture:
 	return render_cells[key]
 
 static func image(path: String) -> Image:
+	if not RunnerDeferredArt.note_read(path):
+		return Image.create_empty(1,1,false,Image.FORMAT_RGBA8)
 	var pixels := decode(path)
 	if pixels == null:
 		var texture: Texture2D = load(path)
@@ -100,6 +102,9 @@ static var decodes := 0
 static func sheet(path: String) -> Image:
 	if sheets.has(path):
 		recent.erase(path);recent.append(path)
+	elif not RunnerDeferredArt.note_read(path):
+		# Never cache the placeholder: the real sheet is used once mounted.
+		return Image.create_empty(1,1,false,Image.FORMAT_RGBA8)
 	else:
 		var decoded := image(path)
 		if decoded.is_compressed():decoded.decompress()
