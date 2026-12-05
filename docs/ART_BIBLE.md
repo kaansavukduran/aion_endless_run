@@ -1,5 +1,13 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.70.1 · Geçit ve saha donanımı
+
+Kapı kasası, rayda yükselen kapı kanadı, fişek sandığı, sinyal dolabı, tahta ikmal kasası ve gözetleme çatısı yeniden çizildi. Ayak çizgisi ve etkileşim noktası sahnede sabit kalır. Fişek sandığını çizerken yakındaki gerçek platform veya zemin kullanılır. [Üretim paftası](art-source/m1-field-prop-keys.png)
+
+```sh
+python3 packaging/draw_m1_field_props.py docs/art-source/m1-field-prop-keys.png
+```
+
 ## 0.70.0 · Sahne ölçeği ve malzeme
 
 Kök Motoru, kahramanlarla aynı ışık yönü ve malzeme kontrastı için Mission 1 referansı. Koyu kontur silueti ayırır. Bakır, ahşap, yaprak ve camın ışığı farklıdır. Ortak oyunda küçük bir kabuk, büyük bir makine ve uzaktaki bir manzara farklı ayrıntı düzeylerinde çizilir. Kaynak dosyalar RGBA ve en az 128 px kenarlı. Yeni paftalar, çizildikleri oyun alanını her dünya pikseline iki kaynak texel düşecek şekilde kaydeder. Bu ölçü karelerin dosyadaki boyutunu ve sahnedeki ölçeğini birbirinden ayırır.

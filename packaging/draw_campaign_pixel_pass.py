@@ -160,30 +160,6 @@ def pickups():
     return result
 
 
-def gate_faces():
-    source = Image.open(ASSETS / "m1-locks-and-traps.png").convert("RGBA")
-    result = Image.new("RGBA", (256 * 6, 384 * 3))
-    for material in range(3):
-        for frame in range(6):
-            cel = source.crop((frame * 64, material * 96, (frame + 1) * 64, (material + 1) * 96))
-            cel = cel.resize((128, 192), Image.Resampling.NEAREST)
-            paint = Image.new("RGBA", cel.size)
-            pen = ImageDraw.Draw(paint)
-            # Small staggered chamfers and copper inlays stay aligned with
-            # the fixed jamb, while the gates' animated leaf keeps its mask.
-            for x in (23, 102):
-                for y in range(42, 171, 19):
-                    pen.line([(x-3,y+2),(x,y),(x+4,y-1)], fill="#865940", width=1)
-                    pen.point((x,y), fill="#d7a36b")
-                pen.line([(x-3,31),(x-3,165)], fill="#a67852", width=1)
-            paint.putalpha(ImageChops.multiply(paint.getchannel("A"),cel.getchannel("A")))
-            cel = coat(cel, None)
-            cel.alpha_composite(paint)
-            result.alpha_composite(ImageOps.scale(cel, 2, Image.Resampling.NEAREST),
-                                   (frame * 256, material * 384))
-    result.save(ASSETS / "cohesion" / "gates.png", optimize=True)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("keys", type=Path)
@@ -198,7 +174,6 @@ def main():
         report[key] = {"rows_per_atlas":span, "families":[family(reference, source, key, n, spec)
                        for n in range(len(spec["frames"]) // span)]}
     pickup_cells = pickups()
-    gate_faces()
     result = {"pickups": pickup_cells, "style":"Registered at one game pixel, baked material paint and two source texels per pixel.",
               "reference_sha256":hashlib.sha256(args.keys.read_bytes()).hexdigest(),
               "atlases":report}

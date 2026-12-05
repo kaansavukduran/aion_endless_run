@@ -597,7 +597,7 @@ static func draw_platform(v,deck: Rect2) -> bool:
 	var first_fork: bool=v.world.section=="fork_one"
 	if is_shelter(str(v.world.section),deck):
 		# The upper shelter stands on the pier roof instead of the canal underneath.
-		MissionJunctionArt.draw_steel_deck(v,deck,UPPER_FLOOR if first_fork else INF)
+		MissionJunctionArt.draw_steel_deck(v,deck,UPPER_FLOOR if first_fork else INF,true)
 		return true
 	if not first_fork or (deck not in MIDDLE_WALKWAYS and deck!=DRY_CACHE_DECK and deck!=DRY_RETURN_STEP):return false
 	MissionJunctionArt.draw_steel_deck(v,deck)

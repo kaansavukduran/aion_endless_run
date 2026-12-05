@@ -201,7 +201,7 @@ func draw_world() -> void:
 		elif str(item.kind)=="relay_part":
 			CampaignRoutes.draw_part(self,p)
 		elif str(item.kind)=="pistol_ammo":
-			CampaignForgePropArt.draw(self,"ammo_cache",at(p+Vector2(0.,17.)),2)
+			CampaignForgePropArt.draw(self,"ammo_cache",at(M1FieldPropArt.ammo_foot(world,p)),2)
 		elif str(item.kind)=="berry":
 			var profile=host.get("saved")
 			draw_berry(p,profile is Dictionary and Dictionary(profile.get("berries",{})).has(str(item.id)))

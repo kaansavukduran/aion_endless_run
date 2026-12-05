@@ -4,7 +4,6 @@ extends RefCounted
 ## Original locally authored pixel art. Source pixels equal world pixels;
 ## no stretching of timber grain, braces, nails or the crate silhouette.
 const ATLAS_PATH := "res://assets/campaign-timber.png"
-const CRATE=Rect2(0,0,44,42)
 const COLLAR=Rect2(144,0,8,24)
 const POST=Rect2(152,0,12,32)
 const FOOT=Rect2(164,0,20,8)
@@ -17,7 +16,7 @@ static func piece(v,source: Rect2,position: Vector2,clip: Vector2=Vector2.ZERO) 
 	v.draw_texture_rect_region(texture,Rect2(position.round(),size),Rect2(Vector2.ZERO,size))
 
 static func crate(v,position: Vector2) -> void:
-	piece(v,CRATE,v.at(position)-Vector2(22,42))
+	M1FieldPropArt.draw(v,v.at(position),1)
 
 static func walkway(v,surface: Rect2) -> void:
 	var p: Vector2=v.at(surface.position)
