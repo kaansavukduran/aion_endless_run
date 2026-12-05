@@ -225,7 +225,7 @@ with sync_playwright() as playwright:
             check(raw()['page'] == 'characters' and 'StartRun' not in {b['name'] for b in front_buttons()},
                   'The branded loader opens the Arcade roster directly')
             fit('Desktop opening roster')
-            check(raw()['theme'] == 'dark' and raw()['fontMode'] == 'system', 'Fresh UI uses dark theme and system body font')
+            check(raw()['theme'] == 'dark' and raw()['fontMode'] == 'pixel', 'Fresh UI uses dark theme and the bundled pixel type')
             page.screenshot(path=str(args.evidence/'opening-roster.png'))
             if args.large_text:
                 tap('OpenSettings')
