@@ -227,14 +227,7 @@ static func draw_hive(view,e: Dictionary,p: Vector2) -> void:
 			var last_cel:=clampi(int(e.get("hive_last_live",0)),0,5)
 			view.draw_pose(pose(last_cel),p-Vector2(0.,live_foot_offset()))
 		else:view.draw_pose(death_pose(frame),p)
-		# One short, cosmetic contact puff. It has no blast/hitbox/score path.
-		if bool(e.get("hive_contact_pulse",false)) and number(e,"hive_contact_age")<.22:
-			var contact: float=number(e,"hive_contact_age")
-			var spread:=6.+floorf(contact*50.) if moving else 9.
-			var at: Vector2=view.at(p)
-			for side in [-1.,1.]:
-				view.draw_rect(Rect2((at+Vector2(side*spread-2.,-3.)).round(),Vector2(4.,3.)),Color("bba584"))
-				view.draw_rect(Rect2((at+Vector2(side*(spread+6.)-1.,-2.)).round(),Vector2(3.,2.)),Color("d8c4a2"))
+		draw_defeat_effects(view,e,p,moving)
 		return
 	view.draw_pose(pose(live_frame(e,moving)),p)
 	for i in 2:
@@ -242,6 +235,41 @@ static func draw_hive(view,e: Dictionary,p: Vector2) -> void:
 		var orbit:=Vector2(cos(angle)*64.,-35.+sin(angle)*28.)
 		view.draw_pose(pose(6),p+orbit,-1 if sin(angle)>0. else 1)
 	view.small_health(view.at(p+Vector2(-32.,-153.)),64.,float(e.hp)/float(e.max_hp))
+
+static func draw_defeat_effects(view,e: Dictionary,p: Vector2,moving: bool) -> void:
+	var age:=number(e,"dead_age")
+	var contact:=number(e,"hive_contact_age")
+	var grounded:=str(e.get("hive_death_phase",""))=="grounded"
+	if moving and age<.46:
+		var split:=clampf(age/.46,0.,1.)
+		for index in 3:
+			var side: float=-1. if index!=1 else 1.
+			var flight:=Vector2(side*(18.+float(index)*9.+split*88.),-47.-float(index)*15.-split*57.)
+			var point:=Vector2(p.x,p.y-number(e,"hive_death_vy")*age*.46)+flight
+			view.draw_pose(pose(6),point,-1 if side>0. else 1,.68,Color(1.,1.,1.,1.-smoothstep(.70,1.,split)))
+	if moving and not grounded and age>.22:
+		for index in 5:
+			var t:=fposmod(age-.22+float(index)*.059,.37)/.37
+			var smoke: Vector2=view.at(p+Vector2(-16.-t*34.+index*6.,-80.-t*48.))
+			MissionHiveDefeatArt.draw_particle(view,MissionHiveDefeatArt.Particle.SMOKE,t,smoke,
+				Vector2(25.,23.)*(1.+t*.45),(1.-t)*.72)
+		var surface: float=view.world.floor_at(p.x)
+		var floor_y: float=view.at(Vector2(p.x,surface)).y if CampaignGround.has_floor(surface) else INF
+		for i in 4:
+			var fall:=fposmod(age+float(i)*.12,.44)/.44
+			var drop: Vector2=view.at(p+Vector2(-18.+float(i)*11.+5.*fall,-30.+fall*fall*56.))
+			if drop.y>floor_y:continue
+			MissionHiveDefeatArt.draw_particle(view,MissionHiveDefeatArt.Particle.HONEY,minf(fall,.49),drop,
+				Vector2(16.,21.),.92)
+	if bool(e.get("hive_contact_pulse",false)) and contact<.30:
+		for side in [-1.,1.]:
+			var t:=contact/.30 if moving else .15
+			var impact: Vector2=view.at(p)+Vector2(side*(18.+t*41.),0.)
+			MissionHiveDefeatArt.draw_particle(view,MissionHiveDefeatArt.Particle.DUST,t,impact,
+				Vector2(40.+t*17.,23.+t*8.),(1.-contact/.30)*.72)
+		if moving:
+			MissionHiveDefeatArt.draw_particle(view,MissionHiveDefeatArt.Particle.HONEY,
+				.5+contact/.6,view.at(p)-Vector2(0.,12.),Vector2(35,26),(1.-contact/.30)*.74)
 
 static func draw_warning(view,e: Dictionary) -> void:
 	if bool(e.get("defeated",false)):return

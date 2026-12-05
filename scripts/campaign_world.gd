@@ -47,6 +47,7 @@ var character := "aion"
 ## cut lazily there as before.
 var prewarm_art := true
 var workshop_mode := false
+var workshop_quick := false
 var pose_motion_enabled := true # Ephemeral rendering contract; never saved.
 var paused_crouch := false # Frozen presentation stance; never an input or save field.
 var state := "briefing"
@@ -183,7 +184,9 @@ var notice_time := 0.0
 var pending_events: Array[String] = []
 
 func biome() -> int: return 4 if workshop_mode else int(STAGES[section].biome)
-func length() -> float: return CampaignWorkshop.LENGTH if workshop_mode else float(STAGES[section].length)
+func length() -> float:
+	if workshop_mode:return CampaignWorkshop.QUICK_LENGTH if workshop_quick else CampaignWorkshop.LENGTH
+	return float(STAGES[section].length)
 func charge_duration() -> float: return RABBIT_CHARGE_SECONDS
 func charge_ratio() -> float: return clampf(charge_time / charge_duration(), 0., 1.)
 ## y is the support query height; the default asks for the lowest floor.
@@ -265,8 +268,9 @@ func steer_aim(target: Vector2,dt: float) -> void:
 func player_hit_radius() -> float:
 	return 17. if crouching() else 30.
 
-func begin(hero: String, practice: bool = false, daily_key: String = "") -> void:
+func begin(hero: String, practice: bool = false, daily_key: String = "", quick_practice: bool = false) -> void:
 	workshop_mode = practice
+	workshop_quick = practice and quick_practice
 	pending_events.clear()
 	character = hero if hero in HEROES else "aion"
 	CampaignLives.reset(self)
@@ -604,6 +608,7 @@ func damage_boss(amount: int) -> void:
 	amount=CampaignBossPressure.damage_allowed(self,amount)
 	if amount<=0:return
 	boss.hp = maxi(0,int(boss.hp)-amount)
+	boss.hurt_at=float(boss.clock)
 	if int(boss.hp) == 0:
 		boss.active = false; boss.beam_warning = 0.; boss.windup = 0.; completed = true; state = "victory"; victory_time = 0.; checkpoint_ready = false
 		boss.echo_wait=0.;boss.dash=0.;boss.recover=0.
@@ -650,12 +655,12 @@ func explode(bomb: Dictionary) -> void:
 		pending_events.append("blast")
 		return
 	for e in enemies:
-		if not bool(e.defeated) and p.distance_to(Vector2(float(e.x),float(e.y)-30.))<150.: damage_enemy(e,5,"practice_grenade" if workshop_mode else "")
-	if bool(boss.active) and p.distance_to(CampaignBossPressure.body_point(self))<200.: damage_boss(8)
+		if CampaignGrenade.reaches_enemy(e,p): damage_enemy(e,5,"practice_grenade" if workshop_mode else "")
+	if CampaignGrenade.reaches_boss(self,p): damage_boss(8)
 	for crate in crates:
 		if p.distance_to(Vector2(float(crate.x),float(crate.y)-20.))<150.: open_crate(crate)
 	CampaignContent.hit_object(self,p,3,Vector2.INF,false)
-	CampaignContent.blast_turrets(self,p,135.,3)
+	CampaignContent.blast_turrets(self,p,CampaignGrenade.TURRET_BLAST_RADIUS,3)
 	pending_events.append("blast")
 
 func open_crate(crate: Dictionary) -> void:

@@ -2,7 +2,7 @@
 
 Pass the original RGBA concept PNG exported from ImageGen. This produces a
 full-resolution keyed atlas. Boots and combat sockets keep their registration
-in live poses. Defeat uses individually posed compression, ash and exposed cuts.
+in live poses. The contact sheet provides distinct actions and a broken resting silhouette.
 """
 import argparse
 import hashlib
@@ -19,20 +19,24 @@ SIZE = (310, 284)
 OFFSET = (10, 12)
 PORTS = [(-73, -151), (100, -152)]
 CORE = (28, -119)
-# Displacements are keyed above the sockets. The middle and foot bands hold.
-MOVES = [
-    (0, 0, 0, 1.0),
-    (1, -2, 0, 1.0),
-    (0, -4, 0, 1.0),
-    (-1, -2, 0, 1.0),
-    (-4, 0, 7, 1.0),
-    (-7, 3, 12, 1.0),
-    (2, -2, -5, 1.0),
-    (4, -4, -7, 1.0),
-    (-4, 0, 8, .82),
-    (-10, 0, 0, .58),
-    (-16, 0, 0, .39),
-    (-19, 0, 0, .24),
+# Centers measured on the contact sheet at 630×420, left socket, chest,
+# right socket. The mesh preserves these physical points across body poses.
+KEY_MOUNTS = [
+    ((57, 98), (113, 112), (160, 96)),
+    ((269, 95), (322, 108), (369, 95)),
+    ((475, 113), (526, 131), (578, 105)),
+    ((54, 293), (116, 308), (164, 295)),
+    ((266, 304), (322, 322), (374, 303)),
+]
+# Per-cell centers in the new 512px pose keys. The hit locations remain the
+# same when the chassis gets low for a dash or raises a foot for the roots.
+PHASE_MOUNTS = [
+    ((154,302),(285,353),(386,283)),
+    ((111,184),(264,265),(381,229)),
+    ((147,247),(294,292),(392,247)),
+    ((142,208),(290,285),(394,246)),
+    ((84,246),(191,275),(307,266)),
+    ((108,314),(237,273),(353,229)),
 ]
 
 
@@ -74,27 +78,79 @@ def live_pose(base, crown_x, crown_y, knee):
     return out
 
 
-def defeated_pose(image, amount):
-    pivot_y = PIVOT[1]
-    crop = image.crop((0, 0, CELL[0], pivot_y))
-    core_x = PIVOT[0] + CORE[0]
-    draw = ImageDraw.Draw(crop)
-    # Bark tears expose the darker wood under the dented collar.
-    gash = [(core_x - 24, 103), (core_x - 16, 116), (core_x - 24, 127),
-            (core_x - 11, 146), (core_x - 17, 164), (core_x - 30, 146),
-            (core_x - 26, 129), (core_x - 32, 115)]
-    draw.polygon(gash, fill="#291f20")
-    draw.line(gash[:5], fill="#9d6038", width=2)
-    if amount < .45:
-        draw.line([(core_x + 35, 135), (core_x + 22, 150), (core_x + 29, 166),
-                   (core_x + 12, 188)], fill="#402827", width=3)
-    rgb = ImageEnhance.Color(crop.convert("RGB")).enhance(.58 + amount * .3)
-    rgb = Image.blend(rgb, Image.new("RGB", crop.size, "#51403a"), (1 - amount) * .33)
-    rgb.putalpha(crop.getchannel("A"))
-    wreck = rgb.resize((CELL[0], round(pivot_y * amount)), Image.Resampling.NEAREST)
-    final = Image.new("RGBA", CELL)
-    final.alpha_composite(wreck, (0, pivot_y - wreck.height))
-    return final
+def clean_alpha(sprite):
+    sprite = sprite.convert("RGBA")
+    alpha = sprite.getchannel("A").point(lambda value: 255 if value >= 150 else 0)
+    sprite.putalpha(alpha.filter(ImageFilter.MedianFilter(3)))
+    return sprite
+
+
+def authored_pose(sheet, index, phase_key=False):
+    raw_x, raw_y = index % 3 * 512, index // 3 * 512
+    sprite = clean_alpha(sheet.crop((raw_x, raw_y, raw_x + 512, raw_y + 512)))
+    bounds = sprite.getbbox()
+    if index == 5 and not phase_key:
+        art = sprite.crop(bounds)
+        # The separate wreck drawing keeps its proportions and broken plates.
+        art.thumbnail((306, 218), Image.Resampling.LANCZOS)
+        result = Image.new("RGBA", CELL)
+        result.alpha_composite(art, ((CELL[0] - art.width) // 2, PIVOT[1] - art.height))
+        return clean_alpha(result)
+
+    columns = [6, 92, 193, 265, 319]
+    rows = [[9, 144, 177, 296], [9, 144, 177, 296],
+            [33, 144, 177, 296], [9, 144, 177, 296], [30, 144, 177, 296]]
+    if phase_key:
+        crown = [28,7,19,17,36,10]
+        dest_y = [crown[index],144,177,296]
+        source = PHASE_MOUNTS[index]
+    else:
+        dest_y = rows[index]
+        source = [(round(x * 1536 / 630 - raw_x), round(y * 1024 / 420 - raw_y))
+                  for x, y in KEY_MOUNTS[index]]
+    source_x = [bounds[0], *[x for x, _ in source], bounds[2]]
+    left, core, right = [y for _, y in source]
+    source_y = [[bounds[1]] * 5,
+                [left, left, core - 33, right, right],
+                [left + 33, left + 33, core, right + 33, right + 33],
+                [bounds[3]] * 5]
+    mesh = []
+    for row in range(3):
+        for col in range(4):
+            a, b = source_x[col:col+2]
+            y00, y01 = source_y[row][col:col+2]
+            y10, y11 = source_y[row+1][col:col+2]
+            dest = (columns[col], dest_y[row], columns[col+1], dest_y[row+1])
+            mesh.append((dest, (a,y00,a,y10,b,y11,b,y01)))
+    posed = clean_alpha(sprite.transform(CELL, Image.Transform.MESH, mesh, Image.Resampling.BICUBIC))
+    if phase_key and posed.getbbox()[3]!=PIVOT[1]:
+        # Seat the sole without moving any of the chest/port registration.
+        sole = posed.crop((0,177,CELL[0],posed.getbbox()[3]))
+        sole = clean_alpha(sole.resize((CELL[0],PIVOT[1]-177),Image.Resampling.BICUBIC))
+        posed.paste((0,0,0,0),(0,177,CELL[0],CELL[1]))
+        posed.alpha_composite(sole,(0,177))
+    return posed
+
+
+def stress(source, phase, intensity):
+    """Trace bark splits and hot seams without displacing the sockets."""
+    ink = Image.new("RGBA", CELL)
+    pen = ImageDraw.Draw(ink)
+    cracks = [
+        [(154, 109), (162, 121), (150, 135), (156, 151), (138, 166)],
+        [(211, 128), (225, 144), (216, 153), (225, 166), (214, 176)],
+        [(248, 187), (237, 197), (244, 212), (231, 223), (230, 244)],
+        [(166, 190), (155, 201), (164, 213), (151, 220), (145, 240)],
+    ]
+    for i, crack in enumerate(cracks[:phase+1]):
+        pen.line(crack, fill="#392321", width=4)
+        pen.line(crack[1:], fill=("#a56139" if i > intensity else "#f4a85d"), width=2)
+        if phase == 3 and i <= intensity:
+            pen.point(crack[2], fill="#ffedaf")
+    ink.putalpha(ImageChops.multiply(ink.getchannel("A"), source.getchannel("A")))
+    out = source.copy()
+    out.alpha_composite(ink)
+    return out
 
 
 def fittings():
@@ -181,6 +237,14 @@ def fittings():
                 draw.line([(22, 27), (32, 35), (42, 27)], fill=copper, width=2)
                 draw.line([(22, 22), (31, 28), (42, 22)], fill=rim, width=1)
                 if index == 7:draw.line([(30, 32), (33, 38), (30, 44)], fill=ink, width=2)
+            if not spent:
+                bolt_y = cy - ry + 4
+                for bolt_x in (cx - rx + 6, cx + rx - 6):
+                    draw.point((bolt_x, bolt_y), fill="#f6cc88")
+                    draw.point((bolt_x + 1, bolt_y + 1), fill=shadow)
+                for rib_y in range(cy + 2, cy + ry - 3, 4):
+                    draw.line([(cx-rx+1,rib_y),(cx-rx+3,rib_y-1)], fill=copper)
+                    draw.line([(cx+rx-3,rib_y),(cx+rx-1,rib_y+1)], fill=shadow)
             if spent:
                 draw.line([(cx-7, cy-7), (cx+2, cy-3), (cx-2, cy+4), (cx+6, cy+8)],
                           fill=bronze, width=2)
@@ -193,34 +257,66 @@ def fittings():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
-    source = parser.parse_args().reference
+    parser.add_argument("keys", type=Path, help="Six separately drawn production poses")
+    parser.add_argument("phase_keys", type=Path, help="Six stance, windup and attack keys for phases two and three")
+    args = parser.parse_args()
+    source = args.reference
     base = opaque_art(Image.open(source))
+    key_sheet = Image.open(args.keys)
+    assert key_sheet.size == (1536, 1024)
+    stride_a, stride_b, windup, release, recovery, wreck = [
+        authored_pose(key_sheet, index) for index in range(6)
+    ]
+    neutral = live_pose(base, 0, 0, 0)
+    frames = [
+        neutral, live_pose(base, 1, -2, 0), stride_a, stride_b,
+        windup, release, recovery, stress(recovery, 2, 1),
+        stress(windup, 2, 0), stress(release, 2, 2),
+        stress(windup, 3, 2), stress(stride_a, 3, 2),
+        stress(recovery, 3, 3), stress(windup, 3, 1),
+        stress(wreck, 2, 0), wreck,
+    ]
+    phase_keys = Image.open(args.phase_keys)
+    assert phase_keys.size == (1536, 1024)
+    phase_poses = [stress(authored_pose(phase_keys,index,phase_key=True),
+                          2 if index<3 else 3,index%3)
+                   for index in range(6)]
+    frames[8:12] = [phase_poses[index] for index in (1,2,4,5)]
+    frames.extend([phase_poses[0],phase_poses[3]])
     source_cell = (CELL[0] * 2, CELL[1] * 2)
-    sheet = Image.new("RGBA", (source_cell[0] * 4, source_cell[1] * 3))
-    for index, (x, y, knee, amount) in enumerate(MOVES):
-        frame = live_pose(base, x, y, knee)
-        if amount < 1:
-            frame = defeated_pose(frame, amount)
+    sheet = Image.new("RGBA", (source_cell[0] * 4, source_cell[1] * ((len(frames)+3)//4)))
+    hashes = []
+    for index, frame in enumerate(frames):
         cell = ImageOps.scale(frame, 2, Image.Resampling.NEAREST)
         left, top = index % 4 * source_cell[0], index // 4 * source_cell[1]
-        assert cell.getbbox() and cell.getbbox()[3] == PIVOT[1] * 2
+        bounds = cell.getbbox()
+        assert bounds and abs(bounds[3] - PIVOT[1] * 2) <= 2, (index, bounds)
         sheet.alpha_composite(cell, (left, top))
+        hashes.append(hashlib.sha256(cell.tobytes()).hexdigest())
+    assert len(set(hashes)) == len(frames)
     fittings()
     target = ASSETS / "m1-root-engine-body.png"
     sheet.save(target, optimize=True)
     provenance = {
         "source": "Original Aion Endless Run Root Engine reference, re-inked with OpenAI ImageGen, selected and registered in the project pixel pipeline.",
         "reference_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+        "authored_key_sheet_sha256": hashlib.sha256(args.keys.read_bytes()).hexdigest(),
+        "phase_key_sheet_sha256": hashlib.sha256(args.phase_keys.read_bytes()).hexdigest(),
+        "distinct_frames": len(frames),
+        "columns": 4,
+        "frame_hashes": hashes,
         "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
         "source_cell": list(source_cell),
         "draw_cell": list(CELL),
         "floor_pivot": list(PIVOT),
         "ports": PORTS,
         "core": list(CORE),
-        "idle": [0, 1, 2, 3],
-        "windup": [4, 5],
-        "recover": [6, 7],
-        "collapse": [8, 9, 10, 11],
+        "idle": [0, 1],
+        "stride": [2, 3],
+        "windup": [4, 8, 10],
+        "release": [5, 9, 11],
+        "recover": [6, 7, 12],
+        "collapse": [12, 13, 14, 15],
     }
     (ASSETS / "m1-root-engine-body-PROVENANCE.json").write_text(json.dumps(provenance, indent=2) + "\n")
 

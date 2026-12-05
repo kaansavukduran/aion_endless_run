@@ -1,7 +1,8 @@
 class_name AionCampaignView
 extends Node2D
 
-const NPC_HEIGHT_RATIO := 1.42
+const NPC_HEIGHT_RATIO := 1.36
+const TECHNICIAN_HEIGHT_RATIO := 1.31
 const NPC_SATCHELS := [Vector2(28,99),Vector2(30,87),Vector2(28,80),Vector2(32,82),Vector2(29,85),Vector2(30,79),Vector2(28,76),Vector2(32,87)]
 
 var host
@@ -76,6 +77,9 @@ func npc_reference_height(row: int) -> float:
 	var data: Dictionary=catalogue.DATA.data.atlases["rescue-npcs"]
 	var body: Array=data.frames[row][6].body_bounds
 	return float(body[3]-body[1])*float(data.scales[row])
+
+func _ready() -> void:
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 
 func at(p: Vector2) -> Vector2: return Vector2(p.x-camera_x,p.y+ground).round()
 
@@ -198,7 +202,7 @@ func draw_world() -> void:
 		elif str(item.kind)=="relay_part":
 			CampaignRoutes.draw_part(self,p)
 		elif str(item.kind)=="pistol_ammo":
-			CampaignForgePropArt.draw(self,"ammo_cache",at(p+Vector2(0.,17.)),2)
+			CampaignForgePropArt.draw(self,"ammo_cache",at(M1FieldPropArt.ammo_foot(world,p)),2)
 		elif str(item.kind)=="berry":
 			var profile=host.get("saved")
 			draw_berry(p,profile is Dictionary and Dictionary(profile.get("berries",{})).has(str(item.id)))
@@ -643,7 +647,7 @@ func draw_npcs(mounted_front: bool) -> void:
 		elif phase=="thanks":frame=4 if age<CampaignRescue.PRESENT_GIFT else 5
 		var npc_pose: Dictionary=catalogue.pose("rescue-npcs",int(npc.variant),frame)
 		var growth: float=npc_growth(int(npc.variant))
-		if str(npc.gift)=="relay_part":growth*=1.36/NPC_HEIGHT_RATIO
+		if str(npc.gift)=="relay_part":growth*=TECHNICIAN_HEIGHT_RATIO/NPC_HEIGHT_RATIO
 		var npc_direction: int=npc_draw_direction(int(npc.get("facing",-1))) if phase!="bound" else 1
 		draw_pose(npc_pose,Vector2(float(npc.x),float(npc.y)),npc_direction,growth)
 		if phase=="thanks" and animated and age>=CampaignRescue.PRESENT_GIFT and age<CampaignRescue.DROP_GIFT:

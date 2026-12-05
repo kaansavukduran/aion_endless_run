@@ -87,10 +87,11 @@ func run():
   var pose:=bank_items.pose(kind)
   var cel: Texture2D=pose.texture
   var pixels:=RunnerSourcePixels.logical_image(cel)
-  check(cel.get_image().get_size()==Vector2i(128,128),'Utility supplies use a physical 128 × 128 texture '+kind)
+  var storage:=cel.get_image().get_size()
+  check(mini(storage.x,storage.y)>=128,'Utility supplies retain the physical 128 px minimum '+kind)
   var box:=pixels.get_used_rect()
   pickup_hashes[hash(pixels.get_data())]=true
-  check(pixels.get_format()==Image.FORMAT_RGBA8 and box.position.x>=2 and box.end.x<=31,'Supply has a distinct 32-bit cel and safe atlas border '+kind)
+  check(pixels.get_format()==Image.FORMAT_RGBA8 and box.position.x>=2 and box.position.y>=2 and box.end.x<=pixels.get_width()-2 and box.end.y<=pixels.get_height()-2,'Supply has a distinct 32-bit cel and safe atlas border '+kind)
   check(Vector2(pose.offset)+Vector2(pose.size)*.5==Vector2.ZERO,'Restored collectible anchor stays at the pickup point '+kind)
  check(pickup_hashes.size()==3,'Three distinguishable utility supply silhouettes')
  var field_shapes:={}

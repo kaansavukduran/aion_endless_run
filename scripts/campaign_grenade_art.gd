@@ -47,54 +47,84 @@ static func draw_held(view) -> void:
 
 static func draw_aim(view,trajectory: Dictionary) -> void:
  var ink:=Color("281e2c")
- var chalk:=Color("f9ead1")
- var accent:=Color(view.world.COLORS[view.world.character]).lerp(chalk,.42)
+ var chalk:=Color("fff1d2")
+ var accent:=Color(view.world.COLORS[view.world.character]).lerp(chalk,.54)
  var points: PackedVector2Array=trajectory.points
+ var end: Vector2=view.at(trajectory.blast)
+ var origin: Vector2=view.at(points[0])
+ # The radius shows the ordinary affected lane. Armoured turrets and the
+ # Root Engine use their own damage rules and share the target indicators.
+ view.draw_circle(end,CampaignGrenade.ENEMY_BLAST_RADIUS,Color(accent,.075))
+ view.draw_arc(end,CampaignGrenade.ENEMY_BLAST_RADIUS,0.,TAU,64,Color(ink,.91),5.)
+ view.draw_arc(end,CampaignGrenade.ENEMY_BLAST_RADIUS,0.,TAU,64,Color(chalk,.69),2.)
+ for target in CampaignGrenade.blast_targets(view.world,trajectory.blast):
+  var p: Vector2=view.at(target)
+  if not Rect2(Vector2.ZERO,Vector2(view.scene_w,view.scene_h)).has_point(p):continue
+  for side in [-1.,1.]:
+   var tick:=p+Vector2(side*18.,-11.)
+   var marks:=PackedVector2Array([tick+Vector2(-side*6.,0.),tick,tick+Vector2(0.,7.)])
+   view.draw_polyline(marks,ink,5.)
+   view.draw_polyline(marks,chalk,2.)
  var previous:=Vector2.INF
  for index in range(1,points.size()-1):
   var p: Vector2=view.at(points[index])
-  if previous.distance_squared_to(p)<81.:continue
+  if previous.distance_squared_to(p)<121. or p.distance_squared_to(end)<430.:continue
   previous=p
-  view.draw_rect(Rect2(p-Vector2(4,4),Vector2(8,8)),ink)
-  view.draw_rect(Rect2(p-Vector2(2,2),Vector2(4,4)),accent)
- var destination: Vector2=view.at(trajectory.blast)
- var detonation:=Vector2(clampf(destination.x,24.,view.scene_w-24.),clampf(destination.y,105.,view.scene_h-62.))
- var offscreen:=detonation!=destination
- if offscreen:
-  var outward:=detonation.direction_to(destination)
+  var fade:=lerpf(1.,.70,float(index)/points.size())
+  view.draw_rect(Rect2(p-Vector2(5,5),Vector2(10,10)),Color(ink,.96))
+  view.draw_rect(Rect2(p-Vector2(3,3),Vector2(6,6)),Color(accent,fade))
+ var play_edge:=Rect2(Vector2(26.,104.),Vector2(maxf(1.,view.scene_w-52.),maxf(1.,view.scene_h-160.)))
+ var marker:=end.clamp(play_edge.position,play_edge.end)
+ if marker!=end:
+  var outward:=marker.direction_to(end)
   var cross:=outward.orthogonal()
-  var tail:=detonation-outward*13.
-  var arrow:=PackedVector2Array([tail+cross*10.,detonation+outward*4.,tail-cross*10.])
-  view.draw_polyline(arrow,ink,7.)
-  view.draw_polyline(arrow,accent,3.)
- var ring:=PackedVector2Array([Vector2(-9,-16),Vector2(9,-16),Vector2(16,-9),Vector2(16,9),Vector2(9,16),
-  Vector2(-9,16),Vector2(-16,9),Vector2(-16,-9),Vector2(-9,-16)])
- for i in ring.size():ring[i]+=detonation
- if not offscreen:
-  view.draw_polyline(ring,ink,6.)
-  view.draw_polyline(ring,accent,2.)
+  var tail:=marker-outward*14.
+  var arrow:=PackedVector2Array([tail+cross*10.,marker+outward*4.,tail-cross*10.])
+  view.draw_polyline(arrow,ink,8.)
+  view.draw_polyline(arrow,chalk,3.)
+ else:
+  view.draw_arc(end,17.,0.,TAU,20,ink,7.)
+  view.draw_arc(end,17.,0.,TAU,20,accent,3.)
   for direction in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
-   view.draw_line(detonation+direction*10.,detonation+direction*17.,chalk,2.)
- var first: Vector2=trajectory.contact
- if first.is_finite():
-  var p: Vector2=view.at(first)
-  view.draw_colored_polygon(PackedVector2Array([p+Vector2(0,-8),p+Vector2(8,0),p+Vector2(0,8),p+Vector2(-8,0)]),ink)
-  view.draw_colored_polygon(PackedVector2Array([p+Vector2(0,-4),p+Vector2(4,0),p+Vector2(0,4),p+Vector2(-4,0)]),chalk)
-  var contact_shift:=-34. if p.distance_to(detonation)>72. else -68.
-  aim_label(view,view.host.t("grenade_contact"),p+Vector2(0,contact_shift),chalk,ink)
- aim_label(view,view.host.t("grenade_detonation"),detonation-Vector2(0,42),accent,ink)
- var origin: Vector2=view.at(points[0])+Vector2(0,-39)
- var angle:=roundi(rad_to_deg(float(trajectory.angle)))
- var power:=roundi(float(trajectory.force)*100.)
- aim_label(view,"%d°  %d%%"%[angle,power],origin,chalk,ink)
+   view.draw_line(end+direction*11.,end+direction*20.,chalk,2.)
+ var contact: Vector2=trajectory.contact
+ if contact.is_finite() and play_edge.has_point(view.at(contact)):
+  var p: Vector2=view.at(contact)
+  if p.distance_to(marker)<21.:p+=Vector2(0.,-24.)
+  diamond(view,p,9.,ink)
+  diamond(view,p,5.,chalk)
+ draw_gauge(view,origin,trajectory,ink,chalk,accent)
 
-static func aim_label(view,text: String,at: Vector2,color: Color,ink: Color) -> void:
- if view.font==null or at.x<0. or at.x>view.scene_w or at.y<0. or at.y>view.scene_h:return
- var size: int=view.host.font_size(16)
- var width: float=view.font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
- var pos:=Vector2(clampf(at.x-width*.5,10.,maxf(10.,view.scene_w-width-10.)),at.y).round()
- view.draw_rect(Rect2(pos+Vector2(-5,-3),Vector2(width+10.,view.font.get_height(size)+6.)),ink)
- view.draw_string(view.font,pos+Vector2(0,view.font.get_ascent(size)),text,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+static func diamond(view,p: Vector2,span: float,color: Color) -> void:
+ view.draw_colored_polygon(PackedVector2Array([p+Vector2(0.,-span),p+Vector2(span,0.),p+Vector2(0.,span),p+Vector2(-span,0.)]),color)
+
+static func draw_gauge(view,origin: Vector2,trajectory: Dictionary,ink: Color,chalk: Color,accent: Color) -> void:
+ if view.font==null:return
+ var size: int=clampi(view.host.font_size(16),16,32)
+ var angle:="%d°"%roundi(rad_to_deg(float(trajectory.angle)))
+ var text_w: float=ceilf(view.font.get_string_size(angle,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x)
+ var height: float=ceilf(view.font.get_height(size))+12.
+ var width: float=text_w+76.
+ var scale: float=view.scene_h/view.host.view_h
+ var area:=Rect2(Vector2(10.,view.host.camera_hud_edge()+18.),Vector2(view.scene_w-20.,view.scene_h-24.-view.host.camera_hud_edge()-18.))
+ if area.size.x<width or area.size.y<height:return
+ var top:=origin+Vector2(-width*.5,-height-48.)
+ if top.y<area.position.y:top=origin+Vector2(42.,10.)
+ top=top.clamp(area.position,area.end-Vector2(width,height)).round()
+ var capsule:=Rect2(top,Vector2(width,height))
+ for button in view.host.actions.values():
+  if not is_instance_valid(button) or not button.visible:continue
+  var blocked:=Rect2(button.position*scale,button.size*scale).grow(6.)
+  if capsule.intersects(blocked):
+   capsule.position.y=maxf(area.position.y,blocked.position.y-height-6.)
+ view.draw_rect(capsule,Color(ink,.97))
+ view.draw_rect(capsule,Color(chalk,.76),false,1.)
+ view.draw_string(view.font,capsule.position+Vector2(7.,6.+view.font.get_ascent(size)),angle,HORIZONTAL_ALIGNMENT_LEFT,-1,size,chalk)
+ var filled:=clampi(ceili(inverse_lerp(CampaignGrenade.FORCE_MIN,CampaignGrenade.FORCE_MAX,float(trajectory.force))*4.)+1,1,5)
+ for index in 5:
+  var segment:=Rect2(capsule.position+Vector2(text_w+14.+index*11.,floorf((height-11.)*.5)),Vector2(8.,11.))
+  view.draw_rect(segment,Color(chalk,.38),false,1.)
+  if index<filled:view.draw_rect(segment.grow(-1.),accent)
 
 static func draw_blast(view,blast: Dictionary) -> void:
  var age: float=float(blast.age)

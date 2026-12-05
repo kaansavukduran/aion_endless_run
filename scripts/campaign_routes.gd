@@ -386,7 +386,7 @@ static func foot(w) -> Vector2:
 ## True while the hero is inside the fork_one crawlway under its real ceiling.
 static func low_ceiling(w,at_x: float=INF) -> bool:
 	if w.workshop_mode:
-		if bool(w.mount.ridden): return false
+		if w.workshop_quick or bool(w.mount.ridden): return false
 		var x: float = at_x if is_finite(at_x) else w.player.x
 		return w.player.y > CampaignWorkshop.BEAM.end.y and x > CampaignWorkshop.BEAM.position.x - 10. and x < CampaignWorkshop.BEAM.end.x + 10.
 	if str(w.section)!="fork_one" or bool(w.mount.ridden):return false
@@ -401,6 +401,7 @@ static func body_height(w,at_x: float=INF) -> float:
 
 static func clamp_horizontal(w,from_x: float,to_x: float) -> float:
 	if w.workshop_mode:
+		if w.workshop_quick:return to_x
 		var beam := CampaignWorkshop.BEAM
 		if foot(w).y > beam.position.y + 1. and foot(w).y - body_height(w,from_x) < beam.end.y:
 			if from_x <= beam.position.x - 12. and to_x > beam.position.x - 12.: return beam.position.x - 12.
@@ -434,7 +435,7 @@ static func blocked_entry(w) -> bool:
 	return contact.y>CRAWL_CEILING and absf(contact.x-(PIER.position.x-BODY_HALF_WIDTH))<1. and w.move_axis.x>.3
 
 static func solid_at(w,p: Vector2) -> bool:
-	if w.workshop_mode: return CampaignWorkshop.BEAM.has_point(p)
+	if w.workshop_mode:return not w.workshop_quick and CampaignWorkshop.BEAM.has_point(p)
 	return str(w.section)=="fork_one" and PIER.has_point(p)
 
 static func camera_y(w,default_y: float) -> float:
@@ -502,8 +503,8 @@ static func draw_floor(v) -> bool:
 		v.terrain.draw_campaign_span(v,kind,v.camera_x,start,end,y)
 	if not second or hatch_open(w):
 		var edge: Vector2=v.at(Vector2(start_lower,0))
-		v.draw_rect(Rect2(edge,Vector2(8,LOWER_FLOOR)),Color("625140"))
-		v.draw_rect(Rect2(edge+Vector2(1,0),Vector2(3,LOWER_FLOOR)),Color("b99565"))
+		var material:=MissionJunctionArt.RetainingMaterial.ROOTS if second else MissionJunctionArt.RetainingMaterial.SLATE
+		MissionJunctionArt.draw_retaining_edge(v,edge,Vector2(20,LOWER_FLOOR),material)
 	if not second:draw_wet_passage(v,DRY_START if drained else right)
 	if drained:draw_dry_passage(v,right)
 	if second:draw_hatch(v)
@@ -539,10 +540,7 @@ static func draw_wet_passage(v,right: float) -> void:
 static func draw_dry_passage(v,right: float) -> void:
 	var ledge: Vector2=v.at(Vector2(DRY_START,LOWER_FLOOR))
 	var drop: float=DRY_FLOOR-LOWER_FLOOR
-	v.draw_rect(Rect2(ledge-Vector2(7,0),Vector2(10,drop)),Color("322d31"))
-	v.draw_rect(Rect2(ledge-Vector2(5,0),Vector2(3,drop)),Color("b47852"))
-	for y in range(4,int(drop),12):
-		v.draw_rect(Rect2(ledge+Vector2(-6,y),Vector2(6,2)),Color("dcaf72"))
+	MissionJunctionArt.draw_retaining_edge(v,ledge-Vector2(8,0),Vector2(18,drop),MissionJunctionArt.RetainingMaterial.COPPER)
 	var start: float=maxf(DRY_START,v.camera_x)
 	var end: float=minf(right,v.camera_x+v.scene_w)
 	if end<=start:return
@@ -597,7 +595,7 @@ static func draw_platform(v,deck: Rect2) -> bool:
 	var first_fork: bool=v.world.section=="fork_one"
 	if is_shelter(str(v.world.section),deck):
 		# The upper shelter stands on the pier roof instead of the canal underneath.
-		MissionJunctionArt.draw_steel_deck(v,deck,UPPER_FLOOR if first_fork else INF)
+		MissionJunctionArt.draw_steel_deck(v,deck,UPPER_FLOOR if first_fork else INF,true)
 		return true
 	if not first_fork or (deck not in MIDDLE_WALKWAYS and deck!=DRY_CACHE_DECK and deck!=DRY_RETURN_STEP):return false
 	MissionJunctionArt.draw_steel_deck(v,deck)
@@ -644,19 +642,8 @@ static func draw_crow_deflections(v) -> void:
 		v.draw_rect(Rect2(point-Vector2(7.,3.),Vector2(14.,3.)),Color("f5c486",1.-progression))
 
 static func draw_route_sign(v,position: Vector2,vertical: float) -> void:
-	if position.x+16.<v.camera_x or position.x-16.>v.camera_x+v.scene_w:return
-	var p: Vector2=v.at(position).round()
-	var wood:=Color("70523f")
-	var ink:=Color("f3d590") if vertical==0. else Color("a2d3cc")
-	v.draw_rect(Rect2(p+Vector2(-3,-41),Vector2(6,41)),Color("433945"))
-	v.draw_rect(Rect2(p+Vector2(-1,-38),Vector2(2,37)),wood)
-	v.draw_rect(Rect2(p+Vector2(-16,-49),Vector2(32,18)),Color("322c36"))
-	v.draw_rect(Rect2(p+Vector2(-14,-47),Vector2(28,14)),wood)
-	v.draw_rect(Rect2(p+Vector2(-13,-46),Vector2(26,1)),Color("b18c61"))
-	var end: Vector2=p+Vector2(8,-40+vertical*4.)
-	v.draw_line(p+Vector2(-8,-40-vertical*4.),end,ink,2.)
-	v.draw_line(end-Vector2(5,1.+vertical*5.),end,ink,2.)
-	v.draw_line(end-Vector2(5,-4.+vertical*5.),end,ink,2.)
+	if position.x+24.<v.camera_x or position.x-24.>v.camera_x+v.scene_w:return
+	CampaignRouteSignArt.small(v,v.at(position),vertical<0.)
 
 static func show_entry_marker(w: AionCampaignWorld) -> bool:
 	return w.section=="fork_one" and w.player.x<DROP_X and w.player.y>-135.
@@ -666,17 +653,13 @@ static func draw_junction_marker(v,foot: Vector2,label: String,direction: Vector
 	if foot.x+WIDTH*.5<v.camera_x or foot.x-WIDTH*.5>v.camera_x+v.scene_w:return
 	var p: Vector2=v.at(foot).round()
 	var board:=p+Vector2(-WIDTH*.5,-88.)
-	v.draw_rect(Rect2(p+Vector2(-4,-57),Vector2(8,57)),Color("3b3238"))
-	v.draw_rect(Rect2(p+Vector2(-2,-57),Vector2(2,57)),Color("987953"))
-	v.draw_rect(Rect2(board,Vector2(WIDTH,31)),Color("322937"))
-	v.draw_rect(Rect2(board+Vector2(2,2),Vector2(WIDTH-4.,27)),Color("8e7358"))
-	v.draw_rect(Rect2(board+Vector2(4,4),Vector2(WIDTH-8.,23)),Color("2b2530"))
-	var tip:=board+Vector2(15,15)+direction*5.
-	var corner:=direction.orthogonal()*4.
-	v.draw_line(tip-direction*11.,tip,ink,2.)
-	v.draw_line(tip-direction*4.+corner,tip,ink,2.)
-	v.draw_line(tip-direction*4.-corner,tip,ink,2.)
-	v.caption(CampaignFieldUI.text(v.host,label),board+Vector2(28,22),20,ink)
+	CampaignRouteSignArt.post(v,p+Vector2(-4.,-63.),63.)
+	CampaignRouteSignArt.label(v,board,direction,ink)
+	var text:=CampaignFieldUI.text(v.host,label)
+	if v.font!=null:
+		var text_width: float=v.font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x
+		var size:=clampi(floori(20.*(WIDTH-48.)/maxf(1.,text_width)),15,20)
+		v.caption(text,board+Vector2(33,21),size,ink)
 
 static func draw_approach_board(v) -> void:
 	const WIDTH := 288.
@@ -688,19 +671,11 @@ static func draw_approach_board(v) -> void:
 	var p: Vector2=v.at(Vector2(x,v.world.floor_at(x))).round()
 	for post in [18.,WIDTH-27.]:
 		var height: float=v.world.floor_at(x+post)-v.world.floor_at(x)-(TOP+55.)
-		v.draw_rect(Rect2(p+Vector2(post,TOP+55.),Vector2(9.,height)),Color("383036"))
-		v.draw_rect(Rect2(p+Vector2(post+2.,TOP+56.),Vector2(2.,height-2.)),Color("997452"))
+		CampaignRouteSignArt.post(v,p+Vector2(post,TOP+55.),height)
 	for row in 2:
 		var top: Vector2=p+Vector2(0,TOP+row*33.)
 		var ink := Color("ffdb8d") if row==0 else Color("a1d8d3")
-		var dy := -1. if row==0 else 1.
-		v.draw_rect(Rect2(top,Vector2(WIDTH,34.)),Color("271f2a"))
-		v.draw_rect(Rect2(top+Vector2(2,2),Vector2(WIDTH-4.,30.)),Color("755645"))
-		v.draw_rect(Rect2(top+Vector2(4,4),Vector2(WIDTH-8.,26.)),Color("382f37"))
-		var tip := top+Vector2(19,16+dy*5.)
-		v.draw_line(tip,tip+Vector2(0,-dy*10.),ink,2.)
-		v.draw_line(tip+Vector2(-5,-dy*5.),tip,ink,2.)
-		v.draw_line(tip+Vector2(5,-dy*5.),tip,ink,2.)
+		CampaignRouteSignArt.label(v,top,Vector2.UP if row==0 else Vector2.DOWN,ink,true)
 		v.caption(CampaignFieldUI.text(v.host,board[row+1]),top+Vector2(35,24),22)
 
 static func draw_cage_latches(v) -> void:

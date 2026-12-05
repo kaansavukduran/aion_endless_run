@@ -53,6 +53,47 @@ func run() -> void:
    check(cel.get_pixel(12,95).a==1. and cel.get_pixel(51,95).a==1.,"Gate supports remain planted throughout retraction")
   check(cels.size()==6 and gates.get_pixel(32,row*96+72).a==1. and gates.get_pixel(5*64+32,row*96+72).a==0.,"Original gate cels show a closed leaf and a truly transparent open passage")
  check(CampaignLockArt.opening_frame(0.,false)==5 and CampaignLockArt.opening_frame(.24,true)==4,"Both gate families honor reduced motion and the real opening clock")
+ var field_gates:=CampaignLockArt.GATES.get_image()
+ for material in 3:
+  var forms: Dictionary={}
+  var fixed_feet: Image
+  for frame in 6:
+   var gate_cel:=field_gates.get_region(Rect2i(frame*256,material*384,256,384))
+   forms[hash(gate_cel.get_data())]=true
+   var feet:=gate_cel.get_region(Rect2i(0,380,256,4))
+   if frame==0:fixed_feet=feet
+   var planted:=gate_cel.get_used_rect().end.y==384
+   for y in feet.get_height():
+    for x in feet.get_width():
+     var paint:=feet.get_pixel(x,y)
+     var original:=fixed_feet.get_pixel(x,y)
+     planted=planted and paint.a==original.a and (paint.a==0. or paint==original)
+   check(planted,"The foreground gate shell sits on the ground throughout retraction")
+  check(forms.size()==6 and field_gates.get_pixel(128,material*384+246).a==1. and field_gates.get_pixel(1408,material*384+246).a==0.,"The runtime gate sheet contains six real opening states with a clear exit")
+ var field_equipment:=M1FieldPropArt.ATLAS.get_image()
+ var shapes: Dictionary={}
+ for column in 4:
+  var beacon_cel:=field_equipment.get_region(Rect2i(column*384,288,384,288))
+  shapes[hash(beacon_cel.get_data())]=true
+  check(beacon_cel.get_used_rect().end.y==264,"The cabinet beacon lights inside a housing with a fixed base")
+ check(shapes.size()==4,"The runtime cabinet has four distinct signal states")
+ var hazards:=CampaignLockArt.HAZARDS.get_image()
+ var hazard_size:=Vector2i(CampaignLockArt.HAZARD_CELL)*2
+ for row in CampaignLockArt.TRAPS.size():
+  var distinct: Dictionary={}
+  for frame in 5:
+   var area:=Rect2i(Vector2i(frame,row)*hazard_size,hazard_size)
+   var hazard:=hazards.get_region(area)
+   var body:=hazard.get_used_rect()
+   check(body.end.y==hazard_size.y and body.position.x>0 and body.end.x<hazard_size.x,"The trap's material contacts the floor and stays within the registered sampling gutter")
+   distinct[hash(hazard.get_data())]=true
+  check(distinct.size()==5,"Each trap renders its own idle, warning, onset, active and release frames")
+ check(CampaignLockArt.hazard_frame(2.9,true)==1 and CampaignLockArt.hazard_frame(3.51,true)==2 and CampaignLockArt.hazard_frame(3.51,false)==3 and CampaignLockArt.hazard_frame(4.05,true)==4 and CampaignLockArt.hazard_frame(4.15,true)==0,"The artwork follows the real hazard pulse in both motion modes")
+ var quay:=AionCampaignWorld.new()
+ quay.prewarm_art=false;quay.begin("armadillo");quay.load_section("quay")
+ var quay_ammo:=CampaignRoutes.QUAY_DISPATCH_AMMO
+ var ammo_at:=Vector2(quay_ammo.x,quay_ammo.y)
+ check(is_equal_approx(M1FieldPropArt.ammo_foot(quay,ammo_at).y,CampaignRoutes.QUAY_DISPATCH_ROOF.position.y),"The new ammo case contacts the live rooftop supporting the item")
  var flames:=RunnerSourcePixels.image(MissionHeroArt.SPRINT_FIRE.resource_path)
  for row in 2:
   var frames: Dictionary={}

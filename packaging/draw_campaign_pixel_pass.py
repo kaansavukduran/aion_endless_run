@@ -1,0 +1,154 @@
+"""Register the campaign material pass on one native game-pixel grid.
+
+The source cels own the silhouette, material detail, pose sequence and feet.
+A colour and bevel pass is applied after registration. Output is one
+transparent 2x atlas per family, with a fixed foot datum and independent loading.
+"""
+
+import hashlib
+import json
+import math
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
+
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "assets"
+BLOCK = {"heavy-machines":4, "mini-bosses":4, "water-enemies":4,
+         "garden-enemies":4, "root-enemies":4, "environment":1}
+INK = "#302329"
+GLINT = "#e6ac6c"
+
+
+def registered_cel(source, frame, scale):
+    left, top, right, bottom = frame["bounds"]
+    pos_x, pos_y = frame["rect"][:2]
+    cel = source.crop((pos_x + left, pos_y + top, pos_x + right, pos_y + bottom))
+    # The authored solid runs also remove neighbouring strips and edge fringe.
+    alpha = Image.new("L", cel.size)
+    pen = ImageDraw.Draw(alpha)
+    for y, x, length in frame["runs"]:
+        pen.line((x - left, y - top, x - left + length - 1, y - top), fill=255)
+    cel.putalpha(alpha)
+    x = round((left - frame["origin"][0]) * scale)
+    y = round((top - frame["origin"][1]) * scale)
+    end_x = round((right - frame["origin"][0]) * scale)
+    end_y = round((bottom - frame["origin"][1]) * scale)
+    cel = cel.resize((max(1, end_x - x), max(1, end_y - y)), Image.Resampling.BICUBIC)
+    cel.putalpha(cel.getchannel("A").point(lambda value: 255 if value >= 110 else 0))
+    return cel, x, y
+
+
+def coat(sprite):
+    alpha = sprite.getchannel("A")
+    rgb = ImageEnhance.Contrast(sprite.convert("RGB")).enhance(1.12)
+    src = rgb.quantize(colors=88, dither=Image.Dither.NONE).convert("RGBA")
+    src.putalpha(alpha)
+    shell = ImageChops.subtract(alpha, alpha.filter(ImageFilter.MinFilter(3)))
+    ink = Image.new("RGBA", sprite.size, INK)
+    ink.putalpha(shell.point(lambda amount: round(amount * .58)))
+    src.alpha_composite(ink)
+    # One restrained upper-left bevel. The shadow side stays warm and dark.
+    mirror = Image.new("L", sprite.size)
+    mirror.paste(alpha, (1, 1))
+    bevel = ImageChops.subtract(alpha, mirror)
+    bright = sprite.convert("L").point(lambda value: 144 if value > 116 else 0)
+    gold = Image.new("RGBA", sprite.size, GLINT)
+    gold.putalpha(ImageChops.multiply(bevel, bright))
+    src.alpha_composite(gold)
+    src.putalpha(alpha)
+    return src
+
+
+def family(source, key, group, spec):
+    span = BLOCK[key]
+    row_start = group * span
+    frames = [spec["frames"][row] for row in range(row_start, row_start + span)]
+    cells = [[registered_cel(source, f, spec["scales"][row_start + offset])
+              for f in row] for offset, row in enumerate(frames)]
+    flat = [cel for row in cells for cel in row]
+    left = min(x for _, x, _ in flat) - 4
+    top = min(y for _, _, y in flat) - 4
+    right = max(x + art.width for art, x, _ in flat) + 4
+    bottom = max(y + art.height for art, _, y in flat) + 4
+    width, height = max(64, right - left), max(64, bottom - top)
+    cell = (width * 2, height * 2)
+    count = sum(map(len, cells))
+    columns = min(max(map(len, cells)), 4096 // cell[0])
+    sheet = Image.new("RGBA", (cell[0] * columns, cell[1] * math.ceil(count / columns)))
+    placements = []
+    index = 0
+    for row_data in cells:
+        places = []
+        for art, x, y in row_data:
+            placement = (x-left, y-top)
+            painted = coat(art)
+            cell_art = Image.new("RGBA", (width, height))
+            cell_art.alpha_composite(painted, placement)
+            atlas_position = (index % columns * cell[0], index // columns * cell[1])
+            sheet.alpha_composite(ImageOps.scale(cell_art, 2, Image.Resampling.NEAREST), atlas_position)
+            places.append([*atlas_position, *cell])
+            index += 1
+        placements.append(places)
+    assert max(sheet.size) <= 4096, (key, group, sheet.size)
+    path = ASSETS / "cohesion" / f"{key}-{group}.png"
+    sheet.save(path, optimize=True)
+    return {"path":str(path.relative_to(ROOT)), "cells":placements, "offset":[left,top],
+            "display":[width,height], "bytes":sheet.width*sheet.height*4,
+            "sha256":hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def pickups():
+    data = json.loads((ASSETS / "FORGE-ITEMS-PROVENANCE.json").read_text())["frames"]
+    source = Image.open(ASSETS / "forge-items.png").convert("RGBA")
+    supplies = Image.open(ASSETS / "campaign-field-supplies.png").convert("RGBA")
+    legacy_grids = json.loads((ASSETS / "SOURCE-PIXEL-GRIDS.json").read_text())
+    if "campaign-field-supplies.png" in legacy_grids:
+        supplies = supplies.resize(tuple(legacy_grids["campaign-field-supplies.png"]), Image.Resampling.NEAREST)
+    names = sorted(set(data) | {"heal", "repair", "shield"})
+    sheet = Image.new("RGBA", (128 * 6, 128 * math.ceil(len(names) / 6)))
+    result = {}
+    for i, kind in enumerate(names):
+        if kind in ("heal", "repair", "shield"):
+            position = ("heal", "repair", "shield").index(kind) * 32
+            sprite = supplies.crop((position, 0, position + 32, 32))
+            display = [48., 48.]
+            art_size = (48, 48)
+        else:
+            frame = dict(data[kind], origin=(0, 0))
+            sprite, _, _ = registered_cel(source, frame, 1.)
+            scale = frame["scale"]
+            display = [(sprite.width + 4) * scale, (sprite.height + 4) * scale]
+            art_size = (max(1, round(sprite.width*scale)), max(1, round(sprite.height*scale)))
+        sprite = sprite.resize(art_size, Image.Resampling.BICUBIC)
+        sprite.putalpha(sprite.getchannel("A").point(lambda value: 255 if value >= 125 else 0))
+        color = coat(sprite)
+        cel = Image.new("RGBA", (64, 64))
+        pad = ((64-color.width)//2, (64-color.height)//2)
+        cel.alpha_composite(color, pad)
+        x, y = i % 6 * 128, i // 6 * 128
+        sheet.alpha_composite(ImageOps.scale(cel, 2, Image.Resampling.NEAREST), (x, y))
+        result[kind] = {"cell":[x,y,128,128],"display":display}
+    sheet.save(ASSETS / "cohesion" / "pickups.png", optimize=True)
+    return result
+
+
+def main():
+    atlas = json.loads((ASSETS / "CAMPAIGN-EXPANSION-PROVENANCE.json").read_text())["atlases"]
+    report = {}
+    (ASSETS / "cohesion").mkdir(exist_ok=True)
+    for key, span in BLOCK.items():
+        spec = atlas[key]
+        source = Image.open(ROOT / spec["path"]).convert("RGBA")
+        report[key] = {"rows_per_atlas":span, "families":[family(source, key, n, spec)
+                       for n in range(len(spec["frames"]) // span)]}
+    pickup_cells = pickups()
+    result = {"pickups": pickup_cells, "style":"Registered source poses with silhouette-bound colour and bevel. Two stored texels per authored pixel.",
+              "atlases":report}
+    (ASSETS / "CAMPAIGN-COLOR-PASS.json").write_text(json.dumps(result, separators=(",", ":"))+"\n")
+    print(sum(len(item["families"]) for item in report.values()), "atlas families registered")
+
+
+if __name__ == "__main__":
+    main()

@@ -12,17 +12,11 @@ const ENTRIES := {
 	"copper_grate": [1, 4, Vector2(96, 80)],
 	"ammo_cache": [2, 4, Vector2(64, 48)],
 	"shore_signal": [3, 4, Vector2(48, 72)],
-	"route_water": [4, 2, Vector2(88, 40)],
-	"route_terrace": [5, 2, Vector2(88, 40)],
-	"route_roots": [6, 2, Vector2(88, 40)],
-	"route_root_secret": [7, 2, Vector2(88, 40)],
 	"water_pump": [8, 4, Vector2(88, 80)],
 	"wind_pennant": [9, 4, Vector2(56, 88)],
 }
 const ALIASES := {
 	"signal_cabinet": "shore_signal",
-	"route_upper": "route_terrace",
-	"route_root": "route_roots",
 }
 
 static func resolve(kind: String) -> String:
@@ -44,6 +38,12 @@ static func draw(view: CanvasItem, kind: String, foot: Vector2, frame: int = 0) 
 	var key := resolve(kind)
 	assert(ENTRIES.has(key), "Unknown Mission 1 forge prop: " + kind)
 	if not ENTRIES.has(key): return
+	if key=="ammo_cache":
+		M1FieldPropArt.draw(view,foot,0)
+		return
+	if key=="shore_signal":
+		M1FieldPropArt.draw(view,foot,clampi(frame,0,3),1)
+		return
 	var entry: Array = ENTRIES[key]
 	var source := Rect2(Vector2(clampi(frame, 0, int(entry[1]) - 1) * CELL.x, int(entry[0]) * CELL.y), CELL)
 	var destination := Rect2((foot - anchor(key) * PIXEL_SCALE).round(), CELL * PIXEL_SCALE)

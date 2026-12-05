@@ -2,34 +2,69 @@ class_name CampaignEnvironmentView
 extends RefCounted
 const BRANCH_PANORAMA := "res://assets/campaign-panorama.png"
 const BRANCH_ROWS := {"water":0,"terrace":1,"roots":2}
-const SHARED_BACKDROPS := {"fork_one":"quay","fork_two":"terrace","canopy":"causeway"}
+const PANORAMA_FOCUS := {
+	"shore":.745,
+	"quay":.65,
+	"fork_one":.33,
+	"canopy":.49,
+	"fork_two":.32,
+	"causeway":.59,
+	"relay":.505,
+	"arena":.495,
+}
+const PANORAMA_RATE := .065
+const OVERHANG_RATE := .155
+const OVERHANGS=preload("res://assets/m1-panorama-overhangs.png")
+const OVERHANG_CELL := Vector2(512,256)
+const OVERHANG_SLOT := {"shore":0,"quay":2,"fork_one":2,"canopy":1,
+	"fork_two":1,"causeway":0,"water":2,"terrace":1,"roots":3,"arena":3}
 const BACKDROP_SHADE := {
-	"shore":Color("344946"),"quay":Color("3e413e"),"causeway":Color("384842"),
 	"water":Color("263d4b"),"terrace":Color("39454b"),"roots":Color("352c3f"),
-	"relay":Color("403748"),"arena":Color("302f41"),
 }
 
 static var _backgrounds: Dictionary
+static var _panorama_key := ""
+static var _panorama: Texture2D
+
+static func prepare_panorama(section: String) -> void:
+	if section==_panorama_key:return
+	_panorama_key=section
+	_panorama=null
+	if PANORAMA_FOCUS.has(section):
+		_panorama=load("res://assets/m1-panorama-%s.png" % section) as Texture2D
+
+static func layer_x(width: float,viewport_width: float,focus: float,camera_x: float,camera_range: float,rate: float) -> float:
+	var margin:=maxf(0.,width-viewport_width)
+	var speed:=minf(rate,margin/maxf(camera_range,1.))
+	var travel:=minf(camera_range*speed,margin)
+	var start:=clampf(width*focus-viewport_width*.5-travel*.5,0.,margin-travel)
+	return -roundf(start+clampf(camera_x,0.,camera_range)*speed)
+
+static func panorama_rect(source: Vector2,viewport: Vector2,focus: float,camera_x: float=0.,camera_range: float=0.,moving: bool=true) -> Rect2:
+	var scale:=maxf(viewport.x*1.07/source.x,viewport.y/source.y)
+	var size:=(source*scale).ceil()
+	var x:=layer_x(size.x,viewport.x,focus,camera_x,camera_range,PANORAMA_RATE if moving else 0.)
+	return Rect2(Vector2(x,viewport.y-size.y),size)
+
+static func overhang_rect(viewport: Vector2,camera_x: float,camera_range: float,moving: bool=true) -> Rect2:
+	var width:=ceilf(viewport.x*1.28)
+	var x:=layer_x(width,viewport.x,.52,camera_x,camera_range,OVERHANG_RATE if moving else 0.)
+	return Rect2(x,-6.,width,minf(width*.5,viewport.y*.46))
 
 static func background(v) -> void:
 	var section: String=v.world.section
-	var key: String=SHARED_BACKDROPS.get(section,section)
-	var branch:=BRANCH_ROWS.has(key)
-	var texture:=background_texture(key,v.world.biome())
 	var animated: bool=v.host.motion_enabled and not v.host.options.reduced_motion
-	var travel: float=v.camera_x*(.12 if branch else .13) if animated else 0.
-	var aspect:=float(texture.get_width())/texture.get_height()
-	var height: float=maxf(v.scene_h,v.scene_w/aspect)*1.1 if branch else v.scene_h
-	var width:=height*aspect
-	var offset:=fposmod(travel,width)
-	var first:=floori(travel/width)
-	var tint:=Color.WHITE if branch else Color.WHITE.lerp(Color("7580ae"),.12*.62)
-	for i in ceili((v.scene_w+offset)/width):
-		var mirror:=posmod(first+i,2)==1
-		var x:=i*width-offset+(width if mirror else 0.)
-		v.draw_set_transform(Vector2(x,0.),0.,Vector2(-1 if mirror else 1,1))
-		v.draw_texture_rect(texture,Rect2(0.,0.,width+1.,height),false,tint)
-	v.draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
+	prepare_panorama(section)
+	var texture:=_panorama if _panorama!=null else background_texture(section,v.world.biome())
+	var focus: float=PANORAMA_FOCUS.get(section,.52)
+	var distance:=maxf(0.,v.world.length()-v.scene_w)
+	var viewport:=Vector2(v.scene_w,v.scene_h)
+	var bounds:=panorama_rect(texture.get_size(),viewport,focus,v.camera_x,distance,animated)
+	v.draw_texture_rect(texture,bounds,false)
+	var slot: int=OVERHANG_SLOT.get(section,-1)
+	if slot>=0:
+		var source:=Rect2(Vector2(slot%2,slot/2)*OVERHANG_CELL,OVERHANG_CELL)
+		v.draw_texture_rect_region(OVERHANGS,overhang_rect(viewport,v.camera_x,distance,animated),source,Color(1.,1.,1.,.8),false,true)
 
 static func background_texture(key: String,biome: int) -> Texture2D:
 	if _backgrounds.has(key):return _backgrounds[key]

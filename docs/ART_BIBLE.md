@@ -1,5 +1,88 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.71.2 · Rota levhaları ve arka plan hareketi
+
+Rota levhalarının iki durumu 192×128 kaynak karelerde çizilir ve 88×38 görünür dünya birimine oturur. Kıyı ve rota girişlerindeki levhalar aynı bakır, ahşap ve zemin paletini kullanır. `python3 packaging/draw_m1_route_signs.py` atlası üretir. Kaynak kontrolü görünen levhayı ve ayak hizasını ölçer, tam sayı büyütmeyle çoğaltılmış düşük çözünürlüklü kareleri yakalar.
+
+Kamera 100 dünya birimi yürüdüğünde uzak panorama en fazla 6,5, yakın saçak en fazla 15,5 dünya birimi hareket eder. Kadraj payı kısıtlıysa hareket azalır. Azaltılmış harekette panorama, saçak ve atölye kâğıdı sabit kadraj kullanır.
+
+## 0.71.1 · Kovan etkileri ve atış okunurluğu
+
+Duman, bal ve toz için dört gerçek kareli ayrı sıralar kullanılır. Çarpma zerreleri yalnız fiziksel yer temasında çıkar, aşağı düşen bal zeminde kesilir. Bomba yayı aynı fizik yolu üzerinde açık kenarlı koyu sınırla çizilir. [Efekt paftası](art-source/m1-hive-fx-keys.png)
+
+`python3 packaging/draw_m1_hive_particles.py`
+
+## 0.71.0 · Kök Motoru evreleri
+
+İkinci ve üçüncü evrenin bekleme, hazırlık ve saldırı pozları ayrı çizimdir. Kaynak paftada port, çekirdek ve zemin noktaları ayrı ölçülür. Sağlam kareler ve enkaz akışı dâhil 18 etkin hücre vardır. [Faz kaynakları](art-source/root-engine-phase-keys.png)
+
+## 0.70.9 · Dede ve bekçi ölçeği
+
+Atölye rehberinin dört yeni paftası ortak ayak çizgisinde. Aynı kaynak konuşma portresini de besliyor. Fener bekçileri artık dik duran Aion’un 1,36 katı, teknisyen 1,31 katı boyda. Hediye çantası bu ortak ölçüyü kullanır. [Dede kaynak paftası](art-source/m1-workshop-elder-poses.png)
+
+`python3 packaging/draw_m1_workshop_elder.py`
+
+## 0.70.8 · Ağır makineler ve muhafız ana pozları
+
+Yedi aile için 28 ayrı ana çizim yeni malzemeye kayıtlı. Her sıra bekleme, hazırlık, saldırı veya yıkım pozu kullanır. 152 çalışma karesinin ikincil salınımı yerdeki sabit gövde desteğine göre bükülür. [Makine paftası](art-source/m1-heavy-poses.png) · [Muhafız paftası](art-source/m1-warden-poses.png)
+
+`python3 packaging/draw_m1_machine_poses.py`
+
+## 0.70.7 · Altı mekanik tehlike
+
+Elektrik, sarmaşık, pençe, su kapağı, rüzgâr ve kristal için ayrı malzeme çizimleri ve beş durum var. Uyarı, ilk hareket, aktif darbe ve sönme zamanı gerçek tehlike döngüsünden hesaplanır. Kristalin atış yüksekliği görsel uçla hizalanır. [Kaynak pafta](art-source/m1-trap-keys.png)
+
+`python3 packaging/draw_m1_trap_cels.py`
+
+## 0.70.6 · Geçit duvarları ve çukur kenarları
+
+Yosunlu taş, yıpranmış bakır, kök ve servis duvarı aynı malzeme setinde. Çizim başlangıcı fizik yüzeyinden alınır; uzun duvarda kenar kırpılarak devam eder. [Dört duvarın kaynak çizimi](art-source/m1-retaining-edge-keys.png)
+
+## 0.70.5 · Kavşaklar ve yakın katman
+
+Kıyı Kavşağı ve Tepe Kavşağı ayrı panoramalar kullanır. Kanal, Teras ve Kök Geçidi’nde mevcut resim tek yönde kayar. Yakın saçak, dal ve kök pikselleri daha hızlı hareket eden saydam katmanda kalır. Azaltılmış harekette her iki katman sabit kadraja oturur. [Kavşak kaynakları](art-source/m1-fork-panorama-keys.png) · [Yakın katman kaynağı](art-source/m1-overhang-keys.png)
+
+## 0.70.4 · Dallar, orta geçit ve Bakır Röle
+
+Üst yolda açık gökyüzü, orta yolda taş set ve terk edilmiş servis rayı, Bakır Röle’de merkez kule uzaktan işaret olur. Üç pano bölüme özgü kaydırma sınırlarıyla aynı çiziciyi kullanır.
+
+`python3 packaging/draw_m1_story_panoramas.py canopy causeway relay`
+
+## 0.70.3 · Kıyı, iskele ve arena panoramaları
+
+Fener Kıyısı açık deniz ve feneri, Kırık İskele kazık ve vinci, arena ise karanlık kök odasını gösterir. Özgün panolar görüntü üretimiyle çizildi ve kaynak boyutunda ayrıldı. Her biri kendi sahne boyu boyunca sınırları içinde kayar. Onarım alanları ve sahne dekoru dâhil bütün fizik öndeki mevcut katmanda kalır.
+
+`python3 packaging/draw_m1_story_panoramas.py shore quay arena`
+
+## 0.70.2 · Ağır makine ve muhafız kareleri
+
+Yedi atlasın 152 karesinden, ayrı bir pozun parlak ayrıntılarını tüm karelere taşıyan geçiş çıkarıldı. Kaynak çizim her karenin malzemesini kendi üzerinde taşır. Saydam silüet, ayak kökeni, kare bölgeleri ve oynatma sırası önceki atlasla eşleşir.
+
+## 0.70.1 · Geçit ve saha donanımı
+
+Kapı kasası, rayda yükselen kapı kanadı, fişek sandığı, sinyal dolabı, tahta ikmal kasası ve gözetleme çatısı yeniden çizildi. Ayak çizgisi ve etkileşim noktası sahnede sabit kalır. Fişek sandığını çizerken yakındaki gerçek platform veya zemin kullanılır. [Üretim paftası](art-source/m1-field-prop-keys.png)
+
+```sh
+python3 packaging/draw_m1_field_props.py docs/art-source/m1-field-prop-keys.png
+```
+
+## 0.70.0 · Sahne ölçeği ve malzeme
+
+Kök Motoru, kahramanlarla aynı ışık yönü ve malzeme kontrastı için Mission 1 referansı. Koyu kontur silueti ayırır. Bakır, ahşap, yaprak ve camın ışığı farklıdır. Ortak oyunda küçük bir kabuk, büyük bir makine ve uzaktaki bir manzara farklı ayrıntı düzeylerinde çizilir. Kaynak dosyalar RGBA ve en az 128 px kenarlı. Yeni paftalar, çizildikleri oyun alanını her dünya pikseline iki kaynak texel düşecek şekilde kaydeder. Bu ölçü karelerin dosyadaki boyutunu ve sahnedeki ölçeğini birbirinden ayırır.
+
+Mission 1 renk ve malzeme paftaları 28 ailedeki 415 kareyi kapsar. 20 eşya ve ikmal ve 18 kapı karesiyle birlikte 453 kayıt vardır. Kare sınırları, ayak ve çizim kökeni [pafta kaydında](../assets/CAMPAIGN-COLOR-PASS.json) bulunur. Eşya kutu ölçüsü ve eldeki silahın tutuşu ayrı kaydedilir. Kare seçimi, çarpışma ve saldırı zamanları oynanış durumuna bağlıdır. Arka planda ve Sonsuz koşuda parallax ekrana çizilirken piksel sınırına oturur.
+
+Pafta yenilerken bir kareyi normal oyun yakınlığında ve hareket içinde kontrol et. Bekleme, yürüme, saldırı hazırlığı, darbe ve ölüm arasındaki geçişte zemini, namluyu, açık hedefi ve silueti karşılaştır. Küçük UI simgesi için okunaklılık, tam ekran pafta için kayıt denetimi gerekir. `python3 packaging/inspect_visual_assets.py --json build/test-results/visual-assets.json` kaynakları, yeni kayıtlı bölgeleri, örnekleme oranını ve pafta özetlerini doğrular.
+
+Üretim paftaları [art-source](art-source/) altında paket dışında tutulur. Pillow ile aşağıdaki komutları çalıştır.
+
+```sh
+python3 packaging/draw_m1_root_engine_body.py docs/art-source/root-engine-reference.png docs/art-source/root-engine-poses.png docs/art-source/root-engine-phase-keys.png
+python3 packaging/draw_campaign_pixel_pass.py
+python3 packaging/draw_m1_machine_poses.py
+python3 packaging/draw_m1_hive_defeat.py
+```
+
 ## 0.25.0 · Oyun içinde bağlanan yeni pozlar
 
 `FORGE-HEROES-PROVENANCE.json` dört yeni kaynak PNG'de 124 bağımsız çizimi kaydeder: ağızda silahlı Ömer/Melun için 24, altı kahramanın araç kapağına tırmanması için 36, normal ve ağızda yönlü nişan için 64 poz. On çizilmiş animasyon dizisi vardır; ters oynatılan altı inme dizisi ve 64 tutulmuş yön pozu yeni çizilmiş ek döngüler diye sayılmaz. [Kaynak ve oynatma kuralları](FORGE-HERO-ART.md).

@@ -1,7 +1,7 @@
 {
   "version": 2,
   "path": "assets/m1-hive-defeat.png",
-  "sha256": "2ab7476307c53d9302736df7557529d5776957cbe519b8291d56cc6f6f625b60",
+  "sha256": "7035557dd9363861776338e02893eb5fd16f6c0e6c2b4cf481aee4b4444e3efc",
   "source": "packaging/draw_m1_hive_defeat.py",
   "source_status": "Twelve registered mechanical poses based on the original live hive materials, with independently moving rotor, drawn damage and floor-seated aftermath.",
   "canonical_reference": {
@@ -53,7 +53,7 @@
       "phase": "fault",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "076c3a2cce8575bac3992fd243078ab4667d8563495cc0e0f7268f77d71a7ed6"
+      "sha256_rgba": "7c8c3ee3ac7e321b403a9a359cc3cf5f2aa336feaf11beb49d42c0b6c5c63024"
     },
     {
       "index": 1,
@@ -84,7 +84,7 @@
       "phase": "surge",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "6aa4c9c74810eecddfde90ed1da1af3546ae3b5f202e2f5c56ff03858ceb2204"
+      "sha256_rgba": "5297b7b191b478ae36847ee6fc27ffb946e2a6deae190ec8bb0298028b737104"
     },
     {
       "index": 2,
@@ -115,7 +115,7 @@
       "phase": "stall",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "9954a88e312ccb9f1b757d6fef24043d7efc7f26845549da425f61c2b29e27b8"
+      "sha256_rgba": "68b566e46068516f47f0e1c25cecc8ef3acc216aa22c0a8f74339f69f50a1fa4"
     },
     {
       "index": 3,
@@ -146,7 +146,7 @@
       "phase": "rotor_slip",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "7dad7a9682829b1f04f8dd1d1835739a53a37035b7710a2bb5a0f75ab9d6fd63"
+      "sha256_rgba": "a7e63e429fee136ea88d17e77376d79ce3b63e7ad65878a99355374d84637d54"
     },
     {
       "index": 4,
@@ -282,14 +282,14 @@
       ],
       "bounds": [
         19,
-        114,
+        106,
         147,
         176
       ],
       "body_bounds": [
-        34,
-        114,
-        141,
+        38,
+        106,
+        138,
         176
       ],
       "support_local": 0,
@@ -301,7 +301,7 @@
       "phase": "impact",
       "loop": false,
       "ground_contact": true,
-      "sha256_rgba": "ed7e6d69e1a85c82d373abb1387eb34106fe8156d438de5f704a54ea4dcd4184"
+      "sha256_rgba": "a010d355e8bb17b16f1d299007f41183363e096aea5faee3b3054359a3db275d"
     },
     {
       "index": 9,
@@ -313,14 +313,14 @@
       ],
       "bounds": [
         19,
-        121,
+        116,
         156,
         176
       ],
       "body_bounds": [
         34,
-        121,
-        141,
+        116,
+        142,
         176
       ],
       "support_local": 0,
@@ -332,7 +332,7 @@
       "phase": "secondary_collapse",
       "loop": false,
       "ground_contact": true,
-      "sha256_rgba": "46478750be8bc0ae7732e7a53bc993fd25a58991a92c250b6a89b6992facc341"
+      "sha256_rgba": "da9b1fc56aec1d711253177a6dbfc5b5cab82ed3a9cb0f333e17a124319c59d5"
     },
     {
       "index": 10,
@@ -344,14 +344,14 @@
       ],
       "bounds": [
         19,
-        129,
+        124,
         157,
         176
       ],
       "body_bounds": [
-        34,
-        129,
-        141,
+        29,
+        124,
+        148,
         176
       ],
       "support_local": 0,
@@ -363,7 +363,7 @@
       "phase": "settle",
       "loop": false,
       "ground_contact": true,
-      "sha256_rgba": "079414a0b9a1a2e9a567b90b449ee608223bdd237eea07d9a4ae7a0f4d5c2adf"
+      "sha256_rgba": "eb7e1b9fc7212f1f84f43e8a09d2297abc358463ad22ce0aff25f7186005b109"
     },
     {
       "index": 11,
@@ -375,14 +375,14 @@
       ],
       "bounds": [
         19,
-        131,
+        128,
         157,
         176
       ],
       "body_bounds": [
-        34,
-        131,
-        141,
+        22,
+        128,
+        155,
         176
       ],
       "support_local": 0,
@@ -394,7 +394,7 @@
       "phase": "wreck",
       "loop": false,
       "ground_contact": true,
-      "sha256_rgba": "26b0084cb99d11605ce03f8ab2e7e74a5c172b0e8346489ff3c749a604553285"
+      "sha256_rgba": "3ac801f118bff2baad7e41dbfbf5495d1b54bc3dc66a4b2e539b2c98b4a3399b"
     }
   ],
   "distinct_cels": 12,

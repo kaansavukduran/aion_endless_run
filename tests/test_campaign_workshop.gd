@@ -7,6 +7,7 @@ var keys: Dictionary = {}
 var cursor := Vector2.ZERO
 var checks := 0
 var failures := 0
+var elapsed := 0.
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -19,6 +20,7 @@ func check(ok: bool, message: String) -> bool:
 	return ok
 
 func tick(count: int = 1) -> void:
+	elapsed+=count*DT
 	for i in count: game._process(DT)
 
 func key(code: int, pressed: bool) -> void:
@@ -68,6 +70,43 @@ func click(button: Button) -> void:
 func lesson(expected: String) -> bool:
 	return check(game.workshop != null and game.workshop.lesson == expected,
 		"%s δx=%.1f expected lesson %s, got %s" % [game.world.character,game.world.player.x,expected, null if game.workshop == null else game.workshop.lesson])
+
+func quick_course(hero: String) -> bool:
+	elapsed=0.
+	move_to(218.)
+	key(KEY_D,true)
+	tap(KEY_SPACE)
+	for i in 58:
+		if game.workshop.lesson!="jump":break
+		tick()
+	key(KEY_D,false)
+	if not lesson("aim"):return false
+	move_to(477.)
+	aim(game.workshop.marker)
+	tap(KEY_F)
+	tick(28)
+	if not lesson("bomb"):return false
+	move_to(game.workshop.marker.x-375.)
+	aim(game.workshop.marker)
+	key(KEY_G,true)
+	tick(15)
+	check(not game.view.grenade_preview.is_empty(),"Held grenade shows the real aiming arc during quick practice")
+	key(KEY_G,false)
+	tick(79)
+	if not lesson("exit"):return false
+	move_to(CampaignWorkshop.QUICK_EXIT+10.,540)
+	return check(game.workshop==null and game.world.section=="shore" and game.world.character==hero,
+		"Three actions lead to the selected hero's Mission 1 after %.1f seconds"%elapsed)
+
+func fast_jump() -> void:
+	move_to(215.)
+	key(KEY_D,true)
+	key(KEY_SHIFT,true)
+	tap(KEY_SPACE)
+	move_to(510.)
+	key(KEY_SHIFT,false)
+	check(game.workshop.lesson=="aim","A fast jump that clears the plank without planting on it still unlocks shooting")
+	check(not FileAccess.file_exists("user://campaign.json"),"The practice jump does not save the mission")
 
 func course(hero: String) -> bool:
 	move_to(218.)
@@ -181,11 +220,13 @@ func advanced() -> void:
 func run() -> void:
 	root.size = Vector2i(1152,648)
 	var atlas := WorkshopArt.elder_texture().get_image()
-	check(atlas.get_size() == Vector2i(512,128), "Elder uses four fixed-size animation cells")
+	var size:=WorkshopArt.ELDER_CELL
+	check(atlas.get_size() == Vector2i(size*4,size), "Elder uses four fixed-size animation cells")
 	for frame in [0,1,2,3]:
-		for foot in [47,82]:
-			var x: int = frame*WorkshopArt.ELDER_CELL+foot
-			check(atlas.get_pixel(x,124).a>0. and atlas.get_pixel(x,125).a==0., "Both feet share the same baseline in Elder cel %d" % frame)
+		var pose:=atlas.get_region(Rect2i(frame*size,0,size,size))
+		var support:=pose.get_region(Rect2i(0,WorkshopArt.ELDER_FLOOR-4,size,4)).get_used_rect()
+		check(pose.get_used_rect().end.y==WorkshopArt.ELDER_FLOOR and support.position.x==89,
+			"The planted sole keeps its floor and lateral anchor in Elder cel %d" % frame)
 	check(WorkshopArt.elder_frame(.4,.4,false,true)==0 and WorkshopArt.elder_frame(.4,.4,true,true)==2, "Reduced motion uses the still Elder and the welcome uses its drawn greeting")
 	for hero in AionCampaignWorld.HEROES:
 		keys.clear()
@@ -196,26 +237,26 @@ func run() -> void:
 		game.set_process(false)
 		await process_frame
 		check(not FileAccess.file_exists("user://campaign.json"), "Practice entered without a campaign save")
+		check(game.workshop.quick and game.world.length()==CampaignWorkshop.QUICK_LENGTH,"First launch uses the short three-action course")
 		if hero == "aion":
-			move_to(505.)
-			key(KEY_S,true)
-			move_to(658.)
-			key(KEY_S,false)
-			move_to(4300.,1250)
-			check(game.world.player.x>=CampaignWorkshop.EXIT and game.workshop!=null and game.workshop.lesson=="jump", "Walking to the lantern early keeps the marked lesson available at x %.1f" % game.world.player.x)
+			move_to(CampaignWorkshop.QUICK_EXIT+10.,540)
+			check(game.world.player.x>=CampaignWorkshop.QUICK_EXIT and game.workshop!=null and game.workshop.lesson=="jump", "Walking to the lantern early keeps the marked lesson available at x %.1f" % game.world.player.x)
 			check(not FileAccess.file_exists("user://campaign.json"), "An early walk through the workshop does not replace a checkpoint")
 			game.begin_workshop()
-		if course(hero) and hero == "aion":
-			advanced()
-			check(game.ambient_key == "workshop" and game.ambient_starts == 1, "Workshop theme starts once during play")
-			move_to(4300.)
-			check(game.workshop == null and game.world.section == "shore" and game.world.character == hero, "Exit lantern starts the selected hero's Mission 1")
+			fast_jump()
+			game.begin_workshop()
+		if quick_course(hero):
+			print("QUICK WORKSHOP ",hero," ",snappedf(elapsed,.1)," seconds")
+			check(elapsed<=14.5,"The quick course fits the 14.5-second input budget for "+hero)
 			check(game.world.ammunition == CampaignWeapons.PISTOL_START and game.world.grenades == 5 and game.world.score == 0, "Tutorial gains and spending stay out of the mission")
 			game.toggle_pause()
 			var save := FileAccess.get_file_as_string("user://campaign.json")
 			var previous := game.world
 			game.open_workshop_replay()
-			check(game.world != previous and game.workshop != null,"Replay uses a separate world")
+			check(game.world != previous and game.workshop != null and not game.workshop.quick,"Practice opens the full course in a separate world")
+			if course(hero) and hero=="aion":
+				advanced()
+				check(game.ambient_key=="workshop","The full practice course has the Elder's original theme")
 			game.finish_workshop()
 			check(game.world == previous and game.world.state == "paused" and save == FileAccess.get_file_as_string("user://campaign.json"),"Returning from practice preserves the waiting checkpoint")
 			DirAccess.remove_absolute("user://campaign.json")

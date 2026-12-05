@@ -1,7 +1,31 @@
 {
   "source": "Original Aion Endless Run Root Engine reference, re-inked with OpenAI ImageGen, selected and registered in the project pixel pipeline.",
   "reference_sha256": "beff5b74f4ce26a2c93b83bd0c2c37f1216a950d556932ea289b08aa908c35c4",
-  "sha256": "9424fc6e623f386ac3e85bef264f97ed18fa2b8f52fd888069a143cc2256df5e",
+  "authored_key_sheet_sha256": "d98e8da377c0184ff193fdd9db08130cbf2e8fd1cb1051cb4b9d5e0d87adfaa1",
+  "phase_key_sheet_sha256": "84a5fb84f54b0137730a24515d9b70740f2a9362a2bf525b6f05278173c2dc1e",
+  "distinct_frames": 18,
+  "columns": 4,
+  "frame_hashes": [
+    "401b54744baa836eb2dba0f9b2fd48d5ee55fe84fd6a163f77224b8d4319a479",
+    "15b35776407626485dd6c69165d8b48be47a4e4ffdae5b171d55ad933574dd68",
+    "8a8115d1094d12fd5114edbb3a212c6ce6a704436f9cfb00367b4b9e6b2e4e26",
+    "f4633f0ce8670f5dc5e2c971adb91adfe7fa6d57f9e76d799b7d2e89e463a7e4",
+    "23ee4fca98902961936f1fec84ee935ceeb7ac827696b6afc95a64d8c8995aaf",
+    "2a531b51528b1d331e5dc43b32f8d1efa5578fc6f93fad44ca7e2fb4600324df",
+    "fcd7e0e95e615c1df2539a813932fae61431d2c4d2693bc2f80330702eb396b4",
+    "00b7876204d5374e9734e9f0f3b97d1839ba7d105df9665c86a19854693093dc",
+    "d691f00c65dc60d4d9968c4c07b51d03a12ac8bb6d18e6ddec42ff11face566d",
+    "02d47802bdcd1d9e6da4070bb8ee828245ba53aa6c17a92f54dba82b9a75288b",
+    "c1fe1319fb87fbc37219b104ef700a0bf8c9635615723562e2371501ca720ecb",
+    "aa0d793adc951fd786dc4414607697e0a8f857fad79479d9f6fc61d97134b9b0",
+    "6a189a9d510591a3a8361ed404307bd70a2c46f7f3e137f2ef8137f55a1ba64a",
+    "5fe15779016d6e55830cf7d52c9b4089641256107fb5cdb7f653b3334d94b430",
+    "2ef26698eae69395aec35d1f3cf995073f65b2630733edbd7a53486ac0de09df",
+    "369204932a48663714cd04a19d3ef44cc01f5c75046ca7a53d45929ea54d28e0",
+    "5e79f7ec0d482074d38a1259ba71ac200d323088a898a7704c0a4dbfcc752f73",
+    "6afe1cfb038bb19fcd5f2436e6006287b9bf01f6f1ecae638e650b8b5b41c6f8"
+  ],
+  "sha256": "bbe9df46a0554c48d127596dcdb3ece4f4f28b42297fcbdc5c63a7025f2525bd",
   "source_cell": [
     648,
     608
@@ -30,22 +54,31 @@
   ],
   "idle": [
     0,
-    1,
+    1
+  ],
+  "stride": [
     2,
     3
   ],
   "windup": [
     4,
-    5
+    8,
+    10
+  ],
+  "release": [
+    5,
+    9,
+    11
   ],
   "recover": [
     6,
-    7
+    7,
+    12
   ],
   "collapse": [
-    8,
-    9,
-    10,
-    11
+    12,
+    13,
+    14,
+    15
   ]
 }

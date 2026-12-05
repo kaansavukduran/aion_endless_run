@@ -64,6 +64,7 @@ var touch_scale := 1.
 var workshop_title: Label
 var workshop_portrait: TextureRect
 var workshop_exit_blocked := false
+var workshop_bomb_aim_seen := false
 var impact_hold := 0.
 var impact_cooldown := 0.
 var defeat_sound_wait := 0.
@@ -463,7 +464,7 @@ func build_menu() -> void:
 			if workshop!=null:
 				action(workshop_word("retry"),begin_workshop).name="WorkshopRestart"
 				action(workshop_word("map"),open_workshop_map).name="WorkshopPauseMap"
-				action(workshop_word("go" if workshop_return==null else "return"),finish_workshop).name="WorkshopPauseExit"
+				action(workshop_exit_label(),finish_workshop).name="WorkshopPauseExit"
 				if workshop_return==null:
 					action(t("back"),return_main).name="WorkshopPauseMain"
 			else:
@@ -802,13 +803,18 @@ func skip_presentation() -> void:
 func workshop_word(key: String) -> String:
 	return CampaignWorkshop.word(language,key)
 
+func workshop_exit_label() -> String:
+	if workshop_return!=null:return workshop_word("return")
+	return workshop_word("start" if workshop.lesson=="exit" else "go")
+
 func begin_workshop() -> void:
 	release_all()
+	workshop_bomb_aim_seen=false
 	workshop_exit_blocked=false
 	if touch_mode and active_input=="keyboard":active_input="touch"
-	workshop=CampaignWorkshop.new()
+	workshop=CampaignWorkshop.new(workshop_return==null)
 	world=AionCampaignWorld.new()
-	world.begin(selected_hero,true)
+	world.begin(selected_hero,true,"",workshop.quick)
 	view.world=world
 	menu_kind="";help_return="";fade=-1.;impact_hold=0.
 	view.camera_x=0.;view.camera_y=0.;camera_pan_x=0.
@@ -848,7 +854,7 @@ func cancel_restart() -> void:
 	restart_from=""
 	restart_daily=""
 	# Crossing the exit again can reopen the prompt without moving the hero.
-	workshop_exit_blocked=workshop!=null and world.player.x>=CampaignWorkshop.EXIT
+	workshop_exit_blocked=workshop!=null and world.player.x>=workshop.exit_x()
 	build_ui()
 
 func confirm_restart() -> void:
@@ -881,7 +887,7 @@ func build_workshop_controls() -> void:
 	workshop_portrait.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	workshop_portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	ui.add_child(workshop_portrait)
-	workshop_go=workshop_button("go" if workshop_return==null else "return","WorkshopGo",finish_workshop)
+	workshop_go=workshop_button("return" if workshop_return!=null else "go","WorkshopGo",finish_workshop)
 	workshop_go.add_theme_stylebox_override("normal",options.style("primary","accent",8))
 	workshop_advanced=workshop_button("advanced","WorkshopAdvanced",func():
 		if workshop.at_bench(world) and not workshop.advanced: workshop.start_advanced(world))
@@ -933,6 +939,8 @@ func layout_workshop_controls() -> void:
 	var title_bottom:=workshop_title.position.y+workshop_title.get_line_count()*workshop_title.get_line_height()
 	var y: float=maxf(title_bottom,pause_button.position.y+pause_button.size.y)+8.
 	var hit_height:=maxf(50.,touch_target()) if touch_mode else 45.
+	var exit_label:=workshop_exit_label()
+	if workshop_go.text!=exit_label:workshop_go.text=exit_label
 	for button in [workshop_go,workshop_advanced,workshop_map]:
 		button.size=Vector2(button.get_combined_minimum_size().x+10.,maxf(hit_height,button.get_combined_minimum_size().y))
 	workshop_go.position=Vector2(view_w-workshop_go.size.x-12.,y)
@@ -941,8 +949,7 @@ func layout_workshop_controls() -> void:
 	workshop_portrait.size=Vector2(64.,64.)
 	workshop_portrait.visible=not first_lesson
 	var cell:=WorkshopArt.elder_frame(world.time,world.time-workshop.lesson_started,motion_enabled and not options.reduced_motion,true)
-	var portrait_region:=Rect2i(cell*WorkshopArt.ELDER_CELL+9,3,98,81)
-	var portrait_art:=RunnerSourcePixels.render_cell(WorkshopArt.elder_texture().resource_path,portrait_region)
+	var portrait_art:=WorkshopArt.elder_portrait(cell)
 	if workshop_portrait.texture!=portrait_art:workshop_portrait.texture=portrait_art
 	subtitle.position=Vector2(12. if first_lesson else 82.,guide_y)
 	workshop_advanced.visible=workshop.at_bench(world) and not workshop.advanced
@@ -1539,12 +1546,14 @@ func _process(dt: float) -> void:
 			update_grenade_aim(simulation_dt)
 			var drag_canceled:=grenade_drag_started and grenade_drag.length()<16.
 			if CampaignGrenade.aiming(world) and not drag_canceled:
-				view.grenade_preview=CampaignGrenade.preview(world)
+				view.grenade_preview=CampaignGrenade.preview(world,view.grenade_preview)
+				if workshop!=null and workshop.lesson=="bomb":workshop_bomb_aim_seen=true
 			elif not view.grenade_preview.is_empty():view.grenade_preview.clear()
 			if workshop!=null:
 				workshop.step(world)
-				if world.player.x<CampaignWorkshop.EXIT:workshop_exit_blocked=false
-				if workshop.lesson=="exit" and not workshop_exit_blocked and world.player.x>=CampaignWorkshop.EXIT and world.grounded():
+				var exit_x:=workshop.exit_x()
+				if world.player.x<exit_x:workshop_exit_blocked=false
+				if workshop.lesson=="exit" and not workshop_exit_blocked and world.player.x>=exit_x and world.grounded():
 					finish_workshop()
 					return
 	if world.state=="travel" and fade<0. and application_active:
@@ -1611,10 +1620,11 @@ func update_hud() -> void:
 		objective=workshop_input_hint()
 		if workshop.lesson=="jump":
 			if workshop.hint_key(world)=="jump_tap":objective+=" · "+workshop_word("tap_jump")
+			if workshop.quick:objective+="\n"+workshop.coaching(language,world)
 		else:
 			objective=workshop_word(workshop.hint_key(world))+"  ·  "+objective
 			var coaching:=workshop.coaching(language,world)
-			if workshop.lesson=="bomb":
+			if workshop.lesson=="bomb" and not workshop_bomb_aim_seen:
 				var key: String="grenade_pad_tip" if active_input=="gamepad" else ("grenade_drag_tip" if active_input=="touch" else "grenade_mouse_tip")
 				coaching=t(key)
 			if not coaching.is_empty():objective+="\n"+coaching
@@ -1866,6 +1876,14 @@ func metadata() -> void:
 	data.roll_charges=world.roll_charges;data.roll_cooldown=world.roll_cooldown
 	data.rally=world.rally;data.retry_count=world.retry_count;data.chain=world.chain;data.chain_time=world.chain_time;data.best_chain=world.best_chain
 	data.bridge_timers=world.bridge_timers;data.boss_ports=world.boss.get("ports",[]);data.boss_dash=world.boss.get("dash",0.)
+	if world.section=="arena":
+		var core:=CampaignBossPressure.core_point(world)
+		var supply:=CampaignBossPressure.supply_point(world)
+		data.arena_core=[core.x,core.y]
+		data.arena_supply=[supply.x,supply.y]
+		data.arena_sidearm=CampaignWeapons.sidearm_stock(world)
+		data.arena_vulnerable=world.boss_vulnerable()
+		data.arena_fan=float(world.boss.windup)>0. and int(world.boss.phase)==1
 	var hit: Vector2=world.player_hit_center()
 	data.player_hit_center=[hit.x,hit.y];data.player_hit_radius=world.player_hit_radius()
 	data.assist_attacks=world.assist_attacks;data.assists=[]

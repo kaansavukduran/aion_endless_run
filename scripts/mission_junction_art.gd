@@ -5,6 +5,9 @@ extends RefCounted
 ## to a collider rather than stretching. The lift uses the live riding deck.
 const PATH := "res://assets/m1-junction-materials.png"
 const PIER_PATH := "res://assets/m1-pier-house.png"
+const RETAINING_EDGES=preload("res://assets/m1-retaining-edges.png")
+enum RetainingMaterial { SLATE, COPPER, ROOTS, SERVICE }
+const EDGE_CELL := Vector2(32,120)
 const LIFT_ROOF := Rect2(0,0,148,40)
 const LIFT_DECK := Rect2(0,42,130,16)
 const GUIDE := Rect2(0,60,12,42)
@@ -31,6 +34,19 @@ static func draw_pier_wall(v,p: Vector2) -> void:
 static func draw_canal_post(v,foot: Vector2) -> void:
 	pier_piece(v,CANAL_POST,foot-Vector2(floorf(CANAL_POST.size.x*.5),CANAL_POST.size.y))
 
+static func draw_retaining_edge(v,p: Vector2,size: Vector2,material: int) -> void:
+	if p.x+size.x<0. or p.x>v.scene_w or size.y<=0.:return
+	var width:=minf(EDGE_CELL.x,size.x)
+	var crop_left:=roundf((EDGE_CELL.x-width)*.5)
+	var head:=minf(EDGE_CELL.y,size.y)
+	var art:=Vector2(EDGE_CELL.x*material+crop_left,0.)
+	v.draw_texture_rect_region(RETAINING_EDGES,Rect2(p,Vector2(width,head)),
+		Rect2(art*2.,Vector2(width,head)*2.),Color.WHITE,false,true)
+	for y in range(int(EDGE_CELL.y),ceili(size.y),64):
+		var height:=minf(size.y-y,64.)
+		v.draw_texture_rect_region(RETAINING_EDGES,Rect2(p+Vector2(0,y),Vector2(width,height)),
+			Rect2((art+Vector2(0,28))*2.,Vector2(width,height)*2.),Color.WHITE,false,true)
+
 static func upright(v,p: Vector2,height: int) -> void:
 	for dy in range(0,height,int(GUIDE.size.y)):
 		var length := mini(int(GUIDE.size.y),height-dy)
@@ -54,7 +70,7 @@ static func draw_lift(v,deck: Rect2,canopy: Rect2,at_stop: bool) -> void:
 	var housing := header+Vector2(72,30)
 	v.draw_rect(Rect2(housing,Vector2(5,2)),Color("ddcf8a") if at_stop else Color("84b39e"))
 
-static func draw_steel_deck(v,deck: Rect2,support_y: float=INF) -> void:
+static func draw_steel_deck(v,deck: Rect2,support_y: float=INF,lookout:=false) -> void:
 	var surface: Vector2=v.at(deck.position)
 	var width := roundi(deck.size.x)
 	var height := roundi(deck.size.y)
@@ -67,6 +83,9 @@ static func draw_steel_deck(v,deck: Rect2,support_y: float=INF) -> void:
 		if length>=BRACE.size.y:
 			var right: bool=x>width*.5
 			piece(v,BRACE_RIGHT if right else BRACE,surface+Vector2(x-20. if right else x+4.,height-1))
+	if lookout:
+		M1FieldPropArt.roof(v,surface,width)
+		return
 	if height>18:
 		v.draw_rect(Rect2(surface+Vector2(0,18),Vector2(width,height-18)),CABLE_DARK)
 	for x in range(0,width,SILL_WIDTH):

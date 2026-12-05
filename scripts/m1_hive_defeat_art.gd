@@ -5,8 +5,18 @@ extends RefCounted
 ## rescaled per frame, or recentered to their shrinking debris bounds.
 const DATA = preload("res://assets/m1-hive-defeat-PROVENANCE.json")
 const ATLAS_PATH := "res://assets/m1-hive-defeat.png"
+const PARTICLES=preload("res://assets/m1-hive-particles.png")
+const PARTICLE_CELL := Vector2(96,80)
+enum Particle { SMOKE, HONEY, DUST }
 static var _atlas: Texture2D
 static var _poses: Dictionary = {}
+
+static func draw_particle(view,kind: int,progress: float,at: Vector2,size: Vector2,opacity: float) -> void:
+	var frame:=clampi(floori(progress*4.),0,3)
+	var source:=Rect2(Vector2(frame,kind)*PARTICLE_CELL,PARTICLE_CELL)
+	var anchor:=Vector2(.5,.95 if kind==Particle.DUST else .5)
+	view.draw_texture_rect_region(PARTICLES,Rect2((at-size*anchor).round(),size),source,
+		Color(1.,1.,1.,opacity),false,true)
 
 static func support(frame: int) -> float:
 	return float(DATA.data.frames[clampi(frame, 0, 11)].support_local) * float(DATA.data.scale)

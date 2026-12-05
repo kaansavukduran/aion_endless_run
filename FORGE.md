@@ -1,3 +1,13 @@
+# 0.71.2 · Arka plan, levhalar ve kısa atölye
+
+Başlangıç `main` commit’i `e9b633c`. Panorama ve yakın saçak hareketleri kamera mesafesine bağlıdır. Dalların Arası ve iki kavşağın gördüğü aşırı taramayı aynı hız sınırı bütün Mission 1 sahnelerinde engeller. Okunmuş ve okunmamış rota levhaları gerçek 192×128 kaynak kareler kullanır. Tam eğitim görev içindeki Atölyede dene seçeneğinden açılır. Karakter seçiminden sonraki kısa eğitim, sıçrama, atış ve bombadan oluşur.
+
+# 0.71.1 · Mission 1 görsel denetim döngüsü
+
+Yayın tabanı 0.70.1 ve main `1f5620a3`. İlk turdan itibaren 0.70.2–0.71.1 sürümleri, ayrı GitHub PR’ları ve doğrulanan Pages yayın sırasıyla ilerler. Ağır makineler ve muhafızlar, kıyıdan finale kadar sahne panoları, kavşaklar, düşüş kenarları, tuzaklar, atölye rehberi, bekçi boyu ve final animasyonları [sanat defterinde](docs/ART_BIBLE.md) kayıtlı.
+
+Ekran kontrollerinde gerçek motor sahneleri, seçilmiş görsel durumlar ve normal girdilerle oynanan uçtan uca tarayıcı koşuları ayrı tutulur. QA sahnesi boss’un fiziksel çekirdek ve ikmal konumunu okur. Tarayıcı yalnız fare ve klavye kullanır. Yayın sonuçları ayrı üretim makbuzlarıyla izlenir.
+
 # 0.28.0 · Mission 1 oynanış ritmi
 
 Başlangıç temiz main `a1d7cc483973dc48f1e8837dbcce807c4c9fc291`, Godot4.6.3. Kullanıcının kabul ettiği altı öneri uygulandı: farklı karar gerektiren karşılaşmalar, öğrenilebilir silah dağılımı ve seçim, vuruş geri bildirimi, gerçek ara kayıt/ikmal, bölüme özgü köprü ve boss evreleri, zincir/ustalık puanı. Yeni motor veya karakter yeniden çizimi yok; mevcut kayıt, kadro, TR/EN ve klavye/dokunma/gamepad şeması korunur.

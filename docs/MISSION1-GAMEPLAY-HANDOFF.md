@@ -2,6 +2,13 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.70.0 · Bomba nişanı, eğitim ve görsel uyum
+
+- Basılı bomba nişanında ilk temas elmasla, patlama konumu nişangâh ve etki çemberiyle gösterilir. Etkilenecek hedeflerin köşeleri belirginleşir. Açı ve güç kahramana yakın göstergede durur. Oyuncu hareketi, açı, güç veya çarpışma geometrisi değişene kadar aynı fizik izi kullanılır. Hareketli hedefler kendi konumlarına göre değerlendirilir.
+- Açılış atölyesinde **Eğitimi atla / Skip tutorial** doğrudan göreve gider. Kayıt varken yeni görev onayı korunur. Atölyeyi oynayanlar ilk bomba taliminde basılı tutarak nişan almayı dener.
+- Kök Motoru 16 kayıtlı kareyle adım, saldırı hazırlığı, atış, açık çekirdek ve çöküş gösterir. Optikler, zemin desteği ve çekirdeğin isabet konumu sabit kayıtla çizilir. Son evrede çatlak ışığı ve buhar saldırıyı haber verir. Kovandan ayrılan rotor ve parçalar gerçek düşme ve zemin temasıyla birlikte çalışır. Arılar, bal ve toz bu anlara eşlik eder.
+- Mini bosslar, ağır makineler, su/bahçe/kök düşmanları, çevre eşyaları, ikmaller, kapı yüzleri ve iskele ahşabı malzeme geçişi aldı. Önceki paftalar kayıtlı hareketlerin ve ölçeklerin kaynağıdır. Kahraman, NPC ve manzara kaynaklarının görsel tutarlılığı sahne turunda denetlenir. [Sanat ölçütleri](ART_BIBLE.md).
+
 ## 0.69.0 · Görsel bütünlük ve bomba nişanı
 
 - Kök Motoru için 2× kaynaklı 12 gövde karesi ve aynı metal ailesinden optik yuvalar, çekirdek, kırık parçalar, ikmal kutusu ve arena fenerleri kullanılıyor. Çatışmanın çizim, isabet ve mermi çıkış noktaları tek kayıt kullanıyor. Ayak çizgisi canlı ve çöken karelerde sabit. Bakır röle parçası aynı malzeme diline alındı. Bekçilerin ayakta görünümü Aion referansının 1,42 katı. Teknisyen 1,36 katı.
