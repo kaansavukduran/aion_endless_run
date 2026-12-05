@@ -49,6 +49,8 @@ static func draw_aim(view,trajectory: Dictionary) -> void:
  var ink:=Color("281e2c")
  var chalk:=Color("fff1d2")
  var accent:=Color(view.world.COLORS[view.world.character]).lerp(chalk,.54)
+ # A visual style may tint the player's own aim line; outlines stay dark.
+ if view.has_method("cosmetic"):accent=CampaignCosmetics.arc_tint(view.cosmetic(),accent)
  var points: PackedVector2Array=trajectory.points
  var end: Vector2=view.at(trajectory.blast)
  var origin: Vector2=view.at(points[0])

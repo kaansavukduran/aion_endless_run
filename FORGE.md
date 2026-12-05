@@ -1,3 +1,7 @@
+# 0.73.0 · Günlük seri, paylaşım, görünümler
+
+Başlangıç `main` commit'i `634e843`. Günün Rotası serisi, sonuç ekranında paylaşım satırı ve çilek, madalya, S rütbesi ile açılan altı görsel görünüm eklendi. Puan, rütbe ve zorluk değişmez. [Devir kaydı](docs/MISSION1-GAMEPLAY-HANDOFF.md).
+
 # 0.72.0 · İlk indirme, telefon arayüzü, yazı ailesi
 
 Başlangıç `main` commit'i `b4bf83c`. Web ilk indirmesi 166,8 MB'tan 118,6 MB'a indi: sonsuz koşuya özgü 54 sayfa, yalnız o mod açılınca inen ayrı pakettedir. Jersey 10 ve Lexend sistem yazı tipinin yerini aldı. Telefonda HUD yazıları en az 16 px, sahne 1,12 kat büyük, ileri görüş aynı. Yükleme ekranı seçilen dilde. [Devir kaydı](docs/MISSION1-GAMEPLAY-HANDOFF.md).

@@ -2,6 +2,14 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.73.0 · Günlük seri, paylaşım ve görünümler (5 Aralık 2026)
+
+- Seri: `CampaignProgress.streak(profile, today)`; profil anahtarı `daily_streak = {last, count}` yalnız günlük görev bitince güncellenir, bu yüzden 30 günlük `daily_best` kırpması seriyi bozmaz. Son gün bugün ya da dünse seri yaşar. Eski kayıtlar seriyi `daily_best` günlerinden kurar.
+- Paylaş (`scripts/campaign_share.gd`): sonuç ekranında tek satır düz metin (oyun adı, günlük tarih, kahraman, skor, rütbe, seri, madalya, çilek). Web'de `navigator.share`, yoksa pano; yerelde pano. Bağlantı ve kişisel veri yok, ağ isteği yok.
+- Görünümler (`scripts/campaign_cosmetics.gd`): Klasik, Çilek mürekkebi (3 çilek), Çilek kıvılcımı (8 çilek), Yaprak mürekkebi (10 madalya), Buz yayı (20 madalya), Kraliyet (S rütbesi, profilde `rank_s`), Fener ışığı (%100). Yalnız çizim katmanı okur; yeni görsel dosyası yok. Seçim profilde `cosmetic`; bilinmeyen ya da kilitli değer Klasik'e döner. Seçici görev ekranındaki Görünüm düğmesindedir. Hareket azaltma kıvılcımı gizler.
+- Sonuç ve görev ekranı düğmeleri telefonda en az 44 px. `tests/test_campaign_replay.gd` 863 kontrol; her görünümle aynı dövüşte skor, zincir ve rütbe aynıdır.
+- Doğrulanmayan: gerçek tarayıcıda paylaşım sayfası ve pano.
+
 ## 0.72.0 · İlk indirme, telefon arayüzü ve yazı ailesi (5 Aralık 2026)
 
 - 0.70.1–0.71.2 görsel turlarının kaydı [FORGE.md](../FORGE.md) ve [sanat defterindedir](ART_BIBLE.md).
