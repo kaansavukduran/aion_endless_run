@@ -98,6 +98,16 @@ func quick_course(hero: String) -> bool:
 	return check(game.workshop==null and game.world.section=="shore" and game.world.character==hero,
 		"Three actions lead to the selected hero's Mission 1 after %.1f seconds"%elapsed)
 
+func fast_jump() -> void:
+	move_to(215.)
+	key(KEY_D,true)
+	key(KEY_SHIFT,true)
+	tap(KEY_SPACE)
+	move_to(510.)
+	key(KEY_SHIFT,false)
+	check(game.workshop.lesson=="aim","A fast jump that clears the plank without planting on it still unlocks shooting")
+	check(not FileAccess.file_exists("user://campaign.json"),"The practice jump does not save the mission")
+
 func course(hero: String) -> bool:
 	move_to(218.)
 	key(KEY_D, true)
@@ -232,6 +242,8 @@ func run() -> void:
 			move_to(CampaignWorkshop.QUICK_EXIT+10.,540)
 			check(game.world.player.x>=CampaignWorkshop.QUICK_EXIT and game.workshop!=null and game.workshop.lesson=="jump", "Walking to the lantern early keeps the marked lesson available at x %.1f" % game.world.player.x)
 			check(not FileAccess.file_exists("user://campaign.json"), "An early walk through the workshop does not replace a checkpoint")
+			game.begin_workshop()
+			fast_jump()
 			game.begin_workshop()
 		if quick_course(hero):
 			print("QUICK WORKSHOP ",hero," ",snappedf(elapsed,.1)," seconds")

@@ -181,7 +181,8 @@ func step(world) -> void:
 	var x: float = world.player.x
 	match lesson:
 		"jump":
-			if world.grounded() and is_equal_approx(world.player.y, PLATFORM.position.y) and x >= PLATFORM.position.x and x <= PLATFORM.end.x:
+			var over_plank:=x>=PLATFORM.position.x and x<=PLATFORM.end.x and world.player.y<=PLATFORM.position.y+.1
+			if over_plank and (quick or world.grounded()):
 				set_lesson(world, "aim" if quick else "crawl")
 		"crawl":
 			if BEAM.has_point(Vector2(x, -65.)) and world.crouching(): crawled = true
