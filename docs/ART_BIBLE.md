@@ -1,5 +1,9 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.70.2 · Ağır makine ve muhafız kareleri
+
+Yedi atlasın 152 karesinden, ayrı bir pozun parlak ayrıntılarını tüm karelere taşıyan geçiş çıkarıldı. Kaynak çizim her karenin malzemesini kendi üzerinde taşır. Saydam silüet, ayak kökeni, kare bölgeleri ve oynatma sırası önceki atlasla eşleşir.
+
 ## 0.70.1 · Geçit ve saha donanımı
 
 Kapı kasası, rayda yükselen kapı kanadı, fişek sandığı, sinyal dolabı, tahta ikmal kasası ve gözetleme çatısı yeniden çizildi. Ayak çizgisi ve etkileşim noktası sahnede sabit kalır. Fişek sandığını çizerken yakındaki gerçek platform veya zemin kullanılır. [Üretim paftası](art-source/m1-field-prop-keys.png)
@@ -20,7 +24,7 @@ Pafta yenilerken bir kareyi normal oyun yakınlığında ve hareket içinde kont
 
 ```sh
 python3 packaging/draw_m1_root_engine_body.py docs/art-source/root-engine-reference.png docs/art-source/root-engine-poses.png
-python3 packaging/draw_campaign_pixel_pass.py docs/art-source/campaign-material-keys.png
+python3 packaging/draw_campaign_pixel_pass.py
 python3 packaging/draw_m1_hive_defeat.py
 ```
 
