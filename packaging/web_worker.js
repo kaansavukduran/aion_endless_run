@@ -4,6 +4,9 @@ const VERSION = '__VERSION__';
 const CACHE = 'aion-offline-' + BUILD;
 const FILES = __FILES__;
 const INFO = __FILE_INFO__;
+// Deferred packs: content-named, cached when the game first downloads one,
+// carried over to later builds that ship the same bytes, never precached.
+const LAZY = __LAZY__;
 const versionMessage = {type:'aion-version',build:BUILD,version:VERSION};
 const modernClients = new Map();
 const entry = new URL(self.registration.scope);
@@ -26,6 +29,13 @@ self.addEventListener('install',event => {
       const existing = await cache.match(path);
       if (existing?.headers.get('X-Aion-Verified') === INFO[path].sha256 && Number(existing.headers.get('Content-Length')) === INFO[path].bytes) continue;
       await cache.put(path,await verifiedResponse(await fetch(new Request(path,{cache:'reload'})),INFO[path]));
+    }
+    for (const [path,expected] of Object.entries(LAZY)) {
+      try {
+        if (await cache.match(path,{ignoreSearch:true})) continue;
+        const earlier = await caches.match(path,{ignoreSearch:true});
+        if (earlier?.headers.get('X-Aion-Verified') === expected.sha256 && Number(earlier.headers.get('Content-Length')) === expected.bytes) await cache.put(path,earlier);
+      } catch (_) {} // A missing copy is downloaded again on first use.
     }
     await self.skipWaiting();
   })());
@@ -94,6 +104,12 @@ self.addEventListener('fetch',event => {
     if (request.cache === 'reload' || request.cache === 'no-store') return fetch(request);
     const current = await (await caches.open(CACHE)).match(request,{ignoreSearch:true});
     if (current) return current;
+    // Deferred packs are content-named: any verified copy holds these bytes.
+    const lazy = LAZY[url.pathname.split('/').pop()];
+    if (lazy) {
+      const copy = await caches.match(request,{ignoreSearch:true});
+      if (copy?.headers.get('X-Aion-Verified') === lazy.sha256 && Number(copy.headers.get('Content-Length')) === lazy.bytes) return copy;
+    }
     // An older, still-open game may need its own deferred audio/engine files.
     const oldBuild = url.pathname.match(/aion-([a-f0-9]{16})\./)?.[1];
     if (oldBuild) {
