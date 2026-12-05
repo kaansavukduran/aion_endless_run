@@ -55,8 +55,8 @@ static func draw_aim(view,trajectory: Dictionary) -> void:
  # The radius shows the ordinary affected lane. Armoured turrets and the
  # Root Engine use their own damage rules and share the target indicators.
  view.draw_circle(end,CampaignGrenade.ENEMY_BLAST_RADIUS,Color(accent,.075))
- view.draw_arc(end,CampaignGrenade.ENEMY_BLAST_RADIUS,0.,TAU,64,Color(ink,.74),4.)
- view.draw_arc(end,CampaignGrenade.ENEMY_BLAST_RADIUS,0.,TAU,64,Color(chalk,.47),2.)
+ view.draw_arc(end,CampaignGrenade.ENEMY_BLAST_RADIUS,0.,TAU,64,Color(ink,.91),5.)
+ view.draw_arc(end,CampaignGrenade.ENEMY_BLAST_RADIUS,0.,TAU,64,Color(chalk,.69),2.)
  for target in CampaignGrenade.blast_targets(view.world,trajectory.blast):
   var p: Vector2=view.at(target)
   if not Rect2(Vector2.ZERO,Vector2(view.scene_w,view.scene_h)).has_point(p):continue

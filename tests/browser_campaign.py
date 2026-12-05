@@ -662,28 +662,39 @@ with sync_playwright() as pw:
                     vehicle_inputs.append({'action':'exit','section':section,'x':x,'reason':'close ground target' if target else 'raised route'})
                     continue
             direction='d';wanted=['f'] if targets or section=='arena' else []
+            arena_supply=False
             closed=any(g['closed'] and 0<=g['x']-x<180 for g in d['gates'])
             if target and (closed or abs(target['x']-x)<320):
                 facing=1 if target['x']>=x else -1;direction='d' if facing==1 else 'a'
                 if target['y']<y-65 and abs(target['x']-x)<280 and d['facing']==facing:direction=''
             if section=='arena':
-                desired=float(d.get('boss_x',1400))-210
+                desired=float(d.get('boss_x',1400))-285
+                arena_supply=d.get('boss_engaged') and d.get('arena_sidearm',d['pistol_reserve'])<=3 and d['ammunition']<=3
+                if d.get('arena_fan') or any(b[4]=='seed' and b[0]>x-100 for b in d['bullets']):
+                    desired=min(desired,2090.)
+                if arena_supply:
+                    desired=d.get('arena_supply',[1670])[0]
+                    wanted=[]
+                elif not d.get('arena_vulnerable',True) and not target:
+                    wanted=[]
                 direction='d' if x<desired-35 else ('a' if x>desired+35 else ('d' if d['facing']<0 else ''))
-                if target and abs(target['x']-x)<450:
+                if target and not arena_supply and abs(target['x']-x)<325:
                     facing=1 if target['x']>=x else -1;direction='' if d['facing']==facing else ('d' if facing==1 else 'a')
-                if d.get('boss_warning',0)>0 and abs(x-d.get('boss_beam_x',-999))<95:direction='a'
-            if a.observe_terrain and (target or section=='arena') and not d['mounted']:
+                if d.get('boss_warning',0)>0 and abs(x-d.get('boss_beam_x',-999))<140:direction='a'
+            if (a.observe_terrain or section=='arena') and (target or section=='arena') and not d['mounted']:
                 # Pointer aiming is a real player control. Terrain puts targets
                 # above and below the original zero-Y combat line.
-                target_x,target_y=(target['x'],target['y']-34.) if target else (d['boss_x'],d['boss_y']-75.)
+                target_x,target_y=(target['x'],target['y']-34.) if target else d.get('arena_core',(d['boss_x'],d['boss_y']-119.))
                 sx=target_x-d['camera']
                 sy=target_y+d['ground']-d['camera_y']
                 if 24<sx<d['view'][0]-24 and 57<sy<d['view'][1]-25:
                     page.mouse.move(*xy(sx,sy))
-                    wanted=['f']
+                    if section!='arena':wanted=['f']
             elif target and target['y']<y-65 and abs((y-46)-(target['y']-30))>34:
                 wanted=[]
             if direction:wanted.append(direction)
+            if section=='arena' and any(b[4]!='wave' and abs(b[0]-x)<140 and abs(b[1]-(y-37))<25 for b in d['bullets']):
+                wanted.append('s')
             if a.sprint_open and direction=='d' and onfloor and not targets and section!='arena' and not any(0<p[0]-x<160 for p in d['pits']):
                 wanted.append('Shift')
             if d['mounted'] and target and target['y']>=y-75 and 100<=abs(target['x']-x)<250:
