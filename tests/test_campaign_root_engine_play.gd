@@ -40,7 +40,8 @@ func check_attack_timing() -> void:
 	M1FinaleForgeArt.prewarm()
 	var body_image: Image=M1FinaleForgeArt.body_atlas.get_image()
 	var cell:=Vector2i(registration.source_cell[0],registration.source_cell[1])
-	check(body_image.get_size()==Vector2i(cell.x*4,cell.y*4),"All registered 2x poses fit inside the exported sprite sheet")
+	var art_rows:=ceili(float(registration.distinct_frames)/4.)
+	check(body_image.get_size()==Vector2i(cell.x*4,cell.y*art_rows),"All registered 2x poses fit inside the exported sprite sheet")
 	for index in int(registration.distinct_frames):
 		var origin:=Vector2i(index%4,floori(float(index)/4.))*cell
 		var cel:=body_image.get_region(Rect2i(origin,cell))
@@ -58,6 +59,10 @@ func check_attack_timing() -> void:
 	world.boss.phase=3
 	var third:=M1FinaleForgeArt.registered_index(world,true)
 	check(startup!=warning and warning!=second and second!=third,"Three attack phases use distinct registered body poses")
+	world.boss.windup=0.
+	check(third!=M1FinaleForgeArt.registered_index(world,true),"Third phase idle and windup have distinct silhouettes")
+	world.boss.phase=2
+	check(second!=M1FinaleForgeArt.registered_index(world,true),"Second phase idle and windup have distinct silhouettes")
 	world.boss.phase=1;world.boss.windup=0.
 	var hull_edge:=CampaignBossPressure.body_point(world)+Vector2(132.,0.)
 	check(CampaignBossPressure.hull_contact(world,hull_edge,hull_edge+Vector2(8.,0.)),"A shot touching the enlarged visible hull has real contact past the old radius")

@@ -27,6 +27,7 @@ const SIGNAL_COLUMNS := 4
 enum Cue {PORT_LOCK, ROOT_EDGE, CHARGE, WAVE, ECHO, RETURN, SUPPLY_READY, SUPPLY_SPENT,
 	COPPER_CHIP, STEEL_CHIP, DUST_IMPACT, DUST_DRIFT, ROOT_HOOK, ROOT_FORK, PORT_HIT, ROOT_FISSURE}
 const SHUTTER_CELS := [3,6,7]
+const PHASE_POSES := [[0,4,5,6],[16,8,9,9],[17,10,11,12]]
 
 static func motion_enabled(view) -> bool:
 	return view.host.motion_enabled and not view.host.options.reduced_motion
@@ -72,18 +73,18 @@ static func registered_index(w,moving: bool) -> int:
 		if age<CampaignBossPressure.COLLAPSE_BEATS[1]:return 13
 		return 14 if age<CampaignBossPressure.COLLAPSE_BEATS[2] else 15
 	var phase:=clampi(int(w.boss.phase),1,3)
+	var poses: Array=PHASE_POSES[phase-1]
 	var hurt:=float(w.boss.clock)-float(w.boss.get("hurt_at",-8.))<.14
 	if hurt and moving:return 6 if phase==1 else (7 if phase==2 else 12)
-	if float(w.boss.get("dash",0.))>0.:return 11
+	if float(w.boss.get("dash",0.))>0.:return int(poses[2])
 	if phase==1 and float(w.boss.clock)-float(w.boss.get("port_flash_at",-2.))<.13:return 5
 	if float(w.boss.windup)>0. or float(w.boss.get("beam_warning",0.))>0.:
-		return [4,8,10][phase-1]
+		return int(poses[1])
 	if float(w.boss.get("eruption",0.))>0. or float(w.boss.get("echo_wait",0.))>0.:
-		return [5,9,11][phase-1]
+		return int(poses[2])
 	if CampaignBossPressure.core_exposed(w) or float(w.boss.get("recover",0.))>0.:
-		return [6,7,12][phase-1]
-	if phase==3:return 10
-	if phase==2:return 8
+		return int(poses[3])
+	if phase>1:return int(poses[0])
 	if not moving:return 0
 	# Cross the planted neutral cels between opposite weight shifts.
 	return [2,0,3,1][posmod(int(float(w.boss.clock)*6.),4)]
