@@ -1,5 +1,11 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.70.7 · Altı mekanik tehlike
+
+Elektrik, sarmaşık, pençe, su kapağı, rüzgâr ve kristal için ayrı malzeme çizimleri ve beş durum var. Uyarı, ilk hareket, aktif darbe ve sönme zamanı gerçek tehlike döngüsünden hesaplanır. Kristalin atış yüksekliği görsel uçla hizalanır. [Kaynak pafta](art-source/m1-trap-keys.png)
+
+`python3 packaging/draw_m1_trap_cels.py`
+
 ## 0.70.6 · Geçit duvarları ve çukur kenarları
 
 Yosunlu taş, yıpranmış bakır, kök ve servis duvarı aynı malzeme setinde. Çizim başlangıcı fizik yüzeyinden alınır; uzun duvarda kenar kırpılarak devam eder. [Dört duvarın kaynak çizimi](art-source/m1-retaining-edge-keys.png)

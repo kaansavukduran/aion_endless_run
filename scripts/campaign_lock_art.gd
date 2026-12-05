@@ -5,11 +5,10 @@ extends RefCounted
 ## cells share the same origin through warning, motion and rest.
 const SHEET=preload("res://assets/m1-locks-and-traps.png")
 const GATES=preload("res://assets/cohesion/gates.png")
-const SLUICE=preload("res://assets/m1-sluice-trap.png")
 const ROOT_HATCH=preload("res://assets/m1-root-hatch.png")
-const ROUTE_HAZARDS=preload("res://assets/m1-route-hazards.png")
-const TRAPS := ["electric","vines","claw"]
-const ROUTE_TRAPS := ["gust","crystal"]
+const HAZARDS=preload("res://assets/m1-hazard-materials.png")
+const TRAPS := ["electric","vines","claw","sluice","gust","crystal"]
+const HAZARD_CELL := Vector2(128,144)
 
 static func opening_frame(age: float,animated: bool) -> int:
 	return clampi(1+int(age*13.),1,5) if animated else 5
@@ -32,11 +31,9 @@ static func root_hatch(v,p: Vector2,width: float,post_height: float,opened: bool
 		var tile_width:=minf(128.,width-x)
 		v.draw_texture_rect_region(ledge,Rect2(lip+Vector2(x,0.),Vector2(tile_width,28.)),Rect2(0.,0.,tile_width*.5,14.))
 	var post:=p+Vector2(width-24.,-post_height)
-	var column:=RunnerSourcePixels.render_cell(ROOT_HATCH.resource_path,Rect2i(135,0,24,80))
-	v.draw_texture_rect(column,Rect2(post,Vector2(48.,post_height)),false)
+	MissionJunctionArt.draw_retaining_edge(v,post,Vector2(32.,post_height),MissionJunctionArt.RetainingMaterial.SERVICE)
 
-static func trap(v,p: Vector2,kind: String,phase: float,animated: bool) -> void:
-	var row:=TRAPS.find(kind)
+static func hazard_frame(phase: float,animated: bool) -> int:
 	var frame:=0
 	if phase>=2.6 and phase<3.5:frame=1
 	elif phase>=3.5 and phase<4.1:
@@ -44,16 +41,16 @@ static func trap(v,p: Vector2,kind: String,phase: float,animated: bool) -> void:
 		if animated:
 			if phase<3.56:frame=2
 			elif phase>4.02:frame=4
-	var cel: Texture2D
-	var height: float
-	if kind=="sluice":
-		cel=RunnerSourcePixels.render_cell(SLUICE.resource_path,Rect2i(64*frame,0,64,48));height=96.
-	elif row>=0:
-		cel=RunnerSourcePixels.render_cell(SHEET.resource_path,Rect2i(64*frame,288+56*row,64,56));height=112.
-	elif kind in ROUTE_TRAPS:
-		cel=RunnerSourcePixels.render_cell(ROUTE_HAZARDS.resource_path,Rect2i(64*frame,72*ROUTE_TRAPS.find(kind),64,72));height=144.
-	if cel!=null:v.draw_texture_rect(cel,Rect2(p-Vector2(64.,height),Vector2(128.,height)),false)
-	if frame==1 and kind in ["electric","vines","claw"]:
+	return frame
+
+static func trap(v,p: Vector2,kind: String,phase: float,animated: bool) -> void:
+	var row:=TRAPS.find(kind)
+	if row<0:return
+	var frame:=hazard_frame(phase,animated)
+	var position:=(p-Vector2(HAZARD_CELL.x*.5,HAZARD_CELL.y)).round()
+	var source:=Rect2(Vector2(frame,row)*HAZARD_CELL*2.,HAZARD_CELL*2.)
+	v.draw_texture_rect_region(HAZARDS,Rect2(position,HAZARD_CELL),source,Color.WHITE,false,true)
+	if frame==1:
 		for side in [-1.,1.]:
 			var edge:=p+Vector2(side*50.,-3.)
 			v.draw_line(edge-Vector2(0.,7.),edge,Color("e9b47c"),2.)

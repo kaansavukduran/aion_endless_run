@@ -74,6 +74,9 @@ def inspect_registered_art(assets: Path, raster: dict) -> list:
         [column * 384, row * 288, 384, 288] for row, columns in ((0, 3), (1, 4))
         for column in range(columns)
     ], [128, 96])
+    record("m1-hazard-materials.png", "trap states", [
+        [frame * 256, kind * 288, 256, 288] for kind in range(6) for frame in range(5)
+    ], [128, 144])
     return layout
 
 
