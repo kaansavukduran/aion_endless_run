@@ -1,5 +1,11 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.70.8 · Ağır makineler ve muhafız ana pozları
+
+Yedi aile için 28 ayrı ana çizim yeni malzemeye kayıtlı. Her sıra bekleme, hazırlık, saldırı veya yıkım pozu kullanır. 152 çalışma karesinin ikincil salınımı yerdeki sabit gövde desteğine göre bükülür. [Makine paftası](art-source/m1-heavy-poses.png) · [Muhafız paftası](art-source/m1-warden-poses.png)
+
+`python3 packaging/draw_m1_machine_poses.py`
+
 ## 0.70.7 · Altı mekanik tehlike
 
 Elektrik, sarmaşık, pençe, su kapağı, rüzgâr ve kristal için ayrı malzeme çizimleri ve beş durum var. Uyarı, ilk hareket, aktif darbe ve sönme zamanı gerçek tehlike döngüsünden hesaplanır. Kristalin atış yüksekliği görsel uçla hizalanır. [Kaynak pafta](art-source/m1-trap-keys.png)
@@ -51,6 +57,7 @@ Pafta yenilerken bir kareyi normal oyun yakınlığında ve hareket içinde kont
 ```sh
 python3 packaging/draw_m1_root_engine_body.py docs/art-source/root-engine-reference.png docs/art-source/root-engine-poses.png
 python3 packaging/draw_campaign_pixel_pass.py
+python3 packaging/draw_m1_machine_poses.py
 python3 packaging/draw_m1_hive_defeat.py
 ```
 
