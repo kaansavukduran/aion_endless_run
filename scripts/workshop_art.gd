@@ -7,7 +7,6 @@ const SHEET_STEP := Vector2(384, 256)
 const ELDER_CELL := 256
 const ELDER_FLOOR := 250
 const ELDER_ANCHOR := Vector2(231, 0)
-const ELDER_EXIT := Vector2(4202, 0)
 const CHALK := Color("cfdfdf")
 const FRAME := Color("7c9eb3")
 const GRAPHITE := Color("6d8da9", .55)
@@ -18,12 +17,14 @@ const PANELS := [
 	[1451., "high"], [1746., "bomb"], [2197., "rescue"], [2670., "hero"],
 	[3104., "moving_fire"], [3395., "bench"], [3880., "map"],
 ]
+const QUICK_PANELS := [[352., "jump"], [632., "aim"], [855., "bomb"]]
 
 static func background(view) -> void:
 	if paper==null: paper=load("res://assets/workshop-paper.png")
 	var width := float(view.scene_w)
 	var height := float(view.scene_h)
-	var shift := fposmod(float(view.camera_x) * .22, SHEET_STEP.x)
+	var moving: bool=view.host.motion_enabled and not view.host.options.reduced_motion
+	var shift:=fposmod(float(view.camera_x)*CampaignEnvironmentView.PANORAMA_RATE,SHEET_STEP.x) if moving else 0.
 	for y in range(0, ceili(height), int(SHEET_STEP.y)):
 		for x in range(-roundi(shift), ceili(width), int(SHEET_STEP.x)):
 			view.draw_texture(paper, Vector2(x, y))
@@ -37,7 +38,7 @@ static func background(view) -> void:
 static func draw(view, workshop) -> void:
 	var diagram_height := clampf(float(view.scene_h) * .32, 274., 485.)
 	if workshop.lesson!="jump":
-		for panel in PANELS:
+		for panel in QUICK_PANELS if workshop.quick else PANELS:
 			var x: float = panel[0]
 			if visible_x(view, x, 150.):
 				var key: String = panel[1]
@@ -50,9 +51,11 @@ static func draw(view, workshop) -> void:
 		var full := CampaignWorkshop.BEAM if platform.position == CampaignWorkshop.BEAM.position else platform
 		draw_platform(view, Rect2(view.at(full.position), full.size), full.size.y > 30.)
 	if visible_x(view, ELDER_ANCHOR.x, 80.): draw_elder(view, ELDER_ANCHOR, workshop, workshop.lesson == "jump")
-	if workshop.lesson == "exit" and visible_x(view, ELDER_EXIT.x, 80.): draw_elder(view, ELDER_EXIT, workshop, true)
-	if visible_x(view, CampaignWorkshop.WORKBENCH, 100.): draw_bench(view)
-	if visible_x(view, CampaignWorkshop.EXIT, 100.): draw_beacon(view, workshop.lesson == "exit")
+	var exit_x: float=workshop.exit_x()
+	var elder_exit:=Vector2(exit_x-88.,0.)
+	if workshop.lesson == "exit" and visible_x(view, elder_exit.x, 80.): draw_elder(view, elder_exit, workshop, true)
+	if not workshop.quick and visible_x(view, CampaignWorkshop.WORKBENCH, 100.): draw_bench(view)
+	if visible_x(view, exit_x, 100.): draw_beacon(view, exit_x, workshop.lesson == "exit")
 	var marker: Vector2 = workshop.marker
 	if marker.is_finite():
 		if workshop.lesson == "bomb" and visible_x(view, marker.x - 375., 60.):
@@ -196,8 +199,8 @@ static func draw_bench(view) -> void:
 	view.draw_rect(Rect2(p + Vector2(-28, -62), Vector2(38, 6)), GRAPHITE)
 	view.draw_line(p + Vector2(-28, -62), p + Vector2(10, -62), CHALK)
 
-static func draw_beacon(view, active: bool) -> void:
-	var p: Vector2 = view.at(Vector2(CampaignWorkshop.EXIT, 0))
+static func draw_beacon(view, exit_x: float, active: bool) -> void:
+	var p: Vector2 = view.at(Vector2(exit_x, 0))
 	var ink := GOLD if active else FRAME
 	view.draw_rect(Rect2(p + Vector2(-44, -110), Vector2(88, 110)), Color("1a3045"))
 	stroke(view, p, [Vector2(-45, 0), Vector2(-45, -102), Vector2(-31, -116), Vector2(31, -116), Vector2(45, -102), Vector2(45, 0)], ink, 3.)

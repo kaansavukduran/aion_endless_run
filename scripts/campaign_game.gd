@@ -464,7 +464,7 @@ func build_menu() -> void:
 			if workshop!=null:
 				action(workshop_word("retry"),begin_workshop).name="WorkshopRestart"
 				action(workshop_word("map"),open_workshop_map).name="WorkshopPauseMap"
-				action(workshop_word("go" if workshop_return==null else "return"),finish_workshop).name="WorkshopPauseExit"
+				action(workshop_exit_label(),finish_workshop).name="WorkshopPauseExit"
 				if workshop_return==null:
 					action(t("back"),return_main).name="WorkshopPauseMain"
 			else:
@@ -803,14 +803,18 @@ func skip_presentation() -> void:
 func workshop_word(key: String) -> String:
 	return CampaignWorkshop.word(language,key)
 
+func workshop_exit_label() -> String:
+	if workshop_return!=null:return workshop_word("return")
+	return workshop_word("start" if workshop.lesson=="exit" else "go")
+
 func begin_workshop() -> void:
 	release_all()
 	workshop_bomb_aim_seen=false
 	workshop_exit_blocked=false
 	if touch_mode and active_input=="keyboard":active_input="touch"
-	workshop=CampaignWorkshop.new()
+	workshop=CampaignWorkshop.new(workshop_return==null)
 	world=AionCampaignWorld.new()
-	world.begin(selected_hero,true)
+	world.begin(selected_hero,true,"",workshop.quick)
 	view.world=world
 	menu_kind="";help_return="";fade=-1.;impact_hold=0.
 	view.camera_x=0.;view.camera_y=0.;camera_pan_x=0.
@@ -850,7 +854,7 @@ func cancel_restart() -> void:
 	restart_from=""
 	restart_daily=""
 	# Crossing the exit again can reopen the prompt without moving the hero.
-	workshop_exit_blocked=workshop!=null and world.player.x>=CampaignWorkshop.EXIT
+	workshop_exit_blocked=workshop!=null and world.player.x>=workshop.exit_x()
 	build_ui()
 
 func confirm_restart() -> void:
@@ -883,7 +887,7 @@ func build_workshop_controls() -> void:
 	workshop_portrait.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	workshop_portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	ui.add_child(workshop_portrait)
-	workshop_go=workshop_button("go" if workshop_return==null else "return","WorkshopGo",finish_workshop)
+	workshop_go=workshop_button("return" if workshop_return!=null else "go","WorkshopGo",finish_workshop)
 	workshop_go.add_theme_stylebox_override("normal",options.style("primary","accent",8))
 	workshop_advanced=workshop_button("advanced","WorkshopAdvanced",func():
 		if workshop.at_bench(world) and not workshop.advanced: workshop.start_advanced(world))
@@ -935,6 +939,8 @@ func layout_workshop_controls() -> void:
 	var title_bottom:=workshop_title.position.y+workshop_title.get_line_count()*workshop_title.get_line_height()
 	var y: float=maxf(title_bottom,pause_button.position.y+pause_button.size.y)+8.
 	var hit_height:=maxf(50.,touch_target()) if touch_mode else 45.
+	var exit_label:=workshop_exit_label()
+	if workshop_go.text!=exit_label:workshop_go.text=exit_label
 	for button in [workshop_go,workshop_advanced,workshop_map]:
 		button.size=Vector2(button.get_combined_minimum_size().x+10.,maxf(hit_height,button.get_combined_minimum_size().y))
 	workshop_go.position=Vector2(view_w-workshop_go.size.x-12.,y)
@@ -1545,8 +1551,9 @@ func _process(dt: float) -> void:
 			elif not view.grenade_preview.is_empty():view.grenade_preview.clear()
 			if workshop!=null:
 				workshop.step(world)
-				if world.player.x<CampaignWorkshop.EXIT:workshop_exit_blocked=false
-				if workshop.lesson=="exit" and not workshop_exit_blocked and world.player.x>=CampaignWorkshop.EXIT and world.grounded():
+				var exit_x:=workshop.exit_x()
+				if world.player.x<exit_x:workshop_exit_blocked=false
+				if workshop.lesson=="exit" and not workshop_exit_blocked and world.player.x>=exit_x and world.grounded():
 					finish_workshop()
 					return
 	if world.state=="travel" and fade<0. and application_active:
@@ -1613,6 +1620,7 @@ func update_hud() -> void:
 		objective=workshop_input_hint()
 		if workshop.lesson=="jump":
 			if workshop.hint_key(world)=="jump_tap":objective+=" · "+workshop_word("tap_jump")
+			if workshop.quick:objective+="\n"+workshop.coaching(language,world)
 		else:
 			objective=workshop_word(workshop.hint_key(world))+"  ·  "+objective
 			var coaching:=workshop.coaching(language,world)

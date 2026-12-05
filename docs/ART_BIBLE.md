@@ -1,5 +1,11 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.71.2 · Rota levhaları ve arka plan hareketi
+
+Rota levhalarının iki durumu 192×128 kaynak karelerde çizilir ve 88×38 görünür dünya birimine oturur. Kıyı ve rota girişlerindeki levhalar aynı bakır, ahşap ve zemin paletini kullanır. `python3 packaging/draw_m1_route_signs.py` atlası üretir. Kaynak kontrolü görünen levhayı ve ayak hizasını ölçer, tam sayı büyütmeyle çoğaltılmış düşük çözünürlüklü kareleri yakalar.
+
+Kamera 100 dünya birimi yürüdüğünde uzak panorama en fazla 6,5, yakın saçak en fazla 15,5 dünya birimi hareket eder. Kadraj payı kısıtlıysa hareket azalır. Azaltılmış harekette panorama, saçak ve atölye kâğıdı sabit kadraj kullanır.
+
 ## 0.71.1 · Kovan etkileri ve atış okunurluğu
 
 Duman, bal ve toz için dört gerçek kareli ayrı sıralar kullanılır. Çarpma zerreleri yalnız fiziksel yer temasında çıkar, aşağı düşen bal zeminde kesilir. Bomba yayı aynı fizik yolu üzerinde açık kenarlı koyu sınırla çizilir. [Efekt paftası](art-source/m1-hive-fx-keys.png)

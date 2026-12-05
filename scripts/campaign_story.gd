@@ -191,8 +191,7 @@ static func draw_plate(v, x: float, clue: String, art: String) -> void:
 		return
 	var floor: float = v.world.floor_at(x)
 	if CampaignGround.has_floor(floor):
-		var frame := int(v.world.discovered.has(clue_id(clue)))
-		CampaignForgePropArt.draw(v, art, v.at(Vector2(x, floor)), frame)
+		CampaignRouteSignArt.plate(v, v.at(Vector2(x, floor)), art, v.world.discovered.has(clue_id(clue)))
 
 static func draw_signal(v) -> void:
 	var w = v.world

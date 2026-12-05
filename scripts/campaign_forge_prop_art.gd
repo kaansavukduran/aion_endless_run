@@ -12,17 +12,11 @@ const ENTRIES := {
 	"copper_grate": [1, 4, Vector2(96, 80)],
 	"ammo_cache": [2, 4, Vector2(64, 48)],
 	"shore_signal": [3, 4, Vector2(48, 72)],
-	"route_water": [4, 2, Vector2(88, 40)],
-	"route_terrace": [5, 2, Vector2(88, 40)],
-	"route_roots": [6, 2, Vector2(88, 40)],
-	"route_root_secret": [7, 2, Vector2(88, 40)],
 	"water_pump": [8, 4, Vector2(88, 80)],
 	"wind_pennant": [9, 4, Vector2(56, 88)],
 }
 const ALIASES := {
 	"signal_cabinet": "shore_signal",
-	"route_upper": "route_terrace",
-	"route_root": "route_roots",
 }
 
 static func resolve(kind: String) -> String:

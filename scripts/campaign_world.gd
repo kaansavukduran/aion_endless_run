@@ -47,6 +47,7 @@ var character := "aion"
 ## cut lazily there as before.
 var prewarm_art := true
 var workshop_mode := false
+var workshop_quick := false
 var pose_motion_enabled := true # Ephemeral rendering contract; never saved.
 var paused_crouch := false # Frozen presentation stance; never an input or save field.
 var state := "briefing"
@@ -183,7 +184,9 @@ var notice_time := 0.0
 var pending_events: Array[String] = []
 
 func biome() -> int: return 4 if workshop_mode else int(STAGES[section].biome)
-func length() -> float: return CampaignWorkshop.LENGTH if workshop_mode else float(STAGES[section].length)
+func length() -> float:
+	if workshop_mode:return CampaignWorkshop.QUICK_LENGTH if workshop_quick else CampaignWorkshop.LENGTH
+	return float(STAGES[section].length)
 func charge_duration() -> float: return RABBIT_CHARGE_SECONDS
 func charge_ratio() -> float: return clampf(charge_time / charge_duration(), 0., 1.)
 ## y is the support query height; the default asks for the lowest floor.
@@ -265,8 +268,9 @@ func steer_aim(target: Vector2,dt: float) -> void:
 func player_hit_radius() -> float:
 	return 17. if crouching() else 30.
 
-func begin(hero: String, practice: bool = false, daily_key: String = "") -> void:
+func begin(hero: String, practice: bool = false, daily_key: String = "", quick_practice: bool = false) -> void:
 	workshop_mode = practice
+	workshop_quick = practice and quick_practice
 	pending_events.clear()
 	character = hero if hero in HEROES else "aion"
 	CampaignLives.reset(self)

@@ -7,6 +7,7 @@ var keys: Dictionary = {}
 var cursor := Vector2.ZERO
 var checks := 0
 var failures := 0
+var elapsed := 0.
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -19,6 +20,7 @@ func check(ok: bool, message: String) -> bool:
 	return ok
 
 func tick(count: int = 1) -> void:
+	elapsed+=count*DT
 	for i in count: game._process(DT)
 
 func key(code: int, pressed: bool) -> void:
@@ -68,6 +70,33 @@ func click(button: Button) -> void:
 func lesson(expected: String) -> bool:
 	return check(game.workshop != null and game.workshop.lesson == expected,
 		"%s δx=%.1f expected lesson %s, got %s" % [game.world.character,game.world.player.x,expected, null if game.workshop == null else game.workshop.lesson])
+
+func quick_course(hero: String) -> bool:
+	elapsed=0.
+	move_to(218.)
+	key(KEY_D,true)
+	tap(KEY_SPACE)
+	for i in 58:
+		if game.workshop.lesson!="jump":break
+		tick()
+	key(KEY_D,false)
+	if not lesson("aim"):return false
+	move_to(477.)
+	aim(game.workshop.marker)
+	tap(KEY_F)
+	tick(28)
+	if not lesson("bomb"):return false
+	move_to(game.workshop.marker.x-375.)
+	aim(game.workshop.marker)
+	key(KEY_G,true)
+	tick(15)
+	check(not game.view.grenade_preview.is_empty(),"Held grenade shows the real aiming arc during quick practice")
+	key(KEY_G,false)
+	tick(79)
+	if not lesson("exit"):return false
+	move_to(CampaignWorkshop.QUICK_EXIT+10.,540)
+	return check(game.workshop==null and game.world.section=="shore" and game.world.character==hero,
+		"Three actions lead to the selected hero's Mission 1 after %.1f seconds"%elapsed)
 
 func course(hero: String) -> bool:
 	move_to(218.)
@@ -198,26 +227,24 @@ func run() -> void:
 		game.set_process(false)
 		await process_frame
 		check(not FileAccess.file_exists("user://campaign.json"), "Practice entered without a campaign save")
+		check(game.workshop.quick and game.world.length()==CampaignWorkshop.QUICK_LENGTH,"First launch uses the short three-action course")
 		if hero == "aion":
-			move_to(505.)
-			key(KEY_S,true)
-			move_to(658.)
-			key(KEY_S,false)
-			move_to(4300.,1250)
-			check(game.world.player.x>=CampaignWorkshop.EXIT and game.workshop!=null and game.workshop.lesson=="jump", "Walking to the lantern early keeps the marked lesson available at x %.1f" % game.world.player.x)
+			move_to(CampaignWorkshop.QUICK_EXIT+10.,540)
+			check(game.world.player.x>=CampaignWorkshop.QUICK_EXIT and game.workshop!=null and game.workshop.lesson=="jump", "Walking to the lantern early keeps the marked lesson available at x %.1f" % game.world.player.x)
 			check(not FileAccess.file_exists("user://campaign.json"), "An early walk through the workshop does not replace a checkpoint")
 			game.begin_workshop()
-		if course(hero) and hero == "aion":
-			advanced()
-			check(game.ambient_key == "workshop" and game.ambient_starts == 1, "Workshop theme starts once during play")
-			move_to(4300.)
-			check(game.workshop == null and game.world.section == "shore" and game.world.character == hero, "Exit lantern starts the selected hero's Mission 1")
+		if quick_course(hero):
+			print("QUICK WORKSHOP ",hero," ",snappedf(elapsed,.1)," seconds")
+			check(elapsed<=14.5,"The quick course fits the 14.5-second input budget for "+hero)
 			check(game.world.ammunition == CampaignWeapons.PISTOL_START and game.world.grenades == 5 and game.world.score == 0, "Tutorial gains and spending stay out of the mission")
 			game.toggle_pause()
 			var save := FileAccess.get_file_as_string("user://campaign.json")
 			var previous := game.world
 			game.open_workshop_replay()
-			check(game.world != previous and game.workshop != null,"Replay uses a separate world")
+			check(game.world != previous and game.workshop != null and not game.workshop.quick,"Practice opens the full course in a separate world")
+			if course(hero) and hero=="aion":
+				advanced()
+				check(game.ambient_key=="workshop","The full practice course has the Elder's original theme")
 			game.finish_workshop()
 			check(game.world == previous and game.world.state == "paused" and save == FileAccess.get_file_as_string("user://campaign.json"),"Returning from practice preserves the waiting checkpoint")
 			DirAccess.remove_absolute("user://campaign.json")
