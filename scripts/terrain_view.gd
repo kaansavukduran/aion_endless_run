@@ -351,10 +351,12 @@ func draw_campaign_pit(host,pit: Vector2,world) -> void:
 	var shade:=colors[6].darkened(.54)
 	var lip:=colors[4].darkened(.39)
 	host.draw_polygon(points,PackedColorArray([lip,lip,shade,shade]))
-	var edge_width:=minf(12.,(right.x-left.x)*.5)
-	var texture:=tile(kind,0)
+	var edge_width:=minf(18.,(right.x-left.x)*.5)
+	var cliff:=MissionJunctionArt.RetainingMaterial.SLATE
+	if kind in [GroundMaterial.GARDEN,GroundMaterial.ROOTS]:
+		cliff=MissionJunctionArt.RetainingMaterial.ROOTS
+	elif kind in [GroundMaterial.SERVICE,GroundMaterial.RELAY,GroundMaterial.ARENA]:
+		cliff=MissionJunctionArt.RetainingMaterial.SERVICE
 	for edge in [left,right-Vector2(edge_width,0.)]:
 		var depth:=minf(126.,horizon-float(edge.y))
-		if depth<=0.:continue
-		host.draw_texture_rect_region(texture,Rect2(edge,Vector2(edge_width,depth)),
-			Rect2(373.,3.,edge_width/PIXEL,depth/PIXEL),Color("9a979a"),false)
+		MissionJunctionArt.draw_retaining_edge(host,edge,Vector2(edge_width,depth),cliff)

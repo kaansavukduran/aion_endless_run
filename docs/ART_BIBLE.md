@@ -1,5 +1,9 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.70.6 · Geçit duvarları ve çukur kenarları
+
+Yosunlu taş, yıpranmış bakır, kök ve servis duvarı aynı malzeme setinde. Çizim başlangıcı fizik yüzeyinden alınır; uzun duvarda kenar kırpılarak devam eder. [Dört duvarın kaynak çizimi](art-source/m1-retaining-edge-keys.png)
+
 ## 0.70.5 · Kavşaklar ve yakın katman
 
 Kıyı Kavşağı ve Tepe Kavşağı ayrı panoramalar kullanır. Kanal, Teras ve Kök Geçidi’nde mevcut resim tek yönde kayar. Yakın saçak, dal ve kök pikselleri daha hızlı hareket eden saydam katmanda kalır. Azaltılmış harekette her iki katman sabit kadraja oturur. [Kavşak kaynakları](art-source/m1-fork-panorama-keys.png) · [Yakın katman kaynağı](art-source/m1-overhang-keys.png)

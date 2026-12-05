@@ -502,8 +502,8 @@ static func draw_floor(v) -> bool:
 		v.terrain.draw_campaign_span(v,kind,v.camera_x,start,end,y)
 	if not second or hatch_open(w):
 		var edge: Vector2=v.at(Vector2(start_lower,0))
-		v.draw_rect(Rect2(edge,Vector2(8,LOWER_FLOOR)),Color("625140"))
-		v.draw_rect(Rect2(edge+Vector2(1,0),Vector2(3,LOWER_FLOOR)),Color("b99565"))
+		var material:=MissionJunctionArt.RetainingMaterial.ROOTS if second else MissionJunctionArt.RetainingMaterial.SLATE
+		MissionJunctionArt.draw_retaining_edge(v,edge,Vector2(20,LOWER_FLOOR),material)
 	if not second:draw_wet_passage(v,DRY_START if drained else right)
 	if drained:draw_dry_passage(v,right)
 	if second:draw_hatch(v)
@@ -539,10 +539,7 @@ static func draw_wet_passage(v,right: float) -> void:
 static func draw_dry_passage(v,right: float) -> void:
 	var ledge: Vector2=v.at(Vector2(DRY_START,LOWER_FLOOR))
 	var drop: float=DRY_FLOOR-LOWER_FLOOR
-	v.draw_rect(Rect2(ledge-Vector2(7,0),Vector2(10,drop)),Color("322d31"))
-	v.draw_rect(Rect2(ledge-Vector2(5,0),Vector2(3,drop)),Color("b47852"))
-	for y in range(4,int(drop),12):
-		v.draw_rect(Rect2(ledge+Vector2(-6,y),Vector2(6,2)),Color("dcaf72"))
+	MissionJunctionArt.draw_retaining_edge(v,ledge-Vector2(8,0),Vector2(18,drop),MissionJunctionArt.RetainingMaterial.COPPER)
 	var start: float=maxf(DRY_START,v.camera_x)
 	var end: float=minf(right,v.camera_x+v.scene_w)
 	if end<=start:return
