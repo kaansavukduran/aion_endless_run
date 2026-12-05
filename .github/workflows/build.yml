@@ -24,6 +24,8 @@ jobs:
           python3 -m pip install Pillow==12.0.0
           python3 packaging/inspect_visual_assets.py --json build/test-results/visual-assets.json
           python3 tests/test_web_packaging.py
+          python3 packaging/check_line_lengths.py
+          python3 tests/test_line_lengths.py
           python3 -m unittest discover -s tests -p 'test_android_*.py'
           python3 -m unittest discover -s tests -p test_macos_dmg.py
       - name: Install Godot
@@ -301,7 +303,7 @@ jobs:
             adb shell svc data disable
             adb logcat -c
             adb shell am start -W -n com.kaansavukduran.aionendlessrun/com.godot.game.GodotAppLauncher
-            python3 packaging/android_input_smoke.py --output build || { adb logcat -d > build/android-logcat.txt; exit 1; }
+            python3 packaging/android_smoke_retry.py --output build || { adb logcat -d > build/android-logcat.txt; exit 1; }
             adb shell pidof com.kaansavukduran.aionendlessrun
             adb logcat -d > build/android-logcat.txt
             python3 packaging/check_android_log.py build/android-logcat.txt
@@ -319,6 +321,7 @@ jobs:
             build/android-arcade-input-states.json
             build/android-arcade-final-ui.json
             build/android-tap-targets.json
+            build/android-smoke-attempt1.txt
           if-no-files-found: warn
   android:
     if: github.event_name != 'pull_request' && vars.AION_ANDROID_SIGNING_READY == 'true'

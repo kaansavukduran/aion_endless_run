@@ -1,3 +1,7 @@
+# 0.74.0 · Kod sağlığı ve test güveni
+
+Başlangıç `main` commit'i `8cb52e0`. `campaign_game.gd` beş modüle ayrıldı (2100 → 1152 satır), davranış aynı. Satır uzunluğu cırcırı, kare bütçesi testi ve Android duman testi için tek seferlik sistem ölümü tekrarı eklendi. Kurtarma botu dünya yakınlaştırmasını hesaba katar. [Devir kaydı](docs/MISSION1-GAMEPLAY-HANDOFF.md).
+
 # 0.73.0 · Günlük seri, paylaşım, görünümler
 
 Başlangıç `main` commit'i `634e843`. Günün Rotası serisi, sonuç ekranında paylaşım satırı ve çilek, madalya, S rütbesi ile açılan altı görsel görünüm eklendi. Puan, rütbe ve zorluk değişmez. [Devir kaydı](docs/MISSION1-GAMEPLAY-HANDOFF.md).

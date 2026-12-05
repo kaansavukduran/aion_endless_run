@@ -2,6 +2,15 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.74.0 · Kod sağlığı ve test güveni (5 Aralık 2026)
+
+- `scripts/campaign_game.gd` 2100 → 1152 satır. Yeni modüller: `campaign_audio.gd` (CampaignAudio), `campaign_save.gd` (CampaignSave), `campaign_menus.gd` (CampaignMenus), `campaign_input.gd` (CampaignInput), `campaign_web_bridge.gd` (CampaignWebBridge). Hepsi `host: AionCampaignGame` alan statik işlevlerdir; durum ana sınıfta kalır, testlerin ve köprünün çağırdığı eski adlar tek satırlık yönlendiricidir.
+- Satır cırcırı: `packaging/check_line_lengths.py`, `scripts/` altında 300 karakteri aşan satırları `packaging/line_length_baseline.json` ile karşılaştırır (53 satır); sayı artarsa ya da yeni bir betik uzun satır içerirse CI kırılır. `--update` yalnız düşürür.
+- Kare bütçesi: `tests/test_frame_budget.gd`, 5 tohumlu koşunun ortancasını sınırla karşılaştırır (ör. tam `_process` 285 µs, sınır 8000 µs; gerçek çizimli kare 1966 µs, sınır 25000 µs). Sınırlar yavaş CI makinesi için geniştir; gerileme yakalar, hız kanıtı değildir.
+- Android: `packaging/android_smoke_retry.py`, duman testini yalnız çıktıda ya da logcat'te `android.os.DeadSystemException` / `FATAL EXCEPTION IN SYSTEM PROCESS` varsa bir kez yeniden çalıştırır; ilk deneme `build/android-smoke-attempt1.txt` olarak saklanır. Oyun hatası yeniden denenmez.
+- Kurtarma botu: 0.72.0'daki dokunmatik yatay yakınlaştırma (1,12) botun dünya-ekran dönüşümünde yoktu; atışlar ıskalıyor ve arama takılıyordu. Görev durumu `world_zoom` yayınlar, `tests/browser_forge.py` onu kullanır. Yerelde düzeltmeden önce 4 koşunun 1'i, sonra 4'ü geçti.
+- Doğrulanmayan: Android tekrar yolu yalnız sahte çalıştırıcıyla sınandı; gerçek emülatör ölümünde denenmedi.
+
 ## 0.73.0 · Günlük seri, paylaşım ve görünümler (5 Aralık 2026)
 
 - Seri: `CampaignProgress.streak(profile, today)`; profil anahtarı `daily_streak = {last, count}` yalnız günlük görev bitince güncellenir, bu yüzden 30 günlük `daily_best` kırpması seriyi bozmaz. Son gün bugün ya da dünse seri yaşar. Eski kayıtlar seriyi `daily_best` günlerinden kurar.
