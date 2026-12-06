@@ -79,6 +79,24 @@ func run() -> void:
 	game.world.begin("aion");stage("shore",400.)
 	for viewport in [Vector2i(393,873),Vector2i(873,393)]:
 		root.size=viewport;await process_frame;game.resize();stage("water",900.);await capture("mobile-%dx%d" % [viewport.x,viewport.y])
+	root.size=Vector2i(393,873);await process_frame;game.resize()
+	# Leave 40 physical pixels below the scene, as on a phone with a bottom inset.
+	var to_screen:=root.get_final_transform()*game.view.get_global_transform_with_canvas()
+	game.view.scene_h-=40./to_screen.y.y
+	for id in ["shore","water"]:
+		stage(id,140.)
+		game.ui.hide()
+		var inset: Image=await capture("review-temp")
+		game.ui.show()
+		var strip:=inset.get_region(Rect2i(0,root.size.y-39,root.size.x,39))
+		var first:=strip.get_pixel(0,0)
+		var clear:=RenderingServer.get_default_clear_color()
+		var matches_clear:=absf(first.r-clear.r)<.004 and absf(first.g-clear.g)<.004 and absf(first.b-clear.b)<.004
+		var background:=Image.create_empty(strip.get_width(),strip.get_height(),false,strip.get_format())
+		background.fill(first)
+		var clean:=matches_clear and strip.get_data()==background.get_data()
+		if not clean:inset.save_png(output+"/bottom-inset-"+id+".png")
+		check(clean,"Panorama stops above the phone bottom inset: "+id)
 	root.size=Vector2i(1280,720);await process_frame;game.resize()
 	var fixture_data:=[]
 	for hero in AionCampaignWorld.HEROES:
