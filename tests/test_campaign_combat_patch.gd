@@ -50,13 +50,13 @@ func run() -> void:
  w.bullets=[{'p':Vector2(600,-60),'v':Vector2(760,0),'owner':'hero','age':3.1,'kind':'seeker','damage':1,'pierce':0,'hit':[],'life':3.3,'target':''}]
  w.step_bullets(.02);check(w.npcs[0].freed,'Longer-lived projectile still cuts ropes after the former three-second cutoff')
  var bank:=CampaignCatalog.new();var scale: float=-1.
- for frame in range(6,12):
+ for frame in range(CampaignCatalog.WALK_START,CampaignCatalog.JOG_START):
   var pose:=bank.pose('rescue-npcs',7,frame)
-  check(pose.texture.get_width()>0 and pose.texture.get_height()>0,'All six pirate walk cels are actually loaded')
+  check(pose.texture.get_width()>0 and pose.texture.get_height()>0,'All twelve pirate walk cels are actually loaded')
   var ratio: float=pose.size.x/pose.texture.get_width()
   if scale<0:scale=ratio
   check(is_equal_approx(ratio,scale),'Pirate has fixed scale through all cels')
-  check(absf(pose.offset.y+pose.size.y-2.*ratio)<.01,'Pirate soles stay at actual ground')
+  check(absf(pose.offset.y+pose.size.y-2.*ratio)<=ratio,'The opaque walking sole stays on the ground within one source pixel')
  var strike_atlas:=RunnerSourcePixels.sheet(CampaignMeleeArt.PATH)
  var contact_inks: Dictionary={}
  for hero in CampaignMeleeArt.HERO_ROWS:

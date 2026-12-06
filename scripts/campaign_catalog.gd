@@ -3,8 +3,11 @@ extends RefCounted
 const DATA=preload("res://assets/CAMPAIGN-EXPANSION-PROVENANCE.json")
 const COLOR_PASS=preload("res://assets/CAMPAIGN-COLOR-PASS.json")
 const PAINT_BUDGET := 48 * 1024 * 1024
-const KEEPERS_WALK=preload("res://assets/KEEPERS-WALK-PROVENANCE.json")
-const ROW_SHEETS=preload("res://scripts/campaign_row_sheets.gd")
+const KEEPER_GAITS = preload("res://assets/KEEPER-GAITS.json")
+const WALK_START := 6
+const JOG_START := 18
+const GAIT_LENGTH := 12
+static var keeper_strips: Dictionary = {}
 # Share isolated poses across retries and scene switches.
 static var cache: Dictionary={}
 static var painted: Dictionary={}
@@ -70,21 +73,59 @@ static func painted_pose(key: String,row: int,frame: int) -> Dictionary:
 		"source_key":key,"source_row":row,"source_frame":source_frame}
 	return cells[id]
 
+## A slice borrows its identity's GPU texture. No CPU crop or pixel transfer
+## occurs when movement advances; inactive sections release their gait strips.
+static func keep_gait_rows(variants: Dictionary) -> void:
+	for key: Vector2i in keeper_strips.keys():
+		if not variants.has(key.x):
+			keeper_strips.erase(key)
+
+static func keeper_gait_pose(row: int, frame: int) -> Dictionary:
+	var jogging := frame >= JOG_START
+	var start := JOG_START if jogging else WALK_START
+	var gait := "jog" if jogging else "walk"
+	var local_frame := clampi(frame - start, 0, GAIT_LENGTH - 1)
+	var key := Vector2i(row, start)
+	var variant: Dictionary = KEEPER_GAITS.data.variants[row]
+	var clip: Dictionary = variant[gait]
+	if not keeper_strips.has(key):
+		var atlas := load("res://" + str(clip.path)) as Texture2D
+		keeper_strips[key] = {"atlas": atlas, "poses": {}}
+	var resident: Dictionary = keeper_strips[key]
+	var poses: Dictionary = resident.poses
+	if poses.has(local_frame):
+		return poses[local_frame]
+
+	var b: Array = clip.frames[local_frame].bounds
+	var crop := Rect2i(int(b[0]), int(b[1]), int(b[2])-int(b[0]), int(b[3])-int(b[1])).grow(2)
+	var cell := int(KEEPER_GAITS.data.cell)
+	var columns := int(KEEPER_GAITS.data.columns)
+	var origin: Array = KEEPER_GAITS.data.origin
+	var pivot := Vector2i(int(origin[0]), int(origin[1])) - crop.position
+	var tile := Vector2i(local_frame % columns, floori(float(local_frame) / columns)) * cell
+	var slot := AtlasTexture.new()
+	slot.atlas = resident.atlas
+	slot.region = Rect2(tile + crop.position, crop.size)
+	slot.filter_clip = true
+	var scale_factor := float(variant.scale)
+	poses[local_frame] = {"texture": slot, "offset": -Vector2(pivot) * scale_factor,
+		"size": Vector2(crop.size) * scale_factor, "source_key": "rescue-npcs",
+		"source_row": row, "source_frame": start + local_frame, "gait": gait,
+		"gait_frame": local_frame, "body_anchor": pivot, "source_cell": Rect2i(tile, Vector2i(cell,cell)),
+		"foot_lift": int(origin[1]) - int(b[3])}
+	return poses[local_frame]
+
 func pose(key: String,row: int,frame: int) -> Dictionary:
 	if row>=0 and COLOR_PASS.data.atlases.has(key):return painted_pose(key,row,frame)
+	if key=="rescue-npcs" and frame>=WALK_START:return keeper_gait_pose(row,frame)
 	var a: Dictionary=DATA.data.atlases[key]
-	var walking:=key=="rescue-npcs" and frame>=6
-	if walking:a=KEEPERS_WALK.data
-	var source_frame: int=posmod(frame-6,6) if walking else clampi(frame,0,a.frames[row].size()-1)
+	var source_frame: int=clampi(frame,0,a.frames[row].size()-1)
 	var id:=key+":"+str(row)+":"+str(frame)
 	if cache.has(id):return cache[id]
-	# A first freed keeper needs one exact six-cel row, not all eight identities.
-	var source_row: Dictionary=ROW_SHEETS.entry("keepers-walk",row) if walking else {}
-	var source_origin:=Vector2i(int(source_row.source_crop[0]),int(source_row.source_crop[1])) if walking else Vector2i.ZERO
-	var sheet_image: Image=RunnerSourcePixels.sheet("res://"+str(source_row.path if walking else a.path))
+	var sheet_image: Image=RunnerSourcePixels.sheet("res://"+str(a.path))
 	var f: Dictionary=a.frames[row][source_frame];var b: Array=f.bounds
 	var result:=Image.create_empty(int(b[2])-int(b[0])+4,int(b[3])-int(b[1])+4,false,Image.FORMAT_RGBA8)
-	for run in RunnerSourcePixels.runs(f):result.blit_rect(sheet_image,Rect2i(int(f.rect[0])+int(run[1])-source_origin.x,int(f.rect[1])+int(run[0])-source_origin.y,int(run[2]),1),Vector2i(int(run[1])-int(b[0])+2,int(run[0])-int(b[1])+2))
+	for run in RunnerSourcePixels.runs(f):result.blit_rect(sheet_image,Rect2i(int(f.rect[0])+int(run[1]),int(f.rect[1])+int(run[0]),int(run[2]),1),Vector2i(int(run[1])-int(b[0])+2,int(run[0])-int(b[1])+2))
 	var scale: float=a.scales[row]
 	cache[id]={"texture":RunnerSourcePixels.render_texture(result),"offset":Vector2(float(b[0])-float(f.origin[0])-2.,float(b[1])-float(f.origin[1])-2.)*scale,"size":result.get_size()*scale,"source_key":key,"source_row":row,"source_frame":frame}
 	return cache[id]

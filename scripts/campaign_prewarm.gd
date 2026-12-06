@@ -50,8 +50,12 @@ static func section(w) -> void:
 	var variants:={}
 	for npc in w.npcs:variants[int(npc.get("variant",0))]=true
 	if w.section=="fork_one":variants[CampaignRoutes.DRY_KEEPER_VARIANT]=true
+	CampaignCatalog.keep_gait_rows(variants)
 	for variant in variants:
-		for frame in 12:catalogue.pose("rescue-npcs",variant,frame)
+		for frame in CampaignCatalog.WALK_START:catalogue.pose("rescue-npcs",variant,frame)
+		# Loading once per gait primes its entire GPU atlas.
+		for start in [CampaignCatalog.WALK_START,CampaignCatalog.JOG_START]:
+			catalogue.pose("rescue-npcs",variant,start)
 	var actions: Array=M1HeroActionArt.CONTACT_ACTIONS.duplicate()
 	if str(w.section)=="fork_one":actions.append_array(M1HeroActionArt.TUNNEL_ACTIONS)
 	if str(w.character) in M1HeroArt.HEROES:

@@ -73,7 +73,7 @@ func hero_reference_height() -> float:
 	return aion_reference_height
 
 func npc_reference_height(row: int) -> float:
-	# The departure walking pose is upright; bound poses intentionally sit lower.
+	# New gait sheets keep this keeper's original upright height across every pose.
 	var data: Dictionary=catalogue.DATA.data.atlases["rescue-npcs"]
 	var body: Array=data.frames[row][6].body_bounds
 	return float(body[3]-body[1])*float(data.scales[row])
@@ -685,7 +685,7 @@ func draw_npcs(mounted_front: bool) -> void:
 		var phase: String=str(npc.get("phase","free" if bool(npc.freed) else "bound"))
 		if (bool(world.mount.ridden) and phase=="thanks")!=mounted_front:continue
 		var age: float=float(npc.get("thank_age",0.))
-		if phase=="departed" and age>4.8:continue
+		if phase=="departed" and age>CampaignRescue.DEPART_END:continue
 		var animated: bool=host.motion_enabled and not host.options.reduced_motion
 		var frame: int=posmod(int(world.time*2.),2) if animated else 0
 		if phase in ["free","departed"]:

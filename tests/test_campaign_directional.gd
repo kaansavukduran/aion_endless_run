@@ -103,14 +103,23 @@ func run() -> void:
 	for row in 8:
 		var npc_height: float=view.npc_reference_height(row)
 		check(is_equal_approx(npc_height*view.npc_growth(row),1.36*aion_height),"Keeper standing height stays at the common 1.36 scale: "+str(row))
-		for frame in (12 if row==7 else 8):
+		for frame in 30:
 			var pose: Dictionary=view.catalogue.pose("rescue-npcs",row,frame)
 			check(is_equal_approx(view.npc_growth(row),1.36*aion_height/npc_height) and pose.texture!=null,"Every real NPC frame shares its standing reference scale: "+str(row)+"/"+str(frame))
 			var pixels: Image=RunnerSourcePixels.logical_image(pose.texture)
 			var body: Rect2i=pixels.get_used_rect()
 			var pixel_size: float=pose.size.y/pixels.get_height()
 			check(body.position==Vector2i(2,2) and body.end==pixels.get_size()-Vector2i(2,2),"NPC crop has its own transparent gutter: "+str(row)+"/"+str(frame))
-			check(is_zero_approx(pose.offset.y+body.end.y*pixel_size),"NPC feet stay anchored to the floor: "+str(row)+"/"+str(frame))
+			var sole_y: float=pose.offset.y+body.end.y*pixel_size
+			if frame<6:
+				check(is_zero_approx(sole_y),"NPC interaction pose stays on the floor: "+str(row)+"/"+str(frame))
+			else:
+				var gait:= "walk" if frame<18 else "jog"
+				var cel:= (frame-6)%12
+				check(pose.gait==gait and int(pose.gait_frame)==cel,"Rendered gait keeps the correct variant and ordered pose: "+str(row)+"/"+str(frame))
+				check(absf(sole_y+float(pose.foot_lift)*pixel_size)<.02,"Foot clearance uses the common physical pivot: "+str(row)+"/"+str(frame))
+				if gait=="walk" or cel in [0,6]:
+					check(absf(sole_y)<=pixel_size*2.+.02,"Keeper support boot stays grounded during contact: "+str(row)+"/"+str(frame))
 	view.free()
 	print("RESULT: %d directional and NPC-size checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)

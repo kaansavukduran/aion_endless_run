@@ -35,30 +35,46 @@ func run() -> void:
 	check(w.completed and w.score==field_score+3300,"Only the finishing life's rescue earns the completion bonus")
 
 	var catalog:=CampaignCatalog.new()
-	for i in 8:
-		var last: float=-1.
+	for row in 8:
 		var hashes: Dictionary={}
-		var contact_spans: Array[int]=[]
-		for j in 6:
-			var pose: Dictionary=catalog.pose("rescue-npcs",i,6+j)
-			var cell: Image=pose.texture.get_image()
-			var footprint: Rect2i=cell.get_used_rect()
-			var foot: float=pose.offset.y+float(footprint.end.y)*pose.size.y/float(cell.get_height())
-			check(absf(foot)<.01,"Keeper sole remains on the physics origin: %d/%d"%[i,j])
-			hashes[cell.get_data().hex_encode().sha256_text()]=true
-			var min_x:=footprint.end.x
-			var max_x:=footprint.position.x
-			for y in range(footprint.end.y-10,footprint.end.y):
-				for x in range(footprint.position.x,footprint.end.x):
-					if cell.get_pixel(x,y).a>.7:
-						min_x=mini(min_x,x);max_x=maxi(max_x,x)
-			contact_spans.append(max_x-min_x)
-			var index:=CampaignRescue.walk_frame({"stride_distance":float(j)*CampaignRescue.WALK_STEP+.1},true)
-			check(float(index)>last,"Distance exposes the ordered walk frames")
-			last=index
-		check(hashes.size()==6,"Keeper has six different actual rendered textures: %d"%i)
-		check(contact_spans[0]>contact_spans[1]*1.35 and contact_spans[3]>contact_spans[4]*1.35,"Passing poses visibly lift one boot off the ground: %d"%i)
-		check(CampaignRescue.walk_frame({"stride_distance":6.*CampaignRescue.WALK_STEP},true)==6,"Walking repeats at the original contact")
+		for phase in ["free","departed"]:
+			var jogging: bool=phase=="departed"
+			var start:=CampaignCatalog.JOG_START if jogging else CampaignCatalog.WALK_START
+			var distance:=CampaignRescue.JOG_CYCLE_DISTANCE if jogging else CampaignRescue.WALK_CYCLE_DISTANCE
+			var spans: Array[int]=[]
+			var lifts: Array[int]=[]
+			var head_centres: Array[float]=[]
+			for j in CampaignCatalog.GAIT_LENGTH:
+				var index:=CampaignRescue.walk_frame({"phase":phase,"stride_distance":float(j)*distance/CampaignCatalog.GAIT_LENGTH+.001},true)
+				check(index==start+j,"Distance selects each chronological pose in the correct gait")
+				var pose:=catalog.pose("rescue-npcs",row,index)
+				var cell: Image=pose.texture.get_image()
+				var ink:=cell.get_used_rect()
+				var foot: float=pose.offset.y+float(ink.end.y)*pose.size.y/cell.get_height()
+				var lift:=int(pose.foot_lift)
+				lifts.append(lift)
+				# Measure the drawn head silhouette against the registered pivot;
+				# a different crop per cel must not drag the face back and forth.
+				var head:=cell.get_region(Rect2i(ink.position,Vector2i(ink.size.x,ceili(ink.size.y*.48)))).get_used_rect()
+				head_centres.append(ink.position.x+head.get_center().x-int(pose.body_anchor.x))
+				check(absf(foot+float(lift)*pose.size.y/cell.get_height())<.01,"Sole clearance matches actual registered pixels")
+				hashes[cell.get_data().hex_encode().sha256_text()]=true
+				var left:=ink.end.x;var right:=ink.position.x
+				for y in range(ink.end.y-10,ink.end.y):
+					for x in range(ink.position.x,ink.end.x):
+						if cell.get_pixel(x,y).a>.7:
+							left=mini(left,x);right=maxi(right,x)
+				spans.append(right-left)
+			for j in head_centres.size():
+				var adjacent: float=head_centres[(j+1)%head_centres.size()]
+				check(absf(head_centres[j]-adjacent)<14.,"The drawn head tracks continuously across adjacent poses and the loop seam")
+			if jogging:
+				check(lifts.min()<=1 and lifts.max()>=4,"Jogging shows contact and a visible suspension interval")
+			else:
+				check(lifts.min()>=-1 and lifts.max()<=1,"Walking retains ground contact throughout both steps")
+				check(spans.max()>spans.min()+8,"The planted boot silhouette differs between stride and passing phases")
+			check(CampaignRescue.walk_frame({"phase":phase,"stride_distance":distance},true)==start,"The gait wraps at its next contact")
+		check(hashes.size()==24,"The keeper has 24 distinct rendered walk and jog poses")
 	for action in ["walk_back","crouch_walk_back","tunnel_walk_back"]:
 		for frame in 6:check(M1CombatArt.backstep_frame(action,frame)==5-frame,"Backpedal runs the registered stride in reverse")
 
