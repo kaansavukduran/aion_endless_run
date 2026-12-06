@@ -70,7 +70,25 @@ func run() -> void:
 			check(area.encloses(game.menu.get_global_rect()),"Full clear fits at 200% in a near-square viewport: "+locale+" / "+report_font.get_font_name())
 			check(game.report_lines().has(game.result_breakdown()),"Compact summary still exposes the full score breakdown in Details")
 			for button in game.buttons:check(area.encloses(button.get_global_rect()),"Final action fits without scroll: "+button.text)
+			# 0.75: the rank is the centre of the result: a stamped badge and a new-best highlight.
+			var badge: CampaignRankBadge=game.menu.find_child("CampaignRankBadge",true,false)
+			check(badge!=null and game.menu.get_global_rect().encloses(badge.get_global_rect()) and badge.grade==CampaignRank.grade(game.world),"The rank badge fits the near-square 200% result: "+locale)
+			check(badge!=null and badge.size.x>=game.font_size(28) and is_equal_approx(badge.size.x,badge.size.y),"The rank badge is a large square: "+(str(badge.size) if badge else "missing"))
+			var best: Label=game.menu.find_child("CampaignNewBest",true,false)
+			check(best!=null and area.encloses(best.get_global_rect()) and best.text==game.t("new_best_short"),"The new best highlight fits beside the rank: "+locale)
+			var rank_caption: Label=game.menu.find_child("CampaignRank",true,false)
+			check(rank_caption!=null and rank_caption.text.begins_with(game.t("rank_label")%CampaignRank.grade(game.world)),"The rank caption stays under the score: "+locale)
 	game.ui.theme.default_font=system_font
+	# The stamp follows the count; reduced motion shows the final state at once.
+	game.motion_enabled=true;game.options.reduced_motion=false;game.result_elapsed=0.;game.result_tick=-1;game.build_ui();await process_frame;await process_frame
+	check(game.result_badge!=null and is_zero_approx(game.result_badge.reveal) and is_zero_approx(game.result_new_best.modulate.a),"The rank waits for the score count")
+	game.update_result_score(CampaignMenus.STAMP_AT+CampaignMenus.STAMP_TIME*.5)
+	check(game.result_badge.reveal>0. and game.result_badge.reveal<1. and not game.result_score.text.ends_with("99999"),"The rank stamps in during the count: %.2f"%game.result_badge.reveal)
+	game.update_result_score(1.)
+	check(is_equal_approx(game.result_badge.reveal,1.) and is_equal_approx(game.result_new_best.modulate.a,1.) and game.result_score.text.ends_with("99999"),"The count ends on the stamped rank and the new best")
+	game.options.reduced_motion=true;game.result_elapsed=0.;game.build_ui();await process_frame
+	check(is_equal_approx(game.result_badge.reveal,1.) and is_equal_approx(game.result_new_best.modulate.a,1.) and game.result_score.text.ends_with("99999"),"Reduced motion shows the badge, score and new best at once")
+	game.options.reduced_motion=false
 	root.size=Vector2i(393,873);await process_frame
 	game.options.text_scale=1.;game.touch_mode=true;game.resize();await process_frame;await process_frame
 	var ui_font:=game.ui.theme.default_font as FontFile

@@ -2,6 +2,18 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.75.0 · Vuruş hissi, bölüm provası, rütbe rozeti (6 Aralık 2026)
+
+- Vuruş hissi (`scripts/campaign_feel.gd`, CampaignFeel): ana sahne tam dünya adımlarını gerçek zamanda bekletir; `CampaignWorld` değişmedi. Süreler: yenme 35 ms, ağır/çoklu/bombalı yenme 60 ms, kahraman hasarı 70 ms, Kök Motoru evre kırılması ve ölümü 110 ms. Tek duraksama en çok 120 ms, iki duraksama arası en az 180 ms (boss kırılması hariç). Aynı tohumlu dövüş his açık, kapalı ve azaltılmış harekette aynı puan, yenme ve dünya zamanını verir.
+- Sarsıntı yalnız çizim sırasında kamera ve zemin çizgisini kaydırır (en çok 8 sahne birimi, karesel sönüm); HUD, dokunmatik düğmeler, `view.at()`, nişan ve QA verisi görmez.
+- Titreşim: kol ve dokunmatik telefon, mevcut `pad_haptics` tercihiyle; bu satır artık görev ayarlarının 2. sayfasında da var. Varsayılan kapalıdır.
+- Azaltılmış hareket duraksamayı ve sarsıntıyı kapatır; sarsıntı ayrıca ana menüdeki `effects` tercihine bağlıdır.
+- Depar ipucu: ilk gerçek depardan ya da 8 saniyelik oyun zamanından sonra 0,6 saniyede söner, yeni koşuda döner.
+- Bölüm provası (`scripts/campaign_practice.gd`, CampaignPractice): görev ekranından açılır, yalnız profilin ulaştığı bölümleri ve Kök Motoru'nu listeler, bölümün giriş kontrol noktasından standart donanımla başlar. Madalya ve gizli çilek profile yazılır; görev rekoru, en hızlı bitirme, S rütbesi, günlük sonuç ve seri değişmez; süren görevin kontrol noktası kaydı korunur.
+- Sonuç ekranı: `scripts/campaign_rank_badge.gd` rütbeyi kodla çizilen, damga animasyonlu rozet olarak gösterir; yeni rekor etiketi eklendi. Azaltılmış harekette son hâl hemen görünür.
+- Testler: `tests/test_campaign_feel.gd` (83 kontrol), `tests/test_campaign_practice.gd`. Ekran görüntüleri `review/0.75-practice/`.
+- Doğrulanmayan: gerçek kol ve telefon titreşimi; duraksama ve sarsıntının gerçek telefondaki hissi.
+
 ## 0.74.0 · Kod sağlığı ve test güveni (5 Aralık 2026)
 
 - `scripts/campaign_game.gd` 2100 → 1152 satır. Yeni modüller: `campaign_audio.gd` (CampaignAudio), `campaign_save.gd` (CampaignSave), `campaign_menus.gd` (CampaignMenus), `campaign_input.gd` (CampaignInput), `campaign_web_bridge.gd` (CampaignWebBridge). Hepsi `host: AionCampaignGame` alan statik işlevlerdir; durum ana sınıfta kalır, testlerin ve köprünün çağırdığı eski adlar tek satırlık yönlendiricidir.

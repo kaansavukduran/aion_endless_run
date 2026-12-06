@@ -1,3 +1,7 @@
+# 0.75.0 · Vuruş hissi, bölüm provası, rütbe rozeti
+
+Başlangıç `main` commit'i `1d32c21`. Sunum katmanında vuruş duraksaması, ekran sarsıntısı ve titreşim; ulaşılan bölümler ve Kök Motoru için prova modu; sonuç ekranında rütbe rozeti; kaybolan depar ipucu. Dünya simülasyonu, puan ve rütbe aynıdır. [Devir kaydı](docs/MISSION1-GAMEPLAY-HANDOFF.md).
+
 # 0.74.0 · Kod sağlığı ve test güveni
 
 Başlangıç `main` commit'i `8cb52e0`. `campaign_game.gd` beş modüle ayrıldı (2100 → 1152 satır), davranış aynı. Satır uzunluğu cırcırı, kare bütçesi testi ve Android duman testi için tek seferlik sistem ölümü tekrarı eklendi. Kurtarma botu dünya yakınlaştırmasını hesaba katar. [Devir kaydı](docs/MISSION1-GAMEPLAY-HANDOFF.md).

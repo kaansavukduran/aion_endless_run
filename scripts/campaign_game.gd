@@ -210,6 +210,12 @@ var settings_ok := true
 var cosmetic := CampaignCosmetics.DEFAULT
 var style_news: Array = []
 var share_last := ""
+## 0.75: the section a practice run plays ("" in a mission) and its result;
+## the stamped rank badge and new-best highlight of the mission result.
+var practice_section := ""
+var practice_result: Dictionary = {}
+var result_badge: CampaignRankBadge
+var result_new_best: Label
 
 # The large data-campaign QA mirror is for browser automation or ?aion-qa only.
 var web_qa := false
@@ -342,6 +348,7 @@ func menu_title() -> String:
 	if menu_kind=="map":
 		return CampaignFieldUI.text(self,["map","passages","exploration"][clampi(int(get_meta("field_page",0)),0,2)])
 	if menu_kind=="equipment":return CampaignFieldUI.text(self,menu_kind)
+	if menu_kind in ["practice","practice_result"]:return t("practice" if menu_kind=="practice" else "practice_done")
 	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","result_details":"details","outro":"won","settings":"settings","style":"style_title"}.get(menu_kind,"title"))
 
 func safe_rect(raw: Vector2) -> Rect2:
@@ -408,7 +415,7 @@ func touch_target() -> float:
 func action(value: String,callback: Callable,primary: bool=false) -> Button:
 	var item:=Button.new();item.text=value;item.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	item.custom_minimum_size.y=maxf(48.,reading_size(20)*1.4+12.)
-	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style","briefing","complete"]:
+	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style","briefing","complete","practice","practice_result"]:
 		item.custom_minimum_size.y=maxf(item.custom_minimum_size.y,touch_target())
 	item.add_theme_font_size_override("font_size",font_size(20));item.pressed.connect(func():sound("menu_confirm");callback.call())
 	item.focus_entered.connect(func():sound("menu_focus"))
@@ -508,12 +515,15 @@ func build_touch() -> void:
 	else:hint.position=Vector2(0,-hint.get_combined_minimum_size().y-4.)
 	boost_hint=hint;CampaignFeel.apply_hint(self)
 
-func update_result_score(dt: float) -> void: CampaignMenus.update_result_score(self,dt)
+## Per-frame result hooks: the score count and rank stamp, and the end of a practice section.
+func update_result_score(dt: float) -> void:
+	CampaignMenus.update_result_score(self,dt)
+	CampaignPractice.step(self,dt)
 
 func fit_menu(target: PanelContainer) -> void:
-	if menu_kind in ["complete","paused","map","equipment","settings","confirm_restart","style","briefing"]:await get_tree().process_frame
+	if menu_kind in ["complete","paused","map","equipment","settings","confirm_restart","style","briefing","practice","practice_result"]:await get_tree().process_frame
 	if not is_instance_valid(target) or not target.is_inside_tree() or not target.is_visible_in_tree(): return
-	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style"] and target.get_combined_minimum_size().y>view_h-16.:
+	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style","practice"] and target.get_combined_minimum_size().y>view_h-16.:
 		var scroll:=ScrollContainer.new()
 		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.follow_focus=true
@@ -545,6 +555,8 @@ func menu_back() -> bool:
 		"map","equipment":menu_kind="paused";build_ui();return true
 		"settings":menu_kind=menu_previous;build_ui();return true
 		"style":menu_kind="briefing";build_ui();return true
+		"practice":CampaignPractice.stop(self);menu_kind="briefing";build_ui();return true
+		"practice_result":CampaignPractice.choose_other(self);return true
 		"result_details":menu_kind="complete";build_ui();return true
 		"help":finish_help();return true
 		"briefing":return_main();return true
