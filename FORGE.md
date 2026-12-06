@@ -1,3 +1,7 @@
+# 0.80.1 · Bekçi yürüyüşü ve yardımcılar
+
+Sekiz bekçinin yürüyüş paftasında sağ kol, kostüme özgü kol ve el çiziminden üretildi. On iki yürüyüş karesi ayak kayıtlarını paylaşır. Kurt ve baykuşun 46 karesi Görev 1 ve sonsuz koşuda aynı paftadan çizilir. Kurt adımları kat edilen mesafeye, baykuş pençesi taş bırakma anına bağlıdır.
+
 # 0.80.0 · Görev 1 sanat geçişi
 
 0.79.0 üzerindeki altı oynanabilir kahramanın 534 ayrı gövde karesi aynı oyun ölçeğinde iki kat çözünürlükle çizilir. Sanat onayındaki altı duruş doğrudan kullanılır. Hareketli karelerde aynı kostümün ışık ve gölge ayrıntıları eski poz üzerine kaydedildi. `assets/costumes/register.json` her kaynak satırını ve kesimi eşler. Doku kaplaması eski alfa, ayak ve el koordinatlarını korur. Aion'un alçak pozları, kendi dik duruşunun kayıtlı baş karesini kullanır.

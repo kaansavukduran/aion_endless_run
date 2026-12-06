@@ -515,16 +515,20 @@ func step_assists(world,dt: float,movement: float) -> void:
 					a.charges=int(a.charges)-1;a.stone=true;a.stone_x=float(target.x);a.stone_y=minf(-315.,float(target.y)-180.);a.impact_y=float(target.y);a.target=int(target.id)
 		else:
 			a.x=float(a.x)-movement
+			var start_x:=float(a.x)
 			if str(a.state)=="bite":
 				if float(a.wait)<=0.:a.state="find"
 			elif int(a.charges)>0:
 				var target:=assist_target(world,str(a.kind))
 				if not target.is_empty():
 					a.facing=1 if float(target.x)>=float(a.x) else -1
-					a.x=move_toward(float(a.x),float(target.x)-25.,dt*1200.)
+					a.x=move_toward(float(a.x),float(target.x)-25.,dt*480.)
 					if absf(float(a.x)-float(target.x))<43.:
 						hit_enemy(world,target,1,false);a.charges=int(a.charges)-1;a.state="bite";a.wait=.3;world.event("assist_bite")
-			elif float(a.wait)<=0.:a.x=float(a.x)+dt*650.
+			elif float(a.wait)<=0.:a.x=float(a.x)+dt*280.
+			var travelled:=absf(float(a.x)-start_x)
+			a.stride=float(a.get("stride",0.))+travelled
+			a.visual_phase="run" if travelled>0. else "follow"
 	assists=assists.filter(func(a):return float(a.age)<ASSIST_LIFETIME and (int(a.charges)>0 or bool(a.stone) or float(a.wait)>0. or float(a.impact_time)>0.))
 
 func end_wave(world) -> void:

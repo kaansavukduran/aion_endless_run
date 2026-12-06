@@ -155,6 +155,20 @@ func run() -> void:
  # Unknown powerup cannot silently become a wolf/spider or another asset.
  w=clean();collect(w,'unknown_support','unknown')
  check(w.assists.is_empty(),'An unknown pickup does not silently summon a fallback helper')
+ # A complete, distance-driven trot stays registered at both ends of the loop.
+ var helper: Dictionary={"kind":"wolf","phase":"run","stride":0.,"age":0.,"phase_age":0.}
+ var unique: Dictionary={}
+ for i in 12:
+  helper.stride=132.*i/12.
+  var cel:=CampaignAssistArt.pose(helper,true)
+  unique[cel.source_frame]=true
+  check(cel.source_row==2 and cel.texture.region.size==Vector2(320,320),"Trot uses the dense registered atlas")
+ check(unique.size()==12,"All twelve stride cels can be reached")
+ helper.stride=132.
+ check(CampaignAssistArt.pose(helper,true).source_frame==0,"Trot loops on distance")
+ helper.kind="owl";helper.phase="fly";helper.age=1.15
+ check(CampaignAssistArt.pose(helper,true).source_row==5,"A wingbeat settles into a level glide")
+ check(CampaignAssistArt.pose(helper,false).source_row==0,"Reduced motion holds the same owl silhouette throughout the glide")
  var art:=M1SupportArt.new()
  for key in ['owl_feather','wolf_charm','owl_stone','satchel']:
   check(M1SupportArt.DATA.data.frames.has(key+':0'),'The actual helper/prop key has explicitly registered artwork: '+key)
