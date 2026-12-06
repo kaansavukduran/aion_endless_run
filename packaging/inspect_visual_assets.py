@@ -132,6 +132,14 @@ def inspect_registered_art(assets: Path, raster: dict) -> list:
     record("m1-hazard-materials.png", "trap states", [
         [frame * 256, kind * 288, 256, 288] for kind in range(6) for frame in range(5)
     ], [128, 144])
+    for row, label in enumerate(("intact", "damaged", "destruction")):
+        record("m1-shore-turret.png", "shore cannon " + label,
+               [[i * 336, row * 228, 336, 228] for i in range(7)], [168, 114], native=True)
+    for row, label in enumerate(("metal impact", "Light splash", "Nova discharge")):
+        record("campaign-energy-impacts.png", label,
+               [[i * 160, row * 128, 160, 128] for i in range(6)], [160, 128], native=True, samples=1)
+    record("m1-canal-lining.png", "maintenance passage masonry", [[0, 0, 528, 176]],
+           [264, 88], native=True)
     route_signs = "m1-route-signs.png"
     story_plates = [[state * 192, route * 128, 192, 128] for route in range(4) for state in range(2)]
     record(route_signs, "route story plates", story_plates, [88, 38], native=True)

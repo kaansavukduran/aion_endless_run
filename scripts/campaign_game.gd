@@ -419,7 +419,7 @@ func action(value: String,callback: Callable,primary: bool=false) -> Button:
 		item.custom_minimum_size.y=maxf(item.custom_minimum_size.y,touch_target())
 	item.add_theme_font_size_override("font_size",font_size(20));item.pressed.connect(func():sound("menu_confirm");callback.call())
 	item.focus_entered.connect(func():sound("menu_focus"))
-	if primary:item.add_theme_stylebox_override("normal",options.style("primary","accent",8))
+	if primary:options.primary_button(item,8)
 	buttons.append(item);column.add_child(item);return item
 
 func build_ui() -> void:
@@ -496,6 +496,7 @@ func touch_layout() -> Dictionary:
 func build_touch() -> void:
 	var layout:=touch_layout()
 	stick=AionCampaignStick.new();stick.name="CampaignJoystick";stick.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(stick)
+	stick.light=not options.dark
 	stick.position=layout.stick.position;stick.size=layout.stick.size
 	for key in ["jump","attack","grenade","context"]:
 		var item:=AionCampaignTouch.new();item.name="Campaign_"+key;item.action="shoot" if key=="attack" else key
@@ -685,6 +686,9 @@ func open_workshop_map() -> void:
 func workshop_button(key: String,node_name: String,callback: Callable) -> Button:
 	var button:=Button.new()
 	button.name=node_name;button.text=workshop_word(key)
+	button.add_theme_stylebox_override("normal",options.frame(RunnerInterfaceOptions.Plate.PAPER,8))
+	button.add_theme_color_override("font_color",WorkshopArt.INK)
+	button.add_theme_color_override("font_focus_color",WorkshopArt.INK)
 	button.add_theme_font_size_override("font_size",font_size(16))
 	button.pressed.connect(callback);ui.add_child(button);buttons.append(button)
 	return button
@@ -703,7 +707,7 @@ func build_workshop_controls() -> void:
 	workshop_portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	ui.add_child(workshop_portrait)
 	workshop_go=workshop_button("return" if workshop_return!=null else "go","WorkshopGo",finish_workshop)
-	workshop_go.add_theme_stylebox_override("normal",options.style("primary","accent",8))
+	options.primary_button(workshop_go,8)
 	workshop_advanced=workshop_button("advanced","WorkshopAdvanced",func():
 		if workshop.at_bench(world) and not workshop.advanced: workshop.start_advanced(world))
 	workshop_map=workshop_button("map","WorkshopRouteBoard",open_workshop_map)
@@ -1113,6 +1117,7 @@ func update_hud() -> void:
 	for key in actions:
 		var item: AionCampaignTouch=actions[key]
 		var prev_vis:=item.visible;var prev_p:=item.pressed;var prev_act:=item.action;var prev_cap:=item.caption;var prev_dis:=item.disabled;var prev_cd:=item.cooldown
+		var prev_aim:=item.aiming
 		var prev_hint:=item.lesson_highlight
 		item.lesson_highlight=key=="jump" and workshop!=null and workshop.lesson=="jump"
 		if key!="context":item.visible=active_controls
@@ -1124,13 +1129,18 @@ func update_hud() -> void:
 			item.action="cut" if captive else ("melee" if near or fists else "shoot")
 			item.caption=t("cut") if captive else (t("fists") if fists else (t("melee") if near else old("control_shoot")))
 			item.cooldown=world.fire_time/.32;item.disabled=MissionHeroAbilities.compact(world)
-		if key=="grenade":item.disabled=not CampaignGrenade.can_press(world);item.cooldown=world.grenade_time/.55
+		if key=="grenade":
+			item.aiming=CampaignGrenade.aiming(world)
+			var preparing:=bool(world.grenade_throw.get("held",false))
+			item.pressed=preparing
+			item.disabled=not CampaignGrenade.can_press(world)
+			item.cooldown=world.grenade_time/.55
 		if key=="jump":
 			var diving: bool=bool(world.mount.ridden) and CampaignVehicles.kind(world)=="shell"
 			item.caption=t("dive") if diving else old("control_jump");item.action="dive" if diving else "jump"
 			item.disabled=MissionHeroAbilities.compact(world)
 		if key=="context":update_touch_context(item,active_controls)
-		if item.visible and (item.visible!=prev_vis or item.pressed!=prev_p or item.action!=prev_act or item.caption!=prev_cap or item.disabled!=prev_dis or item.lesson_highlight!=prev_hint or not is_equal_approx(item.cooldown,prev_cd)):
+		if item.visible and (item.visible!=prev_vis or item.pressed!=prev_p or item.action!=prev_act or item.caption!=prev_cap or item.disabled!=prev_dis or item.aiming!=prev_aim or item.lesson_highlight!=prev_hint or not is_equal_approx(item.cooldown,prev_cd)):
 			item.queue_redraw()
 
 func field_hud_message() -> String:

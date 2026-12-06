@@ -4,6 +4,7 @@ extends RefCounted
 ## Six live poses per shell condition, two contact sparks, seven destruction poses.
 const ATLAS_PATH := "res://assets/m1-shore-turret.png"
 const CELL := Vector2(168., 114.)
+const ART_SCALE := 2
 const ORIGIN := Vector2(84., 99.)
 const IMPACT_WINDOW := Rect2(-16., -14., 34., 25.)
 const DESTROYED_ROW := 2
@@ -34,7 +35,7 @@ static func draw(v, turret: Dictionary, animated: bool) -> void:
 	var source := Rect2(Vector2(frame(turret, animated)) * CELL, CELL)
 	var facing := -1. if int(turret.get("facing", 1)) < 0 else 1.
 	v.draw_set_transform(v.at(foot), 0., Vector2(facing, 1.))
-	v.draw_texture_rect(RunnerSourcePixels.render_cell(ATLAS_PATH, Rect2i(source)), Rect2(-ORIGIN, CELL), false)
+	v.draw_texture_rect(RunnerSourcePixels.render_cell(ATLAS_PATH, Rect2i(source.position * ART_SCALE, source.size * ART_SCALE)), Rect2(-ORIGIN, CELL), false)
 	v.draw_set_transform(Vector2.ZERO)
 	var hurt := float(turret.get("hurt", 0.))
 	if bool(turret.active) or hurt <= 0.:
@@ -46,5 +47,5 @@ static func draw(v, turret: Dictionary, animated: bool) -> void:
 	var spark_cell := Vector2(6., 0. if hurt > .10 or not animated else 1.)
 	var spark_source := Rect2(spark_cell * CELL + ORIGIN + IMPACT_WINDOW.position, IMPACT_WINDOW.size)
 	v.draw_set_transform(v.at(impact), 0., Vector2(direction, 1.))
-	v.draw_texture_rect(RunnerSourcePixels.render_cell(ATLAS_PATH, Rect2i(spark_source)), IMPACT_WINDOW, false)
+	v.draw_texture_rect(RunnerSourcePixels.render_cell(ATLAS_PATH, Rect2i(spark_source.position * ART_SCALE, spark_source.size * ART_SCALE)), IMPACT_WINDOW, false)
 	v.draw_set_transform(Vector2.ZERO)

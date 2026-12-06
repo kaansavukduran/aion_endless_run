@@ -4,6 +4,7 @@ extends RefCounted
 const PISTOL_START := 36
 const PISTOL_LIMIT := 72
 const PISTOL_REFILL := 18
+const FIELD_STOCK_MARKER := ":pistol-stock:"
 const ROCKET_RADIUS := 126.
 const SPIDER_COUNT := 5
 const SPIDER_SPACING := .30
@@ -72,7 +73,7 @@ static func grant_sidearm(w,amount: int) -> void:
 static func populate_sidearm(w) -> void:
 	var placement: Array=FIELD_REFILLS.get(w.section,[])
 	for index in placement.size():
-		var id: String=w.section+":pistol-stock:"+str(index)
+		var id: String=w.section+FIELD_STOCK_MARKER+str(index)
 		if w.taken.has(id) or w.pickups.any(func(item):return str(item.id)==id):continue
 		var centre: float=float(w.length())*float(placement[index])
 		for offset in [0.,-95.,95.,-175.,175.]:

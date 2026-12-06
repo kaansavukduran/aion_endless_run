@@ -17,7 +17,7 @@ func build() -> void:
 	layer.add_child(panel)
 	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",8);panel.add_child(column)
 	speaker=host.wrap_label("",18,"f8db96");speaker.name="StorySpeaker";column.add_child(speaker)
-	dialogue=host.wrap_label("",22,"f5e6ce");dialogue.name="StoryLine";column.add_child(dialogue)
+	dialogue=host.paragraph("",22,"f5e6ce");dialogue.name="StoryLine";column.add_child(dialogue)
 	var controls:=HBoxContainer.new();controls.add_theme_constant_override("separation",12);column.add_child(controls)
 	next_button=host.button(host.text("story_next"),advance);next_button.name="StoryNext";next_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;controls.add_child(next_button)
 	skip_button=host.button(host.text("story_skip"),skip);skip_button.name="StorySkip";skip_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;controls.add_child(skip_button)

@@ -15,7 +15,7 @@ static func build_menu(host: AionCampaignGame) -> void:
 		build_continue_picker(host)
 		return
 	var shade:=ColorRect.new();shade.color=Color("12101caa");shade.size=Vector2(host.view_w,host.view_h);host.ui.add_child(shade)
-	host.menu=PanelContainer.new();host.menu.name="CampaignMenu";host.ui.add_child(host.menu);host.menu.add_theme_stylebox_override("panel",host.options.style("surface","border",16))
+	host.menu=PanelContainer.new();host.menu.name="CampaignMenu";host.ui.add_child(host.menu);host.menu.add_theme_stylebox_override("panel",host.options.frame(RunnerInterfaceOptions.Plate.PANEL,16))
 	var life_menu:=host.menu_kind=="dead"
 	if life_menu:host.menu.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	host.menu.custom_minimum_size.x=minf(host.view_w-32,(570. if life_menu else 840.) if not host.portrait else 508.)
@@ -23,7 +23,7 @@ static func build_menu(host: AionCampaignGame) -> void:
 	host.column=VBoxContainer.new();host.column.add_theme_constant_override("separation",10);host.menu.add_child(host.column)
 	if host.menu_kind in ["paused","map","equipment"] and host.options.text_scale>1.5 and host.view_h<760.:
 		host.column.add_theme_constant_override("separation",6)
-		host.menu.add_theme_stylebox_override("panel",host.options.style("surface","border",12))
+		host.menu.add_theme_stylebox_override("panel",host.options.frame(RunnerInterfaceOptions.Plate.PANEL,12))
 	var title:=host.label(host.menu_title(),26)
 	title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;host.column.add_child(title)
 	match host.menu_kind:
@@ -144,7 +144,7 @@ static func build_menu(host: AionCampaignGame) -> void:
 			var compact: bool=host.options.text_scale>1.5 and host.view_h<760.
 			if compact:
 				host.column.add_theme_constant_override("separation",6)
-				host.menu.add_theme_stylebox_override("panel",host.options.style("surface","border",12))
+				host.menu.add_theme_stylebox_override("panel",host.options.frame(RunnerInterfaceOptions.Plate.PANEL,12))
 			var rescues:=host.world.life_rescues()
 			add_result_head(host,compact)
 			# At large text the unlock notice waits for the briefing, which has room.
@@ -379,7 +379,7 @@ static func update_continue_offer(host: AionCampaignGame) -> void:
 
 static func build_continue_picker(host: AionCampaignGame) -> void:
 	host.menu=PanelContainer.new();host.menu.name="CampaignMenu";host.ui.add_child(host.menu)
-	host.menu.add_theme_stylebox_override("panel",host.options.style("surface","border",10))
+	host.menu.add_theme_stylebox_override("panel",host.options.frame(RunnerInterfaceOptions.Plate.PANEL,10))
 	host.menu.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	host.menu.custom_minimum_size.x=minf(host.view_w-24.,322.+76.*maxf(0.,host.options.text_scale-1.))
 	host.menu.position=Vector2(12.,12.)

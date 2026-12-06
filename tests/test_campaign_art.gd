@@ -28,8 +28,8 @@ func _initialize() -> void:call_deferred("run")
 func test_shore_turret() -> void:
 	var cannon: Dictionary={"x":620.,"y":12.,"active":false,"hp":2,"clock":0.,"facing":1}
 	var atlas:=RunnerSourcePixels.image(CampaignShoreTurretArt.ATLAS_PATH)
-	var cell:=Vector2i(CampaignShoreTurretArt.CELL)
-	var foot:=Vector2i(CampaignShoreTurretArt.ORIGIN)
+	var cell:=Vector2i(CampaignShoreTurretArt.CELL) * CampaignShoreTurretArt.ART_SCALE
+	var foot:=Vector2i(CampaignShoreTurretArt.ORIGIN) * CampaignShoreTurretArt.ART_SCALE
 	var muzzle:=Vector2i(CampaignContent.turret_muzzle(cannon)-Vector2(cannon.x,cannon.y))
 	check(muzzle==Vector2i(39,-60),"Cannon round leaves the shared forward opening")
 	cannon.facing=-1
@@ -46,9 +46,21 @@ func test_shore_turret() -> void:
 			if row==2 or column<6:
 				check(bounds.end.y==foot.y and cel.get_pixelv(foot-Vector2i(0,1)).a==1.,"Recoil, collapse and carcass share an opaque ground contact")
 			if row<2 and column<6:
-				check(cel.get_pixelv(foot+muzzle).a==1.,"Each live cel retains its authored muzzle")
+				check(cel.get_pixelv(foot+muzzle*CampaignShoreTurretArt.ART_SCALE).a==1.,"Each live cel retains its authored muzzle")
+	# A player can read the warning from either paint detail, even when the
+	# dark muzzle faces the edge of the screen. The stone footing stays planted.
+	for row in 2:
+		var previous_light := -1.
+		var fixed_foot := atlas.get_region(Rect2i(103,row*cell.y+151,113,40)).get_data()
+		for phase in 4:
+			var origin := Vector2i(phase,row)*cell
+			var lens_light := atlas.get_pixelv(origin+Vector2i(134,83)).get_luminance()
+			var bore_light := atlas.get_pixelv(origin+Vector2i(248,79)).get_luminance()
+			check(lens_light+bore_light>previous_light,"Warning intensifies through all three stages")
+			previous_light=lens_light+bore_light
+			check(fixed_foot==atlas.get_region(Rect2i(origin+Vector2i(103,151),Vector2i(113,40))).get_data(),"Footing has zero drift in both armour states")
 	cannon.clock=CampaignContent.TURRET_CYCLE-CampaignContent.TURRET_WARNING+.02
-	check(CampaignShoreTurretArt.frame(cannon,true)==Vector2i(1,0),"Preparation shows rising charge hatch before release")
+	check(CampaignShoreTurretArt.frame(cannon,true)==Vector2i(1,0),"Preparation lights the signal lens and the bore before release")
 	cannon.hp=1
 	cannon.recoil=CampaignContent.TURRET_RECOIL_TIME
 	check(CampaignShoreTurretArt.frame(cannon,true)==Vector2i(4,1),"Damaged cannon still uses its own scarred muzzle flash cel")

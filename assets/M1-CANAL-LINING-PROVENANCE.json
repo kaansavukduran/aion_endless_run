@@ -1,0 +1,10 @@
+{
+  "asset": "m1-canal-lining.png",
+  "artwork": "Original generated lighthouse-conduit masonry illustration adapted for this game, with an authored seamless waterline.",
+  "regions": {
+    "lining": [0, 0, 528, 176],
+    "waterline": [0, 176, 528, 40]
+  },
+  "source_pixels_per_world_unit": 2,
+  "placement": "Fork One pier crawlspace and drained maintenance passage. The moving waterline is clipped at the pump drainage boundary."
+}

@@ -179,7 +179,7 @@ static func spit_step(w,b: Dictionary,dt: float) -> void:
 	if not hit.is_empty() and hit.kind=="crate":w.open_crate(hit.target)
 	if not hit.is_empty() and hit.kind=="object":CampaignContent.hit_object(w,point,3)
 	if not hit.is_empty() and hit.kind=="boss":w.damage_boss(4)
-	w.blasts.append({"p":point,"age":0.,"radius":SPIT_RADIUS,"color":"a7dc75"})
+	w.blasts.append({"p":point,"age":0.,"radius":SPIT_RADIUS,"color":"a7dc75","kind":"frog_spit","facing":-1 if float(b.v.x)<0. else 1})
 	w.pending_events.append("hero_contact")
 
 
