@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.80.1 · Bekçiler, kurt ve baykuş
+
+Sekiz bekçinin sağ kolu yürürken omuzdan sallanır. Kurt hedefe daha ölçülü adımlarla yaklaşır. Baykuş kanat vuruşları arasında süzülür ve taşı pençesinden bırakır.
+
 ## 0.80.0 · Fener Kıyısı’ndan Kök Motoru’na
 
 Altı kahramanın kıyafet ve kabuk ayrıntıları beklerken, hareket ederken ve ateş ederken aynı yoğunlukta görünür. Sekiz meyve, iskele kirişleri, kök kapağı ve final saldırıları yenilendi. Dikey telefonda Su Kanalı, Bahçe Terasları ve Kök Geçidi için ayrı manzaralar açılır. İlk görev girişinde tarayıcı bölüm çizimlerini indirir.

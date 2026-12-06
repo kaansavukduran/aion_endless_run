@@ -21,15 +21,18 @@ func draw_assist_pose(pose: Dictionary,point: Vector2,growth: float=1.,facing: i
 	draw_texture_rect(texture,Rect2(Vector2(pose.offset)*factor,Vector2(pose.get("size",texture.get_size()*float(pose.get("scale",1.))))*growth),false)
 	draw_set_transform(Vector2.ZERO)
 
-func draw_assists(world,ground: float,clock: float) -> void:
+func draw_assists(world,ground: float) -> void:
 	if world.frontier.active():return
 	for a in world.adventure.assists:
 		var owl: bool=str(a.kind)=="owl_feather"
-		var key: String="runner-owl" if owl else "runner-wolf"
-		var row: int=6
-		if not owl and str(a.state)=="bite":key="strikes";row=6
-		var frame: int=host.frames.cycle(key,row,clock,.55) if host.motion else 0
-		draw_assist_pose(host.frames.pose(key,row,frame,true),Vector2(float(a.x),ground+float(a.y)),.75,int(a.facing))
+		var helper_phase: String="fly" if owl else str(a.get("visual_phase","follow"))
+		var elapsed:=0.
+		if not owl and str(a.state)=="bite":
+			helper_phase="bite"
+			elapsed=clampf(.3-float(a.wait),0.,.3)*CampaignAssists.BITE_DURATION/.3
+		var helper:=CampaignAssistArt.pose({"kind":"owl" if owl else "wolf","phase":helper_phase,
+			"phase_age":elapsed,"age":a.age,"stride":a.get("stride",0.)},host.motion)
+		draw_assist_pose(helper,Vector2(float(a.x),ground+float(a.y)),1.,int(a.facing))
 		if bool(a.stone):
 			var p:=Vector2(float(a.stone_x),ground+float(a.stone_y))
 			var rock:=support_pose("owl_stone")
@@ -126,7 +129,7 @@ func _draw() -> void:
 			draw_rect(Rect2(enemy.x - 15, ground + enemy.y - 39, 30.0 * enemy.hp / enemy.max_hp, 4), Color("ffc576"))
 		if enemy.kind == "crow" and enemy.diving and enemy.hp > 0 and enemy.x > world.PLAYER_X + 135:
 			draw_string(host.FONT, Vector2(enemy.x - 4, ground + enemy.y - 43), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("ffd57a"))
-	draw_assists(world,ground,clock)
+	draw_assists(world,ground)
 	if a.lightning_time > 0.0:
 		var source: Vector2 = a.lightning_origin+Vector2(0,ground)
 		var end: Vector2 = a.lightning_end+Vector2(0,ground)

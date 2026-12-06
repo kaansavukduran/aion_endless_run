@@ -120,7 +120,7 @@ static func step(w,dt: float) -> void:
 		var e:=target(w,a)
 		if e.is_empty():
 			a.target=""
-			var moved:=move(w,a,w.player.x-w.facing*105.,240.,dt,26.)
+			var moved:=move(w,a,w.player.x-w.facing*105.,158.,dt,26.)
 			set_phase(a,"fly" if a.kind=="owl" else ("run" if moved else "follow"))
 			if a.kind=="owl":a.y=move_toward(float(a.y),w.player.y-170.,125.*dt)
 			continue
@@ -128,7 +128,7 @@ static func step(w,dt: float) -> void:
 		var dx:=float(e.x)-float(a.x)
 		if a.kind=="owl":
 			set_phase(a,"fly")
-			move(w,a,float(e.x),500.,dt,12.)
+			move(w,a,float(e.x),345.,dt,12.)
 			var attack_y:=minf(w.player.y-160.,float(e.y)-DROP_HEIGHT)
 			a.y=move_toward(float(a.y),attack_y,250.*dt)
 			if absf(float(e.x)-float(a.x))<20. and absf(float(a.y)-attack_y)<20. and float(a.clock)<=0.:
@@ -137,7 +137,7 @@ static func step(w,dt: float) -> void:
 			a.facing=1 if dx>=0. else -1
 			set_phase(a,"bite")
 		else:
-			var moved:=move(w,a,float(e.x),455.,dt,35.)
+			var moved:=move(w,a,float(e.x),248.,dt,35.)
 			set_phase(a,"run" if moved else "follow")
 	w.assists=w.assists.filter(func(a):return (int(a.remaining)>0 and float(a.age)<18.) or not a.stones.is_empty() or (int(a.remaining)<=0 and float(a.clock)>0.))
 

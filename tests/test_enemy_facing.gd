@@ -70,13 +70,15 @@ func check_keeper_boot_contact(view: AionCampaignView,catalogue: CampaignCatalog
 func check_keeper_cadence(people: AionCampaignWorld,npc: Dictionary) -> void:
  for phase in ['free','departed']:
   var first:=CampaignCatalog.WALK_START
-  var expected_distance:=CampaignRescue.WALK_SPEED*(.92 if phase=="departed" else 1.)
+  var duration:=1.2
+  var ramp:=CampaignRescue.WALK_START_TIME*.5 if phase=="departed" else 0.
+  var expected_distance:=CampaignRescue.WALK_SPEED*(duration-ramp)
   var cycle:=CampaignRescue.WALK_CYCLE_DISTANCE
   for rate in [30,60,120]:
    npc.merge({'x':600.,'y':0.,'home_x':600.,'free_age':1.,'thank_age':1.7,'phase':phase,
     'stride_origin':0.,'stride_distance':0.,'gait_stopped':false,'facing':-1,'roam_clock':0.},true)
    var seen: Dictionary={}
-   for tick in rate:
+   for tick in roundi(rate*duration):
     CampaignRescue.step(people,1./rate)
     var frame:=CampaignRescue.walk_frame(npc,true)
     seen[frame]=true
@@ -85,7 +87,7 @@ func check_keeper_cadence(people: AionCampaignWorld,npc: Dictionary) -> void:
     var phase_in_frames:=fposmod(distance,cycle)*12./cycle
     if absf(phase_in_frames-roundf(phase_in_frames))>.0001:
      check(frame==first+floori(phase_in_frames),'Travel selects the correct '+phase+' cel at '+str(rate)+' Hz')
-   check(seen.size()==12 and absf(600.-float(npc.x)-expected_distance)<.001,'One second covers the real speed and all twelve '+phase+' cels')
+   check(seen.size()==12 and absf(600.-float(npc.x)-expected_distance)<.001,'Measured travel covers all twelve '+phase+' cels')
    check(CampaignRescue.walk_frame(npc,false)==9,'Reduced motion holds the grounded balanced pose for '+phase)
 
 func run():
