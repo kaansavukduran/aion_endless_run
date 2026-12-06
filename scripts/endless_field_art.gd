@@ -10,7 +10,7 @@ const PIVOTS := [Vector2(164,236),Vector2(161,290),Vector2(182,290),Vector2(157,
 const SCALES := [.315,.237,.270,.271]
 const LEDGE_FLOOR := [5.,9.,41.,8.,10.,6.]
 const LEDGE_WIDTH := [448.,448.,372.,448.,448.,448.]
-const SHAFT_DARK := [Color("29202b"),Color("172032"),Color("172328"),Color("251e29"),Color("1c2027"),Color("231b27")]
+const SHAFT_SHADOW := Color("0c1420")
 
 static func defeat_frame(age: float,motion: bool) -> int:
 	if not motion:return 3
@@ -40,7 +40,7 @@ static func detail(row: int,column: int) -> Texture2D:
 	return RunnerSourcePixels.render_cell(DETAILS,Rect2i(Vector2i(column,row)*DETAIL_CELL,DETAIL_CELL))
 
 static func draw_pit(canvas: Node2D,biome: int,opening: Rect2) -> void:
-	canvas.draw_rect(opening,SHAFT_DARK[biome])
+	canvas.draw_rect(opening,SHAFT_SHADOW)
 	var width:=minf(44.,floorf(opening.size.x*.32))
 	var height:=minf(84.,opening.size.y)
 	var region:=Rect2(0.,0.,192.,height*192./84.)
