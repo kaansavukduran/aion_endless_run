@@ -23,9 +23,9 @@ func check_keeper_boot_contact(view: AionCampaignView,catalogue: CampaignCatalog
  var atlas_origin:=Vector2(pivot[0],pivot[1])
  var growth:=view.npc_growth(variant)
  var mirror:=AionCampaignView.npc_draw_direction(1)
- for gait in ['walk','jog']:
-  var jogging: bool=gait=='jog'
-  var cycle:=CampaignRescue.JOG_CYCLE_DISTANCE if jogging else CampaignRescue.WALK_CYCLE_DISTANCE
+ for phase in ['free','departed']:
+  var gait: String='walk'
+  var cycle:=CampaignRescue.WALK_CYCLE_DISTANCE
   var contacts: Array=source.get(gait,[])
   var length:=CampaignCatalog.GAIT_LENGTH
   check(contacts.size()==length,'Keeper %d %s has a trace for every drawn cel' % [variant,gait])
@@ -34,7 +34,7 @@ func check_keeper_boot_contact(view: AionCampaignView,catalogue: CampaignCatalog
   var consecutive: Dictionary={'near':0,'far':0}
   for i in length:
    var distance:=cycle*float(i)/float(length)
-   var frame:=CampaignRescue.walk_frame({'phase':'departed' if jogging else 'free','stride_distance':distance+.001},true)
+   var frame:=CampaignRescue.walk_frame({'phase':phase,'stride_distance':distance+.001},true)
    var pose:=catalogue.pose('rescue-npcs',variant,frame)
    var alpha:=RunnerSourcePixels.logical_image(pose.texture)
    var scale:=Vector2(pose.size)/Vector2(alpha.get_size())
@@ -69,9 +69,9 @@ func check_keeper_boot_contact(view: AionCampaignView,catalogue: CampaignCatalog
 
 func check_keeper_cadence(people: AionCampaignWorld,npc: Dictionary) -> void:
  for phase in ['free','departed']:
-  var first:=18 if phase=='departed' else 6
-  var speed:=84. if phase=='departed' else 62.
-  var cycle:=60. if phase=='departed' else 56.
+  var first:=CampaignCatalog.WALK_START
+  var expected_distance:=CampaignRescue.WALK_SPEED*(.92 if phase=="departed" else 1.)
+  var cycle:=CampaignRescue.WALK_CYCLE_DISTANCE
   for rate in [30,60,120]:
    npc.merge({'x':600.,'y':0.,'home_x':600.,'free_age':1.,'thank_age':1.7,'phase':phase,
     'stride_origin':0.,'stride_distance':0.,'gait_stopped':false,'facing':-1,'roam_clock':0.},true)
@@ -85,7 +85,7 @@ func check_keeper_cadence(people: AionCampaignWorld,npc: Dictionary) -> void:
     var phase_in_frames:=fposmod(distance,cycle)*12./cycle
     if absf(phase_in_frames-roundf(phase_in_frames))>.0001:
      check(frame==first+floori(phase_in_frames),'Travel selects the correct '+phase+' cel at '+str(rate)+' Hz')
-   check(seen.size()==12 and absf(600.-float(npc.x)-speed)<.001,'One second covers the real speed and all twelve '+phase+' cels')
+   check(seen.size()==12 and absf(600.-float(npc.x)-expected_distance)<.001,'One second covers the real speed and all twelve '+phase+' cels')
    check(CampaignRescue.walk_frame(npc,false)==9,'Reduced motion holds the grounded balanced pose for '+phase)
 
 func run():
@@ -193,7 +193,7 @@ func run():
   check(-AionCampaignView.npc_draw_direction(int(npc.facing))==-1,'Departing NPC original left face stays aligned to its actual movement')
   var frame: int=CampaignRescue.walk_frame(npc,true)
   var pose: Dictionary=catalogue.pose('rescue-npcs',int(npc.variant),frame)
-  check(frame>=18 and frame<=29 and pose.source_key=='rescue-npcs' and int(pose.source_frame)==frame,'Departure selects one of the twelve registered jog cels')
+  check(frame>=6 and frame<=17 and pose.source_key=='rescue-npcs' and int(pose.source_frame)==frame,'Departure selects one of the twelve registered walk cels')
  check(not people.awarded.has(str(npc.id)+':gift'),'Departure cannot silently collect the unclaimed bag item')
  people.pits.append(Vector2(float(npc.x)-30.,float(npc.x)-.1))
  travelled=npc.stride_distance

@@ -1,3 +1,7 @@
+# 0.79.0 · Sekiz bekçinin kurtarılması
+
+Geliştirme tabanı 0.78.0. Bekçilerin yaklaşma ve ayrılma hareketleri aynı 12 yürüyüş karesini mesafeye göre kullanır. Sekiz ayrı etkileşim paftası kurtulma, doğrulma, teşekkür ve sekiz çanta pozunu yürüyüşün piksel yoğunluğunda tutar. Kaynak üretim sırası `packaging/pack_keeper_gaits.py`, ardından `packaging/pack_keeper_interactions.py`. Kök Motoru 202,5 canla başlar ve son isabet tamamlanmış Görev raporunu açar.
+
 # 0.78.0 · Kurtarılan bekçilerin yürüyüşü
 
 Başlangıç kaydı `6e22af7`. Mission 1'deki sekiz bekçinin her biri için 12 yürüyüş ve 12 hafif koşu pozu hazırlandı. Adım döngüsü eğimler dahil zeminde kat edilen mesafeyi izler. Bekçi bir kenarda durduğunda dengede kalır. Kurtarılan bekçi yürür, oyuncuya hediyesini verdikten sonra hafif koşuyla uzaklaşır. Hareket azaltma tercihinde iki hareket de sabit bir temas pozuyla gösterilir. [Oyun içi hareket kayıtları](docs/evidence-v078)

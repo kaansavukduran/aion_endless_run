@@ -11,15 +11,15 @@ func check_field_gift_motion() -> void:
 		var neutral:=catalogue.pose("rescue-npcs",row,5)
 		var original:=RunnerSourcePixels.logical_image(neutral.texture)
 		var keys: Dictionary={}
-		for beat in 5:
+		for beat in 8:
 			var key:=catalogue.gift_pose(row,beat)
 			var pixels: Image=key.texture.get_image()
 			check(key.offset==neutral.offset and key.size==neutral.size,"Hand-off preserves each keeper's registered origin")
 			var feet:=Rect2i(0,pixels.get_height()-12,pixels.get_width(),12)
 			check(pixels.get_region(feet).get_data()==original.get_region(feet).get_data(),"Planted feet do not move while the satchel is offered")
-			if beat==2:check(pixels.get_data()==original.get_data(),"Object leaves the original satchel socket on the release key")
+			if beat==2:check(pixels.get_data()!=original.get_data(),"The release frame has a visibly open satchel at the original socket")
 			keys[hash(pixels.get_data())]=true
-		check(keys.size()==5,"Each keeper reaches, releases and eases the arm home")
+		check(keys.size()==8,"Each keeper reaches, releases and eases the arm home")
 	check(CampaignRescue.gift_gesture(CampaignRescue.PRESENT_GIFT,true)==2 and CampaignRescue.gift_gesture(.78,false)==2,"Gift timing and reduced-motion release are stable")
 
 func run() -> void:

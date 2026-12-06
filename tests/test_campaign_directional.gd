@@ -103,7 +103,7 @@ func run() -> void:
 	for row in 8:
 		var npc_height: float=view.npc_reference_height(row)
 		check(is_equal_approx(npc_height*view.npc_growth(row),1.36*aion_height),"Keeper standing height stays at the common 1.36 scale: "+str(row))
-		for frame in 30:
+		for frame in CampaignCatalog.WALK_START+CampaignCatalog.GAIT_LENGTH:
 			var pose: Dictionary=view.catalogue.pose("rescue-npcs",row,frame)
 			check(is_equal_approx(view.npc_growth(row),1.36*aion_height/npc_height) and pose.texture!=null,"Every real NPC frame shares its standing reference scale: "+str(row)+"/"+str(frame))
 			var pixels: Image=RunnerSourcePixels.logical_image(pose.texture)
@@ -114,7 +114,7 @@ func run() -> void:
 			if frame<6:
 				check(is_zero_approx(sole_y),"NPC interaction pose stays on the floor: "+str(row)+"/"+str(frame))
 			else:
-				var gait:= "walk" if frame<18 else "jog"
+				var gait:= "walk"
 				var cel:= (frame-6)%12
 				check(pose.gait==gait and int(pose.gait_frame)==cel,"Rendered gait keeps the correct variant and ordered pose: "+str(row)+"/"+str(frame))
 				check(absf(sole_y+float(pose.foot_lift)*pixel_size)<.02,"Foot clearance uses the common physical pivot: "+str(row)+"/"+str(frame))

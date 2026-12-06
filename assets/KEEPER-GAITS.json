@@ -14,7 +14,7 @@
       "scale": 0.36461659,
       "walk": {
         "path": "assets/keeper-gaits/00-walk.png",
-        "sha256": "d4c98b06c37aab213586e1fb10a004c4914e8cf0298f667d6a4a93b9a42617b4",
+        "sha256": "d0afe0de7b8f1a8ba8c472725cd200b2330316e29fbe135efb2df01fce5d4f52",
         "frames": [
           {
             "bounds": [
@@ -25,7 +25,7 @@
             ],
             "support": "near",
             "contact": [
-              96.5,
+              90.5,
               203
             ]
           },
@@ -38,7 +38,7 @@
             ],
             "support": "near",
             "contact": [
-              106.5,
+              98.5,
               203
             ]
           },
@@ -51,7 +51,7 @@
             ],
             "support": "near",
             "contact": [
-              100.5,
+              97.0,
               203
             ]
           },
@@ -64,7 +64,7 @@
             ],
             "support": "near",
             "contact": [
-              108.5,
+              105.0,
               203
             ]
           },
@@ -77,7 +77,7 @@
             ],
             "support": "near",
             "contact": [
-              111.0,
+              109.5,
               203
             ]
           },
@@ -90,7 +90,7 @@
             ],
             "support": "near",
             "contact": [
-              111.0,
+              110.5,
               203
             ]
           },
@@ -103,7 +103,7 @@
             ],
             "support": "far",
             "contact": [
-              96.5,
+              90.5,
               203
             ]
           },
@@ -116,7 +116,7 @@
             ],
             "support": "far",
             "contact": [
-              106.5,
+              98.5,
               203
             ]
           },
@@ -129,7 +129,7 @@
             ],
             "support": "far",
             "contact": [
-              100.5,
+              97.0,
               203
             ]
           },
@@ -142,7 +142,7 @@
             ],
             "support": "far",
             "contact": [
-              108.5,
+              105.0,
               203
             ]
           },
@@ -155,7 +155,7 @@
             ],
             "support": "far",
             "contact": [
-              111.0,
+              109.5,
               203
             ]
           },
@@ -168,163 +168,9 @@
             ],
             "support": "far",
             "contact": [
-              111.0,
+              110.5,
               203
             ]
-          }
-        ]
-      },
-      "jog": {
-        "path": "assets/keeper-gaits/00-jog.png",
-        "sha256": "e796031911cc8427d07f8d1a73451185d98df955a81d0c339f989509b7bbbc22",
-        "frames": [
-          {
-            "bounds": [
-              48,
-              15,
-              187,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              95.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              48,
-              17,
-              187,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              91.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              48,
-              17,
-              187,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              99.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              48,
-              16,
-              187,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              98.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              49,
-              14,
-              187,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              102.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              49,
-              13,
-              187,
-              196
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              48,
-              15,
-              187,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              95.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              48,
-              17,
-              187,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              91.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              48,
-              17,
-              187,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              99.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              48,
-              16,
-              187,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              98.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              49,
-              14,
-              187,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              102.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              49,
-              13,
-              187,
-              196
-            ],
-            "support": "air"
           }
         ]
       }
@@ -334,7 +180,7 @@
       "scale": 0.36171123,
       "walk": {
         "path": "assets/keeper-gaits/01-walk.png",
-        "sha256": "0d7ee840d5c7c26554c9c50dbe7ee54a2ee5f29d45e5a664af0063f619be78c2",
+        "sha256": "e7908b834c165faa1a6bdaa7ae099fd1b4da5d2ba384bc79ac9ccff084040ad1",
         "frames": [
           {
             "bounds": [
@@ -493,160 +339,6 @@
             ]
           }
         ]
-      },
-      "jog": {
-        "path": "assets/keeper-gaits/01-jog.png",
-        "sha256": "d72c75553345bdfbc232e2b22ccd294ccdcb4bf0ec73ee4748fb9176be7190b1",
-        "frames": [
-          {
-            "bounds": [
-              37,
-              16,
-              183,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              95.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              37,
-              20,
-              185,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              102.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              36,
-              21,
-              185,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              102.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              36,
-              18,
-              186,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              100.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              36,
-              15,
-              187,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              107.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              37,
-              9,
-              187,
-              200
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              37,
-              16,
-              186,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              93.0,
-              204
-            ]
-          },
-          {
-            "bounds": [
-              37,
-              19,
-              184,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              97.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              36,
-              20,
-              182,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              97.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              36,
-              17,
-              181,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              96.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              36,
-              14,
-              181,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              103.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              37,
-              10,
-              182,
-              200
-            ],
-            "support": "air"
-          }
-        ]
       }
     },
     {
@@ -654,7 +346,7 @@
       "scale": 0.37382811,
       "walk": {
         "path": "assets/keeper-gaits/02-walk.png",
-        "sha256": "cd2d1004b76f3a0fb2c14e8f723cf195a2d71fbffc4bfa66e914fcff1af9bc22",
+        "sha256": "3cc45d962b905738608cec8ff51901eaa75d78cd6b7354aed284fa6c849b45d7",
         "frames": [
           {
             "bounds": [
@@ -813,160 +505,6 @@
             ]
           }
         ]
-      },
-      "jog": {
-        "path": "assets/keeper-gaits/02-jog.png",
-        "sha256": "314fc2b629cafc74986db15ec1fc91798f0c81f68a97c48e6243c08c15f28f5b",
-        "frames": [
-          {
-            "bounds": [
-              40,
-              18,
-              187,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              98.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              21,
-              189,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              106.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              39,
-              22,
-              190,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              101.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              39,
-              20,
-              190,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              97.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              39,
-              16,
-              191,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              104.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              11,
-              191,
-              199
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              40,
-              17,
-              190,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              94.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              20,
-              188,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              101.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              39,
-              21,
-              186,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              96.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              39,
-              19,
-              185,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              93.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              39,
-              16,
-              185,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              99.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              11,
-              186,
-              199
-            ],
-            "support": "air"
-          }
-        ]
       }
     },
     {
@@ -974,7 +512,7 @@
       "scale": 0.36663247,
       "walk": {
         "path": "assets/keeper-gaits/03-walk.png",
-        "sha256": "01ce5dc0678fd5b810a037b10cd29eb7634cc6138e774332738be21b15203ff8",
+        "sha256": "35e81b85177ada07de60bbb8116b86992a812c002e793633660e7473948a5773",
         "frames": [
           {
             "bounds": [
@@ -1133,160 +671,6 @@
             ]
           }
         ]
-      },
-      "jog": {
-        "path": "assets/keeper-gaits/03-jog.png",
-        "sha256": "28f84d19db97ed076eb28941ce4ee2e2adb4fb35f058adb53c1448be95978e58",
-        "frames": [
-          {
-            "bounds": [
-              42,
-              16,
-              194,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              99.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              41,
-              19,
-              195,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              107.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              41,
-              20,
-              196,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              100.5,
-              204
-            ]
-          },
-          {
-            "bounds": [
-              41,
-              18,
-              197,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              99.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              41,
-              14,
-              198,
-              205
-            ],
-            "support": "near",
-            "contact": [
-              105.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              41,
-              9,
-              198,
-              199
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              42,
-              15,
-              196,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              95.5,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              41,
-              18,
-              195,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              103.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              41,
-              19,
-              193,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              96.0,
-              204
-            ]
-          },
-          {
-            "bounds": [
-              41,
-              16,
-              192,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              94.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              41,
-              14,
-              192,
-              205
-            ],
-            "support": "far",
-            "contact": [
-              101.0,
-              203
-            ]
-          },
-          {
-            "bounds": [
-              41,
-              9,
-              193,
-              199
-            ],
-            "support": "air"
-          }
-        ]
       }
     },
     {
@@ -1294,7 +678,7 @@
       "scale": 0.35848951,
       "walk": {
         "path": "assets/keeper-gaits/04-walk.png",
-        "sha256": "a82498984e9ca3c89559d25cd3215c2bcf0c09aa145435f54569b79844ebed6d",
+        "sha256": "eec36f4bca594ded91eeab353eeecbdc0d28b3eae8c040fdebae23bb2515dc3f",
         "frames": [
           {
             "bounds": [
@@ -1451,152 +835,6 @@
               118.84,
               203.0
             ]
-          }
-        ]
-      },
-      "jog": {
-        "path": "assets/keeper-gaits/04-jog.png",
-        "sha256": "05e144a57ecef1064b0e97115067e83204a933aa1b91b337d1799a662d264a61",
-        "frames": [
-          {
-            "bounds": [
-              45,
-              14,
-              196,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              90.54,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              15,
-              196,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              91.88,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              16,
-              195,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              94.98,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              14,
-              195,
-              203
-            ],
-            "support": "near",
-            "contact": [
-              99.32,
-              202.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              11,
-              195,
-              199
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              45,
-              7,
-              195,
-              196
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              45,
-              13,
-              195,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              90.54,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              15,
-              196,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              91.88,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              17,
-              196,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              94.98,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              15,
-              196,
-              203
-            ],
-            "support": "far",
-            "contact": [
-              99.32,
-              202.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              12,
-              196,
-              199
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              45,
-              8,
-              196,
-              196
-            ],
-            "support": "air"
           }
         ]
       }
@@ -1606,7 +844,7 @@
       "scale": 0.36119708,
       "walk": {
         "path": "assets/keeper-gaits/05-walk.png",
-        "sha256": "f1bfb341ae83c64739186507f5528b9fa380d2b7b3e470b81527f4c155bb6225",
+        "sha256": "996417c3e10d7383341c83623af2ecf1e59f4096f803702f3ec5ad62328ba80e",
         "frames": [
           {
             "bounds": [
@@ -1763,152 +1001,6 @@
               118.84,
               203.0
             ]
-          }
-        ]
-      },
-      "jog": {
-        "path": "assets/keeper-gaits/05-jog.png",
-        "sha256": "54ea39d8ca0fa0839468d20cf2c8a182350a18b040016c4379f93bbef668ac10",
-        "frames": [
-          {
-            "bounds": [
-              45,
-              14,
-              199,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              90.54,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              16,
-              198,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              91.88,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              17,
-              197,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              94.98,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              15,
-              197,
-              203
-            ],
-            "support": "near",
-            "contact": [
-              99.32,
-              202.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              12,
-              196,
-              199
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              45,
-              8,
-              196,
-              196
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              45,
-              14,
-              197,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              90.54,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              16,
-              198,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              91.88,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              17,
-              198,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              94.98,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              15,
-              199,
-              203
-            ],
-            "support": "far",
-            "contact": [
-              99.32,
-              202.0
-            ]
-          },
-          {
-            "bounds": [
-              45,
-              12,
-              199,
-              199
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              45,
-              8,
-              199,
-              196
-            ],
-            "support": "air"
           }
         ]
       }
@@ -1918,7 +1010,7 @@
       "scale": 0.36670677,
       "walk": {
         "path": "assets/keeper-gaits/06-walk.png",
-        "sha256": "584d7637ff29c6c128c44eac27636e13e898ac0e4ab7236f4e6395888156f599",
+        "sha256": "4fc1128839f85709dddf35ad912c016682464d8bcca83bee41a9da09949f13c7",
         "frames": [
           {
             "bounds": [
@@ -2075,152 +1167,6 @@
               118.84,
               203.0
             ]
-          }
-        ]
-      },
-      "jog": {
-        "path": "assets/keeper-gaits/06-jog.png",
-        "sha256": "809a595f7f7919483524f24fdd1fb3db7f01205aed17bd1cb86c931d5080cb21",
-        "frames": [
-          {
-            "bounds": [
-              47,
-              13,
-              199,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              90.54,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              47,
-              15,
-              199,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              91.88,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              47,
-              16,
-              198,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              94.98,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              47,
-              14,
-              198,
-              203
-            ],
-            "support": "near",
-            "contact": [
-              99.32,
-              202.0
-            ]
-          },
-          {
-            "bounds": [
-              47,
-              11,
-              198,
-              199
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              47,
-              7,
-              198,
-              196
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              47,
-              13,
-              198,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              90.54,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              47,
-              15,
-              199,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              91.88,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              47,
-              16,
-              199,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              94.98,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              47,
-              14,
-              199,
-              203
-            ],
-            "support": "far",
-            "contact": [
-              99.32,
-              202.0
-            ]
-          },
-          {
-            "bounds": [
-              47,
-              11,
-              200,
-              199
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              47,
-              7,
-              200,
-              196
-            ],
-            "support": "air"
           }
         ]
       }
@@ -2230,7 +1176,7 @@
       "scale": 0.35362667,
       "walk": {
         "path": "assets/keeper-gaits/07-walk.png",
-        "sha256": "c230a1b0f5e5061398771b866a6f9051426e0755cc216798784964705012df36",
+        "sha256": "e53c7b7c2e967f7be69c19077ae021eb2b91410229e865badf65a76e940bcad5",
         "frames": [
           {
             "bounds": [
@@ -2387,152 +1333,6 @@
               118.84,
               203.0
             ]
-          }
-        ]
-      },
-      "jog": {
-        "path": "assets/keeper-gaits/07-jog.png",
-        "sha256": "5d99afe5389a412af45099fc88c28e1d3aba2acce134ac844f05f31de13b7c8d",
-        "frames": [
-          {
-            "bounds": [
-              40,
-              12,
-              201,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              90.54,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              14,
-              200,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              91.88,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              15,
-              200,
-              204
-            ],
-            "support": "near",
-            "contact": [
-              94.98,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              13,
-              199,
-              203
-            ],
-            "support": "near",
-            "contact": [
-              99.32,
-              202.0
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              10,
-              199,
-              199
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              40,
-              6,
-              199,
-              196
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              40,
-              12,
-              200,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              90.54,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              14,
-              200,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              91.88,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              15,
-              201,
-              204
-            ],
-            "support": "far",
-            "contact": [
-              94.98,
-              203.0
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              13,
-              201,
-              203
-            ],
-            "support": "far",
-            "contact": [
-              99.32,
-              202.0
-            ]
-          },
-          {
-            "bounds": [
-              40,
-              10,
-              201,
-              199
-            ],
-            "support": "air"
-          },
-          {
-            "bounds": [
-              40,
-              6,
-              201,
-              196
-            ],
-            "support": "air"
           }
         ]
       }

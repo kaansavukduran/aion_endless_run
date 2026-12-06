@@ -5,34 +5,36 @@ const COLOR_PASS=preload("res://assets/CAMPAIGN-COLOR-PASS.json")
 const PAINT_BUDGET := 48 * 1024 * 1024
 const KEEPER_GAITS = preload("res://assets/KEEPER-GAITS.json")
 const WALK_START := 6
-const JOG_START := 18
 const GAIT_LENGTH := 12
 static var keeper_strips: Dictionary = {}
 # Share isolated poses across retries and scene switches.
 static var cache: Dictionary={}
 static var painted: Dictionary={}
 static var painted_bytes:=0
-static var keeper_gifts: Texture2D
-const KEEPER_GIFT_CELL := Vector2i(176,184)
+const INTERACTIONS = preload("res://assets/KEEPER-INTERACTIONS.json")
 
-## The exact same feet, face and pose-5 satchel origin register every gesture.
+func interaction_pose(row: int, index: int) -> Dictionary:
+	var variant: Dictionary = INTERACTIONS.data[row]
+	var key := Vector2i(row, 0)
+	if not keeper_strips.has(key):
+		keeper_strips[key] = {"atlas": load("res://" + str(variant.path)), "poses": {}}
+	var resident: Dictionary = keeper_strips[key]
+	var poses: Dictionary = resident.poses
+	if not poses.has(index):
+		var frame: Dictionary = variant.poses[index]
+		var rect: Array = frame.rect
+		var slot := AtlasTexture.new()
+		slot.atlas = resident.atlas
+		slot.region = Rect2(rect[0], rect[1], rect[2], rect[3])
+		slot.filter_clip = true
+		poses[index] = {"texture": slot, "offset": Vector2(frame.offset[0], frame.offset[1]),
+			"size": slot.region.size * float(variant.scale), "source_row": row,
+			"source_key": "keeper-gift" if index >= WALK_START else "rescue-npcs",
+			"source_frame": index - WALK_START if index >= WALK_START else index}
+	return poses[index]
+
 func gift_pose(row: int, beat: int) -> Dictionary:
-	var key: String="keeper-gift:%s:%s" % [row, beat]
-	if cache.has(key):return cache[key]
-	if keeper_gifts==null:keeper_gifts=load("res://assets/cohesion/keeper-gifts.png")
-	var spec: Dictionary=DATA.data.atlases["rescue-npcs"]
-	var f: Dictionary=spec.frames[row][5]
-	var b: Array=f.bounds
-	var pixels:=Vector2i(int(b[2])-int(b[0])+4,int(b[3])-int(b[1])+4)
-	var scale_factor: float=spec.scales[row]
-	var slot:=AtlasTexture.new()
-	slot.atlas=keeper_gifts
-	slot.region=Rect2(Vector2i(beat,row)*KEEPER_GIFT_CELL,pixels)
-	slot.filter_clip=true
-	var start:=Vector2(b[0]-2,b[1]-2)-Vector2(f.origin[0],f.origin[1])
-	cache[key]={"texture":slot,"offset":start*scale_factor,"size":Vector2(pixels)*scale_factor,
-		"source_key":"keeper-gift","source_row":row,"source_frame":beat}
-	return cache[key]
+	return interaction_pose(row, WALK_START + beat)
 
 
 static func painted_pose(key: String,row: int,frame: int) -> Dictionary:
@@ -81,13 +83,10 @@ static func keep_gait_rows(variants: Dictionary) -> void:
 			keeper_strips.erase(key)
 
 static func keeper_gait_pose(row: int, frame: int) -> Dictionary:
-	var jogging := frame >= JOG_START
-	var start := JOG_START if jogging else WALK_START
-	var gait := "jog" if jogging else "walk"
-	var local_frame := clampi(frame - start, 0, GAIT_LENGTH - 1)
-	var key := Vector2i(row, start)
+	var local_frame := clampi(frame - WALK_START, 0, GAIT_LENGTH - 1)
+	var key := Vector2i(row, WALK_START)
 	var variant: Dictionary = KEEPER_GAITS.data.variants[row]
-	var clip: Dictionary = variant[gait]
+	var clip: Dictionary = variant.walk
 	if not keeper_strips.has(key):
 		var atlas := load("res://" + str(clip.path)) as Texture2D
 		keeper_strips[key] = {"atlas": atlas, "poses": {}}
@@ -110,14 +109,15 @@ static func keeper_gait_pose(row: int, frame: int) -> Dictionary:
 	var scale_factor := float(variant.scale)
 	poses[local_frame] = {"texture": slot, "offset": -Vector2(pivot) * scale_factor,
 		"size": Vector2(crop.size) * scale_factor, "source_key": "rescue-npcs",
-		"source_row": row, "source_frame": start + local_frame, "gait": gait,
+		"source_row": row, "source_frame": WALK_START + local_frame, "gait": "walk",
 		"gait_frame": local_frame, "body_anchor": pivot, "source_cell": Rect2i(tile, Vector2i(cell,cell)),
 		"foot_lift": int(origin[1]) - int(b[3])}
 	return poses[local_frame]
 
 func pose(key: String,row: int,frame: int) -> Dictionary:
 	if row>=0 and COLOR_PASS.data.atlases.has(key):return painted_pose(key,row,frame)
-	if key=="rescue-npcs" and frame>=WALK_START:return keeper_gait_pose(row,frame)
+	if key=="rescue-npcs":
+		return keeper_gait_pose(row,frame) if frame>=WALK_START else interaction_pose(row,frame)
 	var a: Dictionary=DATA.data.atlases[key]
 	var source_frame: int=clampi(frame,0,a.frames[row].size()-1)
 	var id:=key+":"+str(row)+":"+str(frame)

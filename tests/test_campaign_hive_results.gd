@@ -38,9 +38,8 @@ func run() -> void:
 	for row in 8:
 		var hashes: Dictionary={}
 		for phase in ["free","departed"]:
-			var jogging: bool=phase=="departed"
-			var start:=CampaignCatalog.JOG_START if jogging else CampaignCatalog.WALK_START
-			var distance:=CampaignRescue.JOG_CYCLE_DISTANCE if jogging else CampaignRescue.WALK_CYCLE_DISTANCE
+			var start:=CampaignCatalog.WALK_START
+			var distance:=CampaignRescue.WALK_CYCLE_DISTANCE
 			var spans: Array[int]=[]
 			var lifts: Array[int]=[]
 			var head_centres: Array[float]=[]
@@ -68,13 +67,10 @@ func run() -> void:
 			for j in head_centres.size():
 				var adjacent: float=head_centres[(j+1)%head_centres.size()]
 				check(absf(head_centres[j]-adjacent)<14.,"The drawn head tracks continuously across adjacent poses and the loop seam")
-			if jogging:
-				check(lifts.min()<=1 and lifts.max()>=4,"Jogging shows contact and a visible suspension interval")
-			else:
-				check(lifts.min()>=-1 and lifts.max()<=1,"Walking retains ground contact throughout both steps")
-				check(spans.max()>spans.min()+8,"The planted boot silhouette differs between stride and passing phases")
+			check(lifts.min()>=-1 and lifts.max()<=1,"Walking retains ground contact throughout both steps")
+			check(spans.max()>spans.min()+8,"The planted boot silhouette differs between stride and passing phases")
 			check(CampaignRescue.walk_frame({"phase":phase,"stride_distance":distance},true)==start,"The gait wraps at its next contact")
-		check(hashes.size()==24,"The keeper has 24 distinct rendered walk and jog poses")
+		check(hashes.size()==12,"The keeper has same twelve grounded poses going and leaving")
 	for action in ["walk_back","crouch_walk_back","tunnel_walk_back"]:
 		for frame in 6:check(M1CombatArt.backstep_frame(action,frame)==5-frame,"Backpedal runs the registered stride in reverse")
 
