@@ -66,6 +66,7 @@ static func move(w,a: Dictionary,destination: float,speed: float,dt: float,deadz
 
 static func step_stones(w,a: Dictionary,dt: float) -> void:
 	for rock in a.stones:
+		if w.completed:break
 		var previous_foot:=float(rock.y)+STONE_FOOT
 		rock.vy=float(rock.vy)+750.*dt;rock.y=float(rock.y)+float(rock.vy)*dt;rock.age=float(rock.age)+dt
 		var point:=Vector2(float(rock.x),float(rock.y))
@@ -95,8 +96,10 @@ static func bite(w,a: Dictionary) -> void:
 static func step(w,dt: float) -> void:
 	if w.assists.is_empty():return
 	for a in w.assists:
+		if w.completed:break
 		a.age=float(a.age)+dt;a.clock=maxf(0.,float(a.clock)-dt);a.phase_age=float(a.phase_age)+dt
 		step_stones(w,a,dt)
+		if w.completed:break
 		if float(a.age)>=18.:continue
 		# An attack has a planted anchor and a committed facing and victim.
 		if a.phase in ["bite","bite_recover"]:

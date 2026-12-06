@@ -81,6 +81,21 @@ func run() -> void:
 		var released:=event(JOY_BUTTON_A);released.pressed=false;game._input(released)
 		game._input(event(JOY_BUTTON_A));await process_frame
 		check(game.menu_kind=="result_details","A fresh confirmation after release opens the selected report action")
+		game.menu_back();await process_frame;await process_frame
+		game.report_mouse_down=true
+		game.cancel_web_touch([])
+		check(not game.report_mouse_down,"Touch cancellation clears an emulated mouse guard even without a tracked finger")
+		game.report_mouse_down=true;game.report_touches_down[0]=true
+		game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+		check(not game.report_mouse_down and game.report_touches_down.is_empty() and game.confirm_buttons_down.is_empty(),"Focus loss clears report guards when the original releases cannot arrive")
+		var reconnected:=event(JOY_BUTTON_A);reconnected.device=7
+		game.confirm_buttons_down[Vector2i(7,JOY_BUTTON_A)]=true
+		game.on_pad_connection(7,false);game.on_pad_connection(7,true)
+		var fresh_details:=game.ui.find_child("CampaignReportDetails",true,false) as Button
+		if fresh_details!=null:fresh_details.grab_focus()
+		game._input(reconnected);await process_frame
+		check(game.menu_kind=="result_details","A reconnected controller's first press can open the report action")
 	game.begin_new()
 	# The old Route_* buttons intentionally no longer exist. Entering a real
 	# junction keeps simulation active, and only physical exit contact selects.

@@ -268,7 +268,7 @@ func _ready() -> void:
 		JavaScriptBridge.eval("if(!window.aionPageHideInstalled){window.aionPageHideInstalled=true;window.addEventListener('pagehide',()=>window.aionPageHidden?.())}")
 		JavaScriptBridge.eval("(()=>{const c=document.getElementById('canvas');if(!c)return;['data-state','data-page','data-ui-ready','data-ui'].forEach(k=>c.removeAttribute(k));c.dataset.mode='campaign'})()")
 	get_viewport().size_changed.connect(resize)
-	Input.joy_connection_changed.connect(func(_id,_connected):release_all())
+	Input.joy_connection_changed.connect(on_pad_connection)
 	resize(false)
 	if workshop_on_ready:begin_workshop()
 	elif launch_on_ready:begin_new()
@@ -282,6 +282,7 @@ func _exit_tree() -> void:
 		JavaScriptBridge.eval("(()=>{const c=document.getElementById('canvas');c?.removeAttribute('data-campaign');c?.removeAttribute('data-mode');window.aionAccessibleAction=null;window.aionPageHidden=null;window.aionPageVisible=null;window.aionSaveForUpdate=null;window.aionCancelTouches=null})()")
 
 func cancel_web_touch(_arguments: Array) -> void:
+	if menu_kind in CampaignInput.REPORT_MENUS:CampaignInput.clear_report_pointers(self)
 	for index in touch_actions:
 		set_action(str(touch_actions[index]),"touch"+str(index),false,true)
 	touch_actions.clear()
@@ -293,6 +294,7 @@ func on_web_page_hidden(_arguments: Array) -> void:
 	if not is_inside_tree():return
 	application_active=false
 	cancel_unspent_actions();release_all()
+	forget_report_inputs()
 	if is_instance_valid(ui):
 		if world.state=="playing":toggle_pause()
 		elif world.state in CampaignLives.TRANSITIONS or world.state=="travel":save_checkpoint()
@@ -772,7 +774,7 @@ func layout_workshop_controls() -> void:
 
 func begin_new(daily_key: String="") -> void:
 	release_all()
-	report_touches_down.clear();report_mouse_down=false
+	CampaignInput.clear_report_pointers(self)
 	hud_goal_context=""
 	walk_assist_needs_step=false
 	var hero: String=CampaignProgress.daily_hero(daily_key) if daily_key!="" else selected_hero
@@ -858,11 +860,22 @@ func _notification(what: int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		application_active=false
 		cancel_unspent_actions();release_all()
+		forget_report_inputs()
 		if is_instance_valid(ui):
 			if world.state=="playing":toggle_pause()
 			elif world.state in CampaignLives.TRANSITIONS:save_checkpoint()
 	elif what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(ui) and menu_kind!="briefing":save_checkpoint()
 	elif what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_WM_WINDOW_FOCUS_IN:application_active=true
+
+func forget_report_inputs() -> void:
+	if menu_kind not in CampaignInput.REPORT_MENUS:return
+	CampaignInput.clear_report_pointers(self)
+	confirm_buttons_down.clear()
+
+func on_pad_connection(id: int,_connected: bool) -> void:
+	for source: Vector2i in confirm_buttons_down.keys():
+		if source.x==id:confirm_buttons_down.erase(source)
+	release_all()
 
 func _input(event: InputEvent) -> void: CampaignInput.handle_input(self,event)
 

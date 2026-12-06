@@ -612,7 +612,7 @@ func damage_boss(amount: int) -> void:
 	if float(boss.hp) == 0.:
 		boss.active = false; boss.beam_warning = 0.; boss.windup = 0.; completed = true; state = "victory"; victory_time = 0.; checkpoint_ready = false
 		boss.echo_wait=0.;boss.dash=0.;boss.recover=0.
-		bullets = bullets.filter(func(b): return str(b.owner) != "enemy")
+		bullets=[];bombs=[]
 		hazards.clear()
 		for e in enemies:
 			if not bool(e.defeated): e.defeated = true; e.dead_age = 0.
@@ -656,11 +656,11 @@ func explode(bomb: Dictionary) -> void:
 		return
 	for e in enemies:
 		if CampaignGrenade.reaches_enemy(e,p): damage_enemy(e,5,"practice_grenade" if workshop_mode else "")
-	if CampaignGrenade.reaches_boss(self,p): damage_boss(8)
 	for crate in crates:
 		if p.distance_to(Vector2(float(crate.x),float(crate.y)-20.))<150.: open_crate(crate)
 	CampaignContent.hit_object(self,p,3,Vector2.INF,false)
 	CampaignContent.blast_turrets(self,p,CampaignGrenade.TURRET_BLAST_RADIUS,3)
+	if CampaignGrenade.reaches_boss(self,p):damage_boss(8)
 	pending_events.append("blast")
 
 func open_crate(crate: Dictionary) -> void:
@@ -794,6 +794,7 @@ func step_bullets(dt: float) -> void:
 	if bullets.is_empty():return
 	var continuing:=state=="continue_offer"
 	for b in bullets:
+		if completed:break
 		if float(b.age)>=float(b.get("life",3.)):continue
 		if continuing and b.owner!="enemy":b.age=99.;continue
 		if b.kind=="frog_spit":
@@ -867,8 +868,9 @@ func step_bullets(dt: float) -> void:
 			b.age=99.
 			continue
 		if bool(boss.active) and not "boss" in b.hit and CampaignBossPressure.hull_contact(self, previous, b.p):
-			damage_boss(CampaignBossPressure.core_damage(self,b,previous,b.p))
+			var damage:=CampaignBossPressure.core_damage(self,b,previous,b.p)
 			if rocket:CampaignWeapons.rocket_impact(self,b,b.p,false)
+			damage_boss(damage)
 			b.hit.append("boss"); b.age = 99.
 		if float(b.age)>=float(b.get("life",3.)):continue
 		for crate in crates:
@@ -952,6 +954,7 @@ func step(dt: float,input_dt: float=-1.) -> void:
 		else:
 			for enemy in enemies:
 				if str(enemy.id)==melee_target and absf(float(enemy.x)-player.x)<125. and absf(float(enemy.y)-player.y)<85.:damage_enemy(enemy,2,"melee")
+	if completed:return
 	var on_floor := grounded()
 	if on_floor and not CampaignRoutes.low_ceiling(self): coyote_timer = COYOTE_TIME
 	else: coyote_timer = maxf(0., coyote_timer - dt)
@@ -1021,6 +1024,7 @@ func step(dt: float,input_dt: float=-1.) -> void:
 	if not shell_contacts.is_empty() or MissionHeroAbilities.rolling(self):
 		MissionHeroAbilities.trace_shell_contact(self,on_floor,player.x-old_x)
 	MissionHeroAbilities.step(self,dt)
+	if completed:return
 	if fire_held: attack()
 	step_enemies(dt)
 	if state!="playing":return

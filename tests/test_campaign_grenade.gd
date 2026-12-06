@@ -83,6 +83,15 @@ func run() -> void:
  check(w.boss.hp==CampaignBossPressure.MAX_HP-8 and w.blasts.size()==1 and w.blasts[0].kind=='grenade','Detonation preserves exactly the existing eight boss damage and tags one effect')
  CampaignGrenade.step(w,.3)
  check(w.boss.hp==CampaignBossPressure.MAX_HP-8 and event_count(w,'grenade_blast')==1,'Subsequent simulation cannot damage the target twice')
+ w=fresh();w.boss=CampaignBossPressure.initial_state(600.);w.boss.merge({'active':true,'engaged':true,'hp':.5,'phase':3},true)
+ var crate_near: Dictionary={'id':'winning-crate','x':600.,'y':0.,'hp':1,'kind':'pistol_ammo'}
+ var crate_late: Dictionary={'id':'late-crate','x':1120.,'y':0.,'hp':1,'kind':'pistol_ammo'}
+ w.crates.assign([crate_near,crate_late])
+ b=bomb_at(w,Vector2(600.,-70.),Vector2.ZERO);b.age=1.14
+ var other:=bomb_at(w,Vector2(1120.,-70.),Vector2.ZERO);other.age=1.14
+ CampaignGrenade.step(w,.02)
+ check(w.completed and bool(b.exploded) and crate_near.hp==0 and event_count(w,'grenade_blast')==1,'Winning fuse keeps its impact, sound and crate contact')
+ check(not bool(other.exploded) and other.age==1.14 and crate_late.hp==1 and w.bombs.is_empty(),'A second fuse due on the same tick cannot detonate after the final kill')
  w=fresh();w.throw_grenade();advance(w,.08);w.invulnerable=0.;w.damage_player()
  check(w.hp==0 and w.grenades==5 and w.grenade_throw.is_empty(),'A lethal hit interrupts an unspent throw without losing ammo')
  w=fresh();w.throw_grenade();advance(w,.2);w.invulnerable=0.;w.damage_player();advance(w,1.2);CampaignLives.start_entry(w,Rect2(0,-420,1152,500));advance(w,1.8)

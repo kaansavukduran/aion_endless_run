@@ -4,6 +4,8 @@ extends RefCounted
 ## action sources, grenade aim drags, stick and pointer aim and the walk
 ## assist. Input state stays on the AionCampaignGame host.
 
+const REPORT_MENUS := ["complete","result_details","practice_result"]
+
 static func release_all(host: AionCampaignGame) -> void:
 	# Pause clears input sources but retains the frozen visible aim. Menu and
 	# settings rebuilds release inputs again, so preservation belongs here.
@@ -24,6 +26,10 @@ static func capture_report_inputs(host: AionCampaignGame) -> void:
 	if host.stick_touch>=0:host.report_touches_down[host.stick_touch]=true
 	var attack: Dictionary=host.held.get("attack",{})
 	host.report_mouse_down=Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or attack.has("mouse") or attack.has("mouse-touch")
+
+static func clear_report_pointers(host: AionCampaignGame) -> void:
+	host.report_touches_down.clear()
+	host.report_mouse_down=false
 
 static func consume_report_pointer(host: AionCampaignGame,event: InputEvent) -> bool:
 	if event is InputEventScreenTouch and host.report_touches_down.has(event.index):
@@ -125,7 +131,7 @@ static func handle_input(host: AionCampaignGame,event: InputEvent) -> void:
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:host.active_input="touch";host.mouse_aim=false
 	elif event is InputEventJoypadButton or event is InputEventJoypadMotion:host.active_input="gamepad";host.mouse_aim=false
 	elif event is InputEventKey or (event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION):host.active_input="keyboard"
-	var result_menu: bool=host.menu_kind in ["complete","result_details","practice_result"]
+	var result_menu: bool=host.menu_kind in REPORT_MENUS
 	var guarded_confirm: bool=result_menu or host.menu_kind in ["continue_offer","dead"]
 	if result_menu and consume_report_pointer(host,event):
 		host.get_viewport().set_input_as_handled();return
