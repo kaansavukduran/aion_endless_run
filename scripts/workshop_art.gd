@@ -65,8 +65,6 @@ static func draw(view, workshop) -> void:
 		draw_platform(view, Rect2(view.at(full.position), full.size), full.size.y > 30.)
 	if visible_x(view, ELDER_ANCHOR.x, 80.): draw_elder(view, ELDER_ANCHOR, workshop, workshop.lesson == "jump")
 	var exit_x: float=workshop.exit_x()
-	var elder_exit:=Vector2(exit_x-88.,0.)
-	if workshop.lesson == "exit" and visible_x(view, elder_exit.x, 80.): draw_elder(view, elder_exit, workshop, true)
 	if not workshop.quick and visible_x(view, CampaignWorkshop.WORKBENCH, 100.): draw_bench(view)
 	if visible_x(view, exit_x, 100.): draw_beacon(view, exit_x, workshop.lesson == "exit")
 	var marker: Vector2 = workshop.marker

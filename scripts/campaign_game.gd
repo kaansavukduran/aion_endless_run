@@ -114,6 +114,8 @@ var layer: CanvasLayer
 var ui: Control
 var menu: PanelContainer
 var column: VBoxContainer
+var start_banner: Label
+var start_banner_left := 0.
 var subtitle: Label
 var boss_health: ProgressBar
 var pause_button: Button
@@ -223,7 +225,10 @@ var web_update_callback: JavaScriptObject
 var auto_walk := false
 var auto_walk_moving := false
 var walk_assist_needs_step := false
-const REGION_MUSIC := {"water":"water", "canopy":"terrace", "terrace":"terrace", "roots":"roots", "causeway":"roots", "relay":"roots"}
+const REGION_MUSIC := {
+ "shore":"forest", "quay":"quay", "fork_one":"junction", "water":"water", "canopy":"canopy",
+ "fork_two":"summit", "terrace":"terrace", "roots":"roots", "causeway":"causeway", "relay":"relay", "arena":"arena"
+}
 var offer_label: Label
 var offered_second := -1
 var picker_preview: RunnerHeroPreview
@@ -452,6 +457,18 @@ func build_ui() -> void:
 	boss_health=ProgressBar.new();ui.add_child(boss_health);boss_health.show_percentage=false;boss_health.step=0.;boss_health.max_value=world.boss.max_hp
 	boss_health.position=Vector2(12,band_height+6);boss_health.size=Vector2(minf(view_w-24.,340.),10.)
 	boss_health.add_theme_stylebox_override("background",options.style("surface","border",1));boss_health.add_theme_stylebox_override("fill",options.style("primary","accent",1))
+	start_banner=null
+	if start_banner_left>0. and menu_kind=="" and workshop==null and world.state=="playing":
+		start_banner=label(t("mission_start_banner"),int(clampf(view_w/13.,24.,54.)))
+		start_banner.name="MissionStartBanner"
+		start_banner.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		start_banner.add_theme_color_override("font_color",Color("ffdf97"))
+		start_banner.add_theme_color_override("font_outline_color",Color("342137"))
+		start_banner.add_theme_constant_override("outline_size",6)
+		start_banner.position=Vector2(0.,maxf(band_height+54.,view_h*.28))
+		start_banner.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		start_banner.size.x=view_w
+		ui.add_child(start_banner)
 	if touch_mode: build_touch()
 	workshop_go=null;workshop_advanced=null;workshop_map=null;workshop_title=null;workshop_portrait=null
 	if workshop!=null and menu_kind.is_empty(): build_workshop_controls()
@@ -617,6 +634,7 @@ func workshop_exit_label() -> String:
 	return workshop_word("start" if workshop.lesson=="exit" else "go")
 
 func begin_workshop() -> void:
+	start_banner_left=0.
 	release_all()
 	workshop_bomb_aim_seen=false
 	workshop_exit_blocked=false
@@ -779,6 +797,7 @@ func begin_new(daily_key: String="") -> void:
 	walk_assist_needs_step=false
 	var hero: String=CampaignProgress.daily_hero(daily_key) if daily_key!="" else selected_hero
 	checkpoint_invalid=false;world.begin(hero,false,daily_key);world.state="playing";menu_kind="";style_news=[]
+	start_banner_left=1.65
 	CampaignStory.opening(world)
 	presentation_stage="";presentation_time=0.
 	help_step=0;help_return="";boss_announced=false
@@ -788,6 +807,7 @@ func begin_new(daily_key: String="") -> void:
 
 func resume_saved() -> void:
 	if not saved_can_resume():return
+	start_banner_left=0.
 	if not world.restore(saved):checkpoint_invalid=true;world.begin(selected_hero);build_ui();return
 	walk_assist_needs_step=world.entry_guard
 	hud_goal_context="";style_news=[]
@@ -997,6 +1017,11 @@ func _process(dt: float) -> void:
 	var boss_phase_before:=int(world.boss.get("phase",0))
 	var step_dt:=0.
 	if world.state=="playing" and menu_kind=="" and fade<0. and application_active:
+		if start_banner_left>0.:
+			start_banner_left=maxf(0.,start_banner_left-dt)
+			if is_instance_valid(start_banner):
+				start_banner.modulate.a=1. if options.reduced_motion or not motion_enabled else smoothstep(0.,.25,start_banner_left)
+				start_banner.visible=start_banner_left>0.
 		if not frozen:update_arcade_aim(clampf(dt,0.,.05))
 		CampaignInput.discard_compact_actions(self)
 		if (stick_touch>=0 or mouse_stick):world.boost_held=absf(world.move_axis.x)>.85 or not Dictionary(held.get("boost",{})).is_empty()

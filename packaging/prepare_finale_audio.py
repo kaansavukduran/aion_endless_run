@@ -1,7 +1,5 @@
 """Render the original Root Engine theme and science-fiction weapon sounds."""
 from pathlib import Path
-import subprocess
-import tempfile
 import wave
 
 import numpy as np
@@ -23,17 +21,6 @@ def pcm(path, signal):
 
 def chirp(t, pitch, drift):
     return np.sin(TAU * t * (pitch + drift * t / 2))
-
-
-def save_loop(name, signal):
-    with tempfile.TemporaryDirectory() as scratch:
-        source = Path(scratch) / "loop.wav"
-        pcm(source, signal)
-        subprocess.run(
-            ["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(source),
-             "-c:a", "libvorbis", "-q:a", "5", str(AUDIO / f"mission1-{name}.ogg")],
-            check=True,
-        )
 
 
 def render_effects():
@@ -109,129 +96,12 @@ def render_rocket():
     pcm(AUDIO / "rocket-impact.wav", np.tanh((crack + blast) * 1.28) * envelope * .72)
 
 
-def render_theme():
-    # 16 bars at 124 BPM. The half-time B section opens into a denser reprise.
-    beat = 60 / 124
-    length = round(64 * beat * RATE)
-    mix = np.zeros((length, 2))
-    rng = np.random.default_rng(73)
-
-    def place(start, signal, pan, gain):
-        indices = (round(start * beat * RATE) + np.arange(len(signal))) % length
-        mix[indices, 0] += signal * gain * np.sqrt(.5 * (1 - pan))
-        mix[indices, 1] += signal * gain * np.sqrt(.5 * (1 + pan))
-
-    def voice(start, duration, midi, voice_kind, pan=0, gain=1):
-        t = np.arange(round(beat * duration * RATE)) / RATE
-        p = TAU * 440 * 2 ** ((midi - 69) / 12) * t
-        if voice_kind == "bass":
-            signal = np.sin(p) + .39 * np.sin(2 * p) + .12 * np.sin(3 * p)
-            attack, release, level = .006, .054, .22
-        elif voice_kind == "strings":
-            signal = (np.sin(p) + .47 * np.sin(2 * p) + .26 * np.sin(3 * p + .25 * np.sin(TAU * 3.5 * t))) / 1.55
-            attack, release, level = .11, .2, .105
-        else:
-            vibrato = p + .1 * np.sin(t * TAU * 5.6)
-            signal = (np.sin(vibrato) + .55 * np.sin(2 * vibrato) + .2 * np.sin(4 * vibrato)) / 1.7
-            attack, release, level = .021, .085, .2
-        env = np.minimum(1, t / attack) * np.minimum(1, (beat * duration - t) / release)
-        place(start, signal * env, pan, gain * level)
-
-    def drum(start, kind, gain=1, pan=0):
-        t = np.arange(round(RATE * .26)) / RATE
-        noise = rng.uniform(-1, 1, t.size)
-        if kind == "kick":
-            phase = TAU * (48 * t + 6.1 * (1 - np.exp(-21 * t)))
-            signal = (.8 * np.sin(phase) * np.exp(-19 * t) + noise * .09 * np.exp(-120 * t))
-        elif kind == "snare":
-            signal = (.64 * noise + .22 * chirp(t, 200, -320)) * np.exp(-24 * t)
-        elif kind == "tom":
-            signal = (.73 * chirp(t, 128, -250) + .25 * noise) * np.exp(-17 * t)
-        else:
-            signal = (noise - np.roll(noise, 1)) * np.exp(-70 * t) * .16
-        envelope = np.minimum(1, t / .0015) * np.minimum(1, (.26 - t) / .012)
-        place(start, signal * envelope, pan, .27 * gain)
-
-    # D minor, Bb, G minor and A, with brass call-and-answer.
-    roots = [38, 34, 31, 33, 38, 34, 31, 33, 34, 31, 38, 33, 38, 34, 31, 33]
-    motif = [(0, .65, 74), (.75, .21, 72), (1, .48, 69), (1.5, .42, 65), (2.5, 1.1, 69)]
-    reply = [(0, 1.25, 70), (1.5, .46, 69), (2.0, .63, 67), (2.75, 1.05, 64)]
-    for bar, root in enumerate(roots):
-        base = bar * 4
-        bridge = 8 <= bar < 12
-        for hop in ([0, 1.5, 2.5, 3.5] if bridge else [0, .5, 1, 1.5, 2, 2.75, 3.25, 3.5]):
-            voice(base + hop, .41, root + (12 if hop == 3.5 else 0), "bass", gain=.74 if bridge else 1.)
-        third = 4 if root in [34, 33] else 3
-        for index, note in enumerate([root + 12, root + 12 + third, root + 19, root + 24]):
-            voice(base, 4.12, note, "strings", (index - 1.5) * .37, .63 if index == 3 else .84)
-        for offset in ([0, 2.75] if bridge else [0, 1.5, 2, 3.25]):
-            drum(base + offset, "kick")
-        for offset in ([2.] if bridge else [1., 3.]):
-            drum(base + offset, "snare", .9, -.13)
-        for index in range(4 if bridge else 8):
-            drum(base + index * (1 if bridge else .5), "hat", .72 if index % 2 else 1., .34 if index % 2 else -.27)
-        if bar in [3, 7, 11, 15]:
-            for i, offset in enumerate([2.5, 2.75, 3, 3.5, 3.75]):
-                drum(base + offset, "tom", .9, -.56 + i * .28)
-        phrase = [(0, 1.65, 77), (2, 1.8, 74)] if bridge else (motif if bar % 2 == 0 else reply)
-        for offset, duration, note in phrase:
-            voice(base + offset, duration, note, "brass", -.22, .86)
-            voice(base + offset + .045, duration, note - (12 if bar >= 12 else 5), "brass", .35, .47 if bar >= 12 else .23)
-            voice(base + offset + .28, duration * .62, note, "brass", .56, .16)
-
-    signal = np.tanh(mix * 1.32)
-    signal *= .85 / np.max(np.abs(signal))
-    save_loop("boss-battle", signal)
-
-
-def render_regions():
-    # Each route has an eight-bar theme using original MIDI note patterns.
-    # Water uses soft bells, the garden brisk plucked phrases, the roots a low synth pulse.
-    regions = {
-        "water": (88, [50, 45, 48, 43, 50, 45, 55, 48],
-                  [74, 77, 81, 79, 76, 74, 69, 72], [0., 1.5, 3.], .14),
-        "terrace": (112, [55, 57, 52, 50, 55, 57, 59, 50],
-                    [79, 83, 86, 85, 81, 78, 76, 74], [0., .75, 2., 2.75, 3.5], .32),
-        "roots": (100, [48, 44, 41, 43, 48, 46, 44, 43],
-                  [60, 63, 67, 65, 63, 58, 56, 55], [0., .5, 1.75, 3.], .46),
-    }
-    for name, (bpm, roots, motif, rhythm, grit) in regions.items():
-        beat = 60 / bpm
-        length = round(len(roots) * 4 * beat * RATE)
-        mix = np.zeros((length, 2))
-
-        def place(onset, duration, note, pan, gain, sustained=False):
-            t = np.arange(round(duration * beat * RATE)) / RATE
-            hz = 440 * 2 ** ((note - 69) / 12)
-            amp = np.minimum(t / (.17 if sustained else .018), 1.)
-            amp *= np.minimum((duration * beat - t) / (.28 if sustained else .052), 1.)
-            if not sustained:
-                amp *= np.exp(-t * (2.8 + grit * 7))
-            base = np.sin(TAU * hz * t)
-            tone = base + grit * np.sin(TAU * 2 * hz * t) + .09 * np.sin(TAU * 3.01 * hz * t)
-            frames = (round(onset * beat * RATE) + np.arange(len(t))) % length
-            mix[frames] += (amp * tone * gain)[:, None] * np.sqrt([.5 * (1 - pan), .5 * (1 + pan)])
-
-        for bar, root in enumerate(roots):
-            start = bar * 4
-            place(start, 4.12, root - 12, -.18, .32, sustained=True)
-            place(start + .12, 3.88, root + 7, .42, .10, sustained=True)
-            place(start + 1.9, 2.2, root + (3 if name == "roots" else 4), -.44, .13, sustained=True)
-            for i, offset in enumerate(rhythm):
-                gain = .35 if i == 0 else .24
-                note = motif[(bar * 3 + i) % len(motif)]
-                place(start + offset, .85 if name == "terrace" else 1.45, note, (-1) ** i * .28, gain)
-                place(start + offset + .31, .8, note, (-1) ** (i + 1) * .6, gain * .17)
-            if name != "water":
-                place(start, .65, root - 24, 0., .38)
-                place(start + 2.5, .55, root - 24, 0., .24)
-        signal = np.tanh(mix)
-        save_loop(name, signal * (.73 / np.max(np.abs(signal))))
-
-
 if __name__ == "__main__":
+    from compose_arcade_score import SCORES, kit, render
+
     render_effects()
     render_sprint()
     render_rocket()
-    render_theme()
-    render_regions()
+    drums = kit()
+    for key in ["boss-battle", "roots", "terrace", "water"]:
+        render(key, SCORES[key], drums)
