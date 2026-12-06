@@ -24,6 +24,47 @@ def check(condition,message):
     assert condition,message
     checks.append(message);print('PASS',message,flush=True)
 
+def chromium_touch_input(browser, context, page):
+    """Send native multitouch without blocking forever on a renderer's input ACK."""
+    page_session = context.new_cdp_session(page)
+    target = page_session.send('Target.getTargetInfo')['targetInfo']['targetId']
+    page_session.detach()
+    transport = browser.new_browser_cdp_session()
+    # Forward without awaiting Input.dispatchTouchEvent itself. Chrome delivers
+    # the renderer's separate completion (or error) as a Target event.
+    session = transport.send('Target.attachToTarget', {'targetId': target, 'flatten': False})['sessionId']
+    replies = {}
+    serial = 0
+
+    def receive(packet):
+        if packet['sessionId'] == session:
+            reply = json.loads(packet['message'])
+            if 'id' in reply:
+                replies[reply['id']] = reply
+
+    transport.on('Target.receivedMessageFromTarget', receive)
+
+    def touch(kind, points):
+        nonlocal serial
+        serial += 1
+        packet = {'id': serial, 'method': 'Input.dispatchTouchEvent', 'params': {
+            'type': kind, 'touchPoints': [{'id': i, 'x': x, 'y': y} for i, x, y in points]}}
+        transport.send('Target.sendMessageToTarget', {'sessionId': session, 'message': json.dumps(packet)})
+        deadline = time.monotonic() + 10
+        while serial not in replies:
+            if time.monotonic() >= deadline:
+                error = TimeoutError(f'Chromium did not acknowledge {kind} packet {serial} within 10 seconds')
+                capture_failure(error)
+                raise error
+            page.wait_for_timeout(25)
+        response = replies.pop(serial)
+        if 'error' in response:
+            error = RuntimeError(f'Chromium rejected {kind} packet {serial}: {response["error"]}')
+            capture_failure(error)
+            raise error
+
+    return touch
+
 with sync_playwright() as pw:
     if a.browser=='firefox':
         browser=pw.firefox.launch(headless=False,env=dict(os.environ,MOZ_DISABLE_CONTENT_SANDBOX='1',LIBGL_ALWAYS_SOFTWARE='1'),firefox_user_prefs={'webgl.force-enabled':True,'dom.w3c_touch_events.enabled':1})
@@ -172,7 +213,7 @@ with sync_playwright() as pw:
         destination.write_text(json.dumps({'error':str(error),'state':current,'state_source':source,'console_errors':errors},indent=2)+'\n')
         try:save_profile()
         except Exception:pass
-        try:page.screenshot(path=str(a.evidence/'failure.png'))
+        try:page.screenshot(path=str(a.evidence/'failure.png'),timeout=5000)
         except Exception:pass
     def failure_hook(kind,value,tb):
         capture_failure(value)
@@ -281,11 +322,28 @@ with sync_playwright() as pw:
         # movement aiming before the independent keyboard-direction smoke.
         page.touchscreen.tap(*xy(after['view'][0]*.5,after['view'][1]*.35))
     if not a.play_only:
-        p0=data()['player'][0];page.keyboard.down('d');page.wait_for_function('(x)=>JSON.parse(document.querySelector("canvas").dataset.campaign).player[0]>x+80',arg=p0,timeout=10000);page.keyboard.up('d');page.wait_for_timeout(200);p1=data()['player'][0]
-        check(p1>p0+75,'D moves the player right; this is not automatic scrolling')
-        # Keep the real key down through the bounded turn. 35 px can be reached
-        # in three 50 ms physics steps, before aim has crossed to the left.
-        page.keyboard.down('a');page.wait_for_function('(x)=>{const d=JSON.parse(document.querySelector("canvas").dataset.campaign);return d.player[0]<x-35 && d.facing===-1}',arg=p1,timeout=10000);page.keyboard.up('a');page.wait_for_timeout(150);check(data()['player'][0]<p1-30 and data()['facing']==-1,'A moves and faces left')
+        # Test both turns on the safe stretch behind the fresh Shore spawn.
+        # Walking right first can deliver the next keydown during a real death,
+        # when the game correctly discards movement through the respawn.
+        restart_mission()
+        for key, direction, distance in [('a', -1, 35), ('d', 1, 80)]:
+            start = data()
+            page.keyboard.down(key)
+            try:
+                sample = page.wait_for_function("""([x, heading, distance, losses]) => {
+                    const d = JSON.parse(document.querySelector("canvas").dataset.campaign);
+                    if (d.state !== 'playing' || d.losses !== losses) return {interrupted: d.state, losses: d.losses};
+                    return d.keyboard_movement[heading < 0 ? 0 : 1] && d.velocity[0]*heading > 0 &&
+                        d.facing === heading && (d.player[0]-x)*heading >= distance &&
+                        {x: d.player[0], facing: d.facing};
+                }""", arg=[start['player'][0],direction,distance,start['losses']],timeout=10000).json_value()
+            finally:
+                page.keyboard.up(key)
+            check('interrupted' not in sample, f'{key.upper()} moves and faces {"left" if direction<0 else "right"} within the same life: {sample}')
+            page.wait_for_function("""() => {
+                const d=JSON.parse(document.querySelector("canvas").dataset.campaign);
+                return !d.keyboard_movement.some(Boolean) && Math.abs(d.velocity[0])<1;
+            }""",timeout=5000)
         restart_mission()
         page.keyboard.down('f');page.wait_for_function('JSON.parse(document.querySelector("canvas").dataset.campaign).shots>=2',timeout=10000);page.keyboard.up('f');check(data()['shots']>=2,'Held fire produces real, spaced gunshots')
         restart_mission()
@@ -309,8 +367,7 @@ with sync_playwright() as pw:
         button(text='Devam et');page.wait_for_timeout(200);d=data();check({'jump','attack','grenade'} <= d['actions'].keys() and 'stick' in d,'Fixed left stick and core right actions exist')
         for name,r in d['actions'].items():check(r[0]>=0 and r[1]>=0 and r[0]+r[2]<=d['view'][0] and r[1]+r[3]<=d['view'][1],'Touch target is inside portrait viewport: '+name)
         if a.browser=='chromium':
-            cdp=context.new_cdp_session(page)
-            def touch(kind,points):cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'id':i,'x':x,'y':y} for i,x,y in points]})
+            touch=chromium_touch_input(browser,context,page)
             s=d['stick'];jx,jy=xy(s[0]+s[2]*.84,s[1]+s[3]*.5);j=d['actions']['jump'];bx,by=xy(j[0]+j[2]/2,j[1]+j[3]/2)
             x0=d['player'][0];touch('touchStart',[(1,jx,jy)]);page.wait_for_timeout(250);touch('touchStart',[(1,jx,jy),(2,bx,by)]);page.wait_for_function('(x)=>{const d=JSON.parse(document.querySelector("canvas").dataset.campaign);return d.player[0]>x+35 && d.player[1]<-15}',arg=x0,timeout=10000);check(data()['player'][0]>x0+35 and data()['player'][1]<-15,'Real multitouch moves and jumps simultaneously');touch('touchCancel',[]);page.wait_for_function('Math.abs(JSON.parse(document.querySelector("canvas").dataset.campaign).velocity[0])<1',timeout=10000);x0=data()['player'][0];page.wait_for_timeout(250);check(abs(data()['player'][0]-x0)<1,'Touch cancellation releases the joystick without a stuck direction')
         else:
