@@ -98,7 +98,7 @@ func _draw() -> void:
 	var tint:=Color("bbb0ac") if visibly_disabled() else Color.WHITE
 	draw_texture_rect_region(GLYPHS,Rect2(origin,icon_size),glyph_region(source),tint)
 	if font:
-		var font_size:=maxi(roundi(size.x*.21),min_caption_size)
+		var font_size:=maxi(1,maxi(roundi(size.x*.21),min_caption_size))
 		while font_size>maxi(16,min_caption_size) and font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>size.x*.84:
 			font_size-=1
 		var width:=font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
