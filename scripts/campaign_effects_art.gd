@@ -125,26 +125,29 @@ static func draw_defeat_burst(view, effect: Dictionary) -> void:
 			view.draw_line(cent, tip, Color(Color("f8cb86"), fade), 1.)
 
 const ENERGY_SOURCE := "res://assets/campaign-energy-impacts.png"
-const ENERGY_CELL := Vector2i(72, 56)
-const ENERGY_FRAME_COUNT := 3
-static var energy_cels: Dictionary = {}
+const ENERGY_CELL := Vector2i(160, 128)
+const ENERGY_FRAME_COUNT := 6
+const IMPACT_ROWS := {"vehicle_wreck": 0, "rock": 0, "frog_spit": 1}
+const ENERGY_ORIGIN := Vector2(80,66)
 
-static func energy_cel(frame: int) -> Texture2D:
-	var index := clampi(frame, 0, ENERGY_FRAME_COUNT - 1)
-	if not energy_cels.has(index):
-		var sheet := RunnerSourcePixels.sheet(ENERGY_SOURCE)
-		var region := Rect2i(Vector2i(index * ENERGY_CELL.x, 0), ENERGY_CELL)
-		energy_cels[index] = RunnerSourcePixels.render_texture(sheet.get_region(region))
-	return energy_cels[index]
+static func energy_cel(frame: int, material: String = "") -> Texture2D:
+	var column := clampi(frame, 0, ENERGY_FRAME_COUNT - 1)
+	var row: int = IMPACT_ROWS.get(material, 2)
+	return RunnerSourcePixels.render_cell(ENERGY_SOURCE, Rect2i(Vector2i(column,row)*ENERGY_CELL,ENERGY_CELL))
 
 static func draw_energy_impact(view, blast: Dictionary) -> void:
 	var motion: bool = view.host.motion_enabled and not view.host.options.reduced_motion
 	var age := clampf(float(blast.age) / maxf(.01, float(blast.get("life", .5))), 0., 1.)
-	var frame := mini(2, floori(age * 3.7)) if motion else 1
-	var cel := energy_cel(frame)
-	var reach := lerpf(.42, 2., smoothstep(0., 1., age)) if motion else 1.1
-	var size := (Vector2(1., .83) * float(blast.radius) * reach).round()
+	# Expansion and drift are drawn into the frames at one scale and origin.
+	var frame := mini(ENERGY_FRAME_COUNT-1,floori(age*ENERGY_FRAME_COUNT)) if motion else 2
+	var material: String = blast.get("kind","")
+	var cel := energy_cel(frame,material)
+	var scale := float(blast.radius)/72.
 	var centre: Vector2 = view.at(blast.p)
-	var ink := Color(str(blast.color)).lightened(.28)
-	ink.a = 1. - smoothstep(.45, 1., age)
-	view.draw_texture_rect(cel, Rect2((centre - size * .5).round(), size), false, ink)
+	var tint := Color.WHITE if IMPACT_ROWS.has(material) else Color(str(blast.color)).lightened(.38)
+	tint.a = 1. - smoothstep(.58,1.,age)
+	var origin := (centre-ENERGY_ORIGIN*scale).round()
+	var extent := (Vector2(ENERGY_CELL)*scale).round()
+	if material=="frog_spit" and int(blast.get("facing",1))<0:
+		extent.x=-extent.x
+	view.draw_texture_rect(cel,Rect2(origin,extent),false,tint)

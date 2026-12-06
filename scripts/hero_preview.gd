@@ -182,3 +182,13 @@ func draw_portrait() -> void:
 	var source:=Rect2(cell_origin+crop_start,crop_size)
 	rendered_pose={"source_key":"m1-selection-portraits","source_frame":rendered_frame,"source_rect":source}
 	draw_texture_rect_region(PORTRAITS,Rect2(Vector2.ZERO,size),source)
+	if select_state in ["select","launch"]:
+		# Small brass bindings and a sea-glass inset keep the face unobstructed.
+		for sx in [-1,1]:
+			for sy in [-1,1]:
+				var at:=Vector2(2 if sx==1 else size.x-3,2 if sy==1 else size.y-3)
+				draw_line(at,at+Vector2(11*sx,0),Color("ffdc94"),3.)
+				draw_line(at,at+Vector2(0,8*sy),Color("bc875d"),3.)
+		var pin:=Vector2(size.x-13.,13.)
+		draw_colored_polygon(PackedVector2Array([pin+Vector2.UP*6.,pin+Vector2.RIGHT*6.,pin+Vector2.DOWN*6.,pin+Vector2.LEFT*6.]),Color("372936"))
+		draw_colored_polygon(PackedVector2Array([pin+Vector2.UP*4.,pin+Vector2.RIGHT*4.,pin+Vector2.DOWN*4.,pin+Vector2.LEFT*4.]),Color("82ddcb"))

@@ -115,14 +115,35 @@ func authored(value: String,role: String="text") -> Color:
 func style(surface: String,border: String="border",padding: int=12) -> StyleBoxFlat:
  var box:=StyleBoxFlat.new();box.bg_color=color(surface);box.border_color=color(border);box.set_border_width_all(2);box.set_corner_radius_all(0);box.set_content_margin_all(padding);return box
 
+const MENU_ART := preload("res://assets/interface/lantern-menu.png")
+enum Plate { NORMAL, HOVER, PRESSED, PRIMARY, PANEL, PAPER }
+
+func frame(kind: Plate, padding: int=12) -> StyleBoxTexture:
+ var box:=StyleBoxTexture.new()
+ box.texture=MENU_ART
+ box.region_rect=Rect2(64*int(kind),0 if dark else 64,64,64)
+ for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+  box.set_texture_margin(side,12.)
+ box.set_content_margin_all(padding)
+ return box
+
+func primary_button(item: Button, padding: int) -> void:
+ for state in ["normal","hover","pressed"]:
+  var plate:=frame(Plate.PRIMARY,padding)
+  if state=="hover":plate.modulate_color=Color("fff1d5")
+  if state=="pressed":plate.modulate_color=Color("cdb8ab")
+  item.add_theme_stylebox_override(state,plate)
+ for state in ["font_color","font_focus_color","font_hover_color","font_pressed_color"]:
+  item.add_theme_color_override(state,color("on_primary"))
+
 func theme(pixel_font: Font) -> Theme:
  var t:=Theme.new();t.default_font=font_for(pixel_font);t.default_font_size=22
  for widget in ["Label","Button","CheckButton","CheckBox","LineEdit","SpinBox","OptionButton","PopupMenu"]:
   for key in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:t.set_color(key,widget,color("text"))
   t.set_color("font_disabled_color",widget,color("muted"))
- for state in ["normal","hover","pressed","disabled"]:t.set_stylebox(state,"Button",style({"normal":"raised","hover":"hover","pressed":"pressed","disabled":"surface"}[state]))
+ for state in ["normal","hover","pressed","disabled"]:t.set_stylebox(state,"Button",frame({"normal":Plate.NORMAL,"hover":Plate.HOVER,"pressed":Plate.PRESSED,"disabled":Plate.PANEL}[state]))
  var focus:=style("surface","accent");focus.bg_color=Color.TRANSPARENT;focus.set_border_width_all(3);t.set_stylebox("focus","Button",focus)
- t.set_stylebox("panel","PanelContainer",style("surface"))
+ t.set_stylebox("panel","PanelContainer",frame(Plate.PANEL))
  for widget in ["VBoxContainer","HBoxContainer"]:t.set_constant("separation",widget,8 if widget=="VBoxContainer" else 12)
  return t
 

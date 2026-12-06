@@ -12,6 +12,7 @@ extends RefCounted
 ##   failing middle span that collapses a few seconds after it is stepped on.
 ## Rules live here; the view only draws these same rectangles (art-replaceable).
 const FORKS := ["fork_one","fork_two"]
+const RELAY_COUPLER: Texture2D = preload("res://assets/m1-relay-coupler.png")
 const DROP_X := 650.
 const LOWER_FLOOR := 90.
 const UPPER_FLOOR := -195.
@@ -505,37 +506,33 @@ static func draw_floor(v) -> bool:
 		var edge: Vector2=v.at(Vector2(start_lower,0))
 		var material:=MissionJunctionArt.RetainingMaterial.ROOTS if second else MissionJunctionArt.RetainingMaterial.SLATE
 		MissionJunctionArt.draw_retaining_edge(v,edge,Vector2(20,LOWER_FLOOR),material)
-	if not second:draw_wet_passage(v,DRY_START if drained else right)
-	if drained:draw_dry_passage(v,right)
-	if second:draw_hatch(v)
-	elif PIER.end.x>=v.camera_x and PIER.position.x<=v.camera_x+v.scene_w:draw_pier(v)
+	if second:
+		draw_hatch(v)
+	else:
+		if PIER.end.x>=v.camera_x and PIER.position.x<=v.camera_x+v.scene_w:draw_pier(v)
+		draw_wet_passage(v,DRY_START if drained else right)
+		if drained:draw_dry_passage(v,right)
 	return true
 
 static func draw_wet_passage(v,right: float) -> void:
 	var start: float=maxf(DROP_X,v.camera_x)
 	var end: float=minf(right,v.camera_x+v.scene_w)
 	if end<=start:return
-	var surface: Vector2=v.at(Vector2(start,LOWER_FLOOR-12.))
-	v.draw_rect(Rect2(surface,Vector2(end-start,13)),Color("294b5988"))
 	var animated: bool=v.host.motion_enabled and not v.host.options.reduced_motion
-	var phase:=float(posmod(floori(v.world.time*12.),72)) if animated else 0.
-	for i in range(floori((start-DROP_X)/72.)-1,ceili((end-DROP_X)/72.)+1):
-		var x:=DROP_X+i*72.+phase
-		var span_start:=maxf(start,x)
-		var span_end:=minf(end,x+18.+posmod(i,3)*9.)
-		if span_end<=span_start:continue
-		var p: Vector2=v.at(Vector2(span_start,LOWER_FLOOR-9.+posmod(i,3)*2.))
-		v.draw_rect(Rect2(p,Vector2(span_end-span_start,2)),Color("6fafb399"))
-		v.draw_rect(Rect2(p+Vector2(0,4),Vector2((span_end-span_start)*.6,1)),Color("84bbad75"))
-	if not animated:return
-	var flowing_end:=minf(end,QUAY_CURRENT.y)
-	var flow:=fposmod(v.world.time*54.,104.)
-	for i in range(floori((start-DROP_X)/104.)-1,ceili((flowing_end-DROP_X)/104.)+1):
-		var x:=DROP_X+i*104.+flow
-		if x<start or x+12.>flowing_end:continue
-		var point: Vector2=v.at(Vector2(x,LOWER_FLOOR-6.))
-		v.draw_line(point,point+Vector2(12.,0.),Color("a3e2dcaa"),2.)
-		v.draw_line(point+Vector2(8.,-3.),point+Vector2(12.,0.),Color("a3e2dcaa"),1.)
+	var tide:=floorf(fposmod(v.world.time*10.,264.)) if animated else 0.
+	MissionJunctionArt.canal_span(v,MissionJunctionArt.WATERLINE,start,end,LOWER_FLOOR-15.,DROP_X+tide)
+	# White crests mark the reach of the actual current, even with motion off.
+	var flow:=floorf(fposmod(v.world.time*54.,116.)) if animated else 0.
+	var limit:=minf(end,QUAY_CURRENT.y)
+	var first:=QUAY_CURRENT.x+flow+floorf((start-QUAY_CURRENT.x-flow)/116.)*116.
+	for x in range(floori(first),ceili(limit),116):
+		var left:=maxf(maxf(start,QUAY_CURRENT.x),x)
+		var right_edge:=minf(limit,x+52.)
+		if right_edge<=left:continue
+		var foam:=CampaignEnvironmentView.FOAM
+		var ratio:=foam.size.x/52.
+		var crop:=Rect2(foam.position+Vector2((left-x)*ratio,0.),Vector2((right_edge-left)*ratio,foam.size.y))
+		CampaignEnvironmentView.draw_zone_mark(v,crop,Rect2(v.at(Vector2(left,LOWER_FLOOR-16.)),Vector2(right_edge-left,10.)),.75)
 
 static func draw_dry_passage(v,right: float) -> void:
 	var ledge: Vector2=v.at(Vector2(DRY_START,LOWER_FLOOR))
@@ -544,8 +541,7 @@ static func draw_dry_passage(v,right: float) -> void:
 	var start: float=maxf(DRY_START,v.camera_x)
 	var end: float=minf(right,v.camera_x+v.scene_w)
 	if end<=start:return
-	var top: Vector2=v.at(Vector2(start,DRY_FLOOR-88.))
-	v.draw_rect(Rect2(top,Vector2(end-start,88.)),Color("251e29a8"))
+	MissionJunctionArt.canal_span(v,MissionJunctionArt.LINING,start,end,DRY_FLOOR-88.,DRY_START)
 	for x in range(int(DRY_START)+28,int(end)+110,110):
 		if float(x)<start-32.:continue
 		var p: Vector2=v.at(Vector2(float(x),DRY_FLOOR))
@@ -554,12 +550,12 @@ static func draw_dry_passage(v,right: float) -> void:
 static func draw_pier(v) -> void:
 	# Wall texels occupy exactly PIER. The gap below the sill stays traversable.
 	MissionJunctionArt.draw_pier_wall(v,v.at(PIER.position))
-	var passage: Vector2=v.at(Vector2(PIER.position.x,CRAWL_CEILING))
-	v.draw_rect(Rect2(passage,Vector2(PIER.size.x,LOWER_FLOOR-CRAWL_CEILING)),Color("101d23",.65))
-	var mouth: Vector2=v.at(Vector2(PIER.position.x-60.,LOWER_FLOOR-8.))
-	for i in 3:v.draw_rect(Rect2(mouth+Vector2(i*22.,-i*3.),Vector2(16,2)),Color("8fd3e8",.75))
-	var glow: Vector2=v.at(Vector2(PIER.end.x-54.,LOWER_FLOOR-4.))
-	for i in 3:v.draw_rect(Rect2(glow+Vector2(i*14.,-i*3.),Vector2(22-i*3,2)),Color("d8b46c",.48-i*.08))
+	var start: float=maxf(PIER.position.x,v.camera_x)
+	var end: float=minf(PIER.end.x,v.camera_x+v.scene_w)
+	var lining:=MissionJunctionArt.LINING
+	lining.position.y=lining.size.y-(LOWER_FLOOR-CRAWL_CEILING)*2.
+	lining.size.y-=lining.position.y
+	MissionJunctionArt.canal_span(v,lining,start,end,CRAWL_CEILING,PIER.position.x)
 
 static func draw_hatch(v) -> void:
 	var w=v.world
@@ -607,7 +603,7 @@ static func draw_lift(v,deck: Rect2) -> void:
 
 static func draw_part(v,p: Vector2) -> void:
 	var at: Vector2=v.at(p).round()
-	v.draw_texture_rect(M1FinaleForgeArt.hardware(14),Rect2(at-Vector2(24.,28.),Vector2(48.,48.)),false)
+	v.draw_texture_rect(RELAY_COUPLER,Rect2(at-Vector2(22.,14.),Vector2(44.,21.)),false)
 
 static func draw_pump(v) -> void:
 	if PUMP_X+48.<v.camera_x or PUMP_X-48.>v.camera_x+v.scene_w:return
@@ -691,35 +687,49 @@ static func draw_cage_latches(v) -> void:
 			if bool(o.get("caught",false)):
 				var frame:=posmod(floori(w.time*4.),6) if v.host.motion_enabled and not v.host.options.reduced_motion else 0
 				v.existing("creatures",2,frame,Vector2(float(o.x),float(o.y)),-1,.62)
-			for x in range(-25,27,8):v.draw_rect(Rect2(p+Vector2(x,-62),Vector2(2,58)),Color("806440"))
-			v.draw_rect(Rect2(p+Vector2(-29,-40),Vector2(58,3)),Color("c49962"))
-		var lamp:=Color("8f736c") if spent else (Color("b8e1ac") if armed else Color("f0c478"))
-		v.draw_rect(Rect2(p+Vector2(19,-46),Vector2(12,12)),Color("3c3038"))
-		v.draw_rect(Rect2(p+Vector2(21,-44),Vector2(8,8)),Color("b59061"))
-		v.draw_rect(Rect2(p+Vector2(23,-42),Vector2(4,5)),lamp)
+			draw_cage_ribs(v,o)
+		# The status jewel follows the actual door catch as it swings outward.
+		var animated: bool=v.host.motion_enabled and not v.host.options.reduced_motion
+		var frame:=cage_frame(o,spent,animated)
+		var scale_factor:=cage_scale(o)
+		var catch_offset: Vector2=[Vector2(27,-33),Vector2(30,-32),Vector2(56,-33),Vector2(64,-34)][frame]
+		var lamp_center: Vector2=(p+catch_offset*scale_factor).round()
+		var facets:=PackedVector2Array([Vector2(0,-4),Vector2(4,0),Vector2(0,4),Vector2(-4,0)])
+		for i in facets.size():facets[i]=lamp_center+facets[i]*scale_factor
+		v.draw_colored_polygon(facets,Color("52443b") if spent else (Color("74b9a3") if armed else Color("cf9f59")))
+		v.draw_line(lamp_center+Vector2(-1,-1),lamp_center+Vector2(1,-1),
+			Color("9a886c") if spent else Color("ffebc1"),scale_factor)
+
+static func cage_frame(cage: Dictionary, spent: bool, animated: bool) -> int:
+	if spent or not bool(cage.active):return 0
+	return clampi(int(float(cage.get("changed",9.))/.18),1,3) if animated else 3
+
+
+# Coordinates on the 304 × 180 closed-cage painting. The far ribs stay
+# behind the keeper; these near ribs, lock and lip sit in front of her.
+const CAGE_FRONT_PIECES := [
+	Rect2(0, 0, 304, 57), Rect2(114, 57, 10, 86), Rect2(181, 57, 12, 86),
+	Rect2(193, 91, 37, 33), Rect2(175, 91, 6, 33), Rect2(0, 143, 304, 37),
+]
+
+static func cage_scale(cage: Dictionary) -> float:
+	return 1.5 if cage.id==TECHNICIAN_CAGE_ID else 1.
+
+static func draw_cage_ribs(v,cage: Dictionary) -> void:
+	var pose: Dictionary=v.catalogue.pose("environment",CampaignContent.OBJECTS.find("cage"),0)
+	var scale_factor:=cage_scale(cage)
+	var foot: Vector2=v.at(Vector2(float(cage.x),float(cage.y)))
+	var anchor: Vector2=foot+Vector2(pose.offset)*scale_factor
+	var units: Vector2=Vector2(pose.size)*scale_factor/pose.texture.get_size()
+	for part: Rect2 in CAGE_FRONT_PIECES:
+		v.draw_texture_rect_region(pose.texture,Rect2(anchor+part.position*units,part.size*units),part)
 
 static func draw_cage_front(v) -> void:
 	if v.world.section!="fork_one":return
 	for cage in v.world.objects:
 		if cage.id!=TECHNICIAN_CAGE_ID or bool(cage.active):continue
-		if float(cage.x)+70.<v.camera_x or float(cage.x)-70.>v.camera_x+v.scene_w:return
-		var p: Vector2=v.at(Vector2(float(cage.x),float(cage.y)))
-		# Foreground ribs leave enough open space to read her face and rope.
-		var roof:=PackedVector2Array([Vector2(-62,-88),Vector2(-62,-101),Vector2(-49,-112),Vector2(-26,-122),Vector2(25,-122),Vector2(49,-112),Vector2(62,-101),Vector2(62,-88)])
-		for i in roof.size():roof[i]+=p
-		v.draw_polyline(roof,Color("3f2e29"),6.)
-		for i in roof.size():roof[i].y-=1.
-		v.draw_polyline(roof,Color("b88c56"),2.)
-		for x in [-62.,-42.,-20.,4.,26.,46.,59.]:
-			var top: float=-119.+floorf(absf(x)*.005*absf(x))
-			v.draw_rect(Rect2(p+Vector2(x,top),Vector2(4,-top-5.)),Color("634930"))
-			v.draw_rect(Rect2(p+Vector2(x+1.,top),Vector2(1,-top-6.)),Color("c2935b"))
-		v.draw_rect(Rect2(p+Vector2(-66,-10),Vector2(132,10)),Color("473c36"))
-		v.draw_rect(Rect2(p+Vector2(-65,-11),Vector2(130,4)),Color("b09363"))
-		v.draw_rect(Rect2(p+Vector2(-61,-38),Vector2(122,3)),Color("85613d"))
-		v.draw_rect(Rect2(p+Vector2(44,-49),Vector2(20,15)),Color("4d392d"))
-		v.draw_rect(Rect2(p+Vector2(47,-47),Vector2(14,11)),Color("a47a45"))
-		v.draw_rect(Rect2(p+Vector2(52,-45),Vector2(4,6)),Color("f8cb7c"))
+		if float(cage.x)+120.<v.camera_x or float(cage.x)-120.>v.camera_x+v.scene_w:return
+		draw_cage_ribs(v,cage)
 		return
 
 static func draw_landmarks(v) -> void:

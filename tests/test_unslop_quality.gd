@@ -88,11 +88,12 @@ func run():
    check(g.ability_label.visible and g.ability_label.get_minimum_size().y<=g.ability_label.size.y and g.ability_label.get_minimum_size().x<=g.ability_label.size.x,"Live ability status fits without shrinking mobile text: "+lang+"/"+status)
  var button=Touch.new();button.size=Vector2(96,96)
  for side in [28,35,48,64]:
-  var image: Image=button.skin_image(side);var symmetric:=true
+  var image: Image=button.plate_image(side)
+  var symmetric:=true
   for y in side:
    for x in side:
     var alpha: float=image.get_pixel(x,y).a
     symmetric=symmetric and alpha==image.get_pixel(side-1-x,y).a and alpha==image.get_pixel(x,side-1-y).a
-  check(symmetric,"Exact mirrored control contour at every actual device grid "+str(side))
+  check(symmetric,"Mirrored control silhouette at screen size "+str(side))
  button.free();g.queue_free();await process_frame
  print("RESULT: %d Unslop quality checks, %d failures"%[checks,failures]);quit(1 if failures else 0)

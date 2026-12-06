@@ -1,0 +1,7 @@
+{
+  "description": "Game-local lantern workshop interface. The illustrated brass bindings, leather seat and enamel joystick cap use original AI-assisted art composed for Aion Endless Run.",
+  "source": "ImageGen exec-1ee71f7e-eb04-4335-9f57-828ce544a895",
+  "controls": "Six 128 px plates per row. Dark and light themes share the same bevel, grip alignment and input bounds. The state variants are registered to each other.",
+  "menus": "64 px nine-slice plates with 12 px fixed corners, quiet centers and light from the upper left.",
+  "actions": "The firing glyph is sampled from the game's m1-held-pistol.png. The grenade uses the first projectile cel in m1_grenade_fx.png. Both are registered to the existing 24, 32 and 72 px action rows."
+}

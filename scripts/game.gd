@@ -8,7 +8,7 @@ var title_font: FontFile=FONT.duplicate()
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.76.1"
+const GAME_VERSION = "0.77.0"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -381,13 +381,11 @@ func button(value: String, callback: Callable, primary: bool = false) -> Button:
 	item.focus_entered.connect(func():tone(620.,.025))
 	item.pressed.connect(func():tone(880.,.035))
 	if primary:
-		item.add_theme_stylebox_override("normal", box("ad536e", "f2b1a6", 12))
-		item.add_theme_color_override("font_color", interface_options.color("on_primary"))
-		item.add_theme_color_override("font_focus_color", interface_options.color("on_primary"))
-		item.add_theme_stylebox_override("hover", box("cb7587", "cb7587", 12))
-		item.add_theme_color_override("font_hover_color", interface_options.color("on_primary"))
-		item.add_theme_stylebox_override("pressed", box("91415e", "91415e", 12))
-		item.add_theme_color_override("font_pressed_color", interface_options.color("on_primary"))
+		interface_options.primary_button(item,10)
+		for state in ["normal","hover","pressed"]:
+			var frame:=item.get_theme_stylebox(state)
+			frame.content_margin_left=14.
+			frame.content_margin_right=14.
 	return item
 
 func position_control(item: Control, pos: Vector2, dimensions: Vector2) -> void:
@@ -490,6 +488,13 @@ func wrap_label(value: String, size: int = 15, color: String = "a6b8d1") -> Labe
 	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return item
 
+func paragraph(value: String, size: int=15, color: String="a6b8d1") -> Label:
+	var item:=wrap_label(value,size,color)
+	item.add_theme_font_override("font",interface_options.paragraph_font)
+	var points:=maxi(size,24) if touch_mode else size
+	item.add_theme_font_size_override("font_size",roundi(points*interface_options.text_scale))
+	return item
+
 func show_page(value: String) -> void:
 	if campaign_started:return
 	if value!=page:menu_pages.reset(value)
@@ -528,7 +533,7 @@ func build_page() -> void:
 		first = pixel_ui.main(column)
 	elif page == "paused":
 		column.add_child(wrap_label(text("paused"), 28))
-		column.add_child(wrap_label(text("pause_note")))
+		column.add_child(paragraph(text("pause_note")))
 		# Essential pause actions stay visible while optional detail is paged.
 		var pause_actions:=HBoxContainer.new()
 		pause_actions.name="PausePrimaryActions"
@@ -587,7 +592,7 @@ func build_page() -> void:
 		if first==null:first=back_entry
 	elif page == "bosses":
 		column.add_child(wrap_label(text("boss_training"),25,"f8db96"))
-		column.add_child(wrap_label(text("boss_training_help"),14))
+		column.add_child(paragraph(text("boss_training_help"),14))
 		for kind in 3:
 			var entry := button(text(["boss_name","boss_ray","boss_root"][kind]),start_boss_practice.bind(kind))
 			entry.name = "PracticeBoss_"+str(kind)
@@ -601,7 +606,7 @@ func build_page() -> void:
 		choose_language.name="SettingsLanguage"
 		column.add_child(choose_language)
 		first=choose_language
-		column.add_child(wrap_label(text("language_hint"), 12))
+		column.add_child(paragraph(text("language_hint"), 12))
 		column.add_child(wrap_label(text("appearance"), 14, "d4b6b2"))
 		add_choice(column,"theme",[["dark","theme_dark"],["light","theme_light"],["system","theme_system"]],interface_options.theme_mode,func(v):apply_interface_option("theme_mode",v))
 		add_choice(column,"ui_font",[["pixel","font_pixel"],["readable","font_readable"]],interface_options.font_mode,func(v):apply_interface_option("font_mode",v))
@@ -2155,7 +2160,7 @@ func build_front_help() -> void:
 	help_step=clampi(help_step,0,keys.size()-1)
 	var column: VBoxContainer=card(800)
 	column.add_child(wrap_label(RunnerFrontText.word(language,"how")+" · "+str(help_step+1)+"/"+str(keys.size()),23))
-	column.add_child(wrap_label(RunnerFrontText.word(language,keys[help_step]),22))
+	column.add_child(paragraph(RunnerFrontText.word(language,keys[help_step]),22))
 	var preview:=RunnerHeroPreview.new();preview.hero=character;preview.body_art=menu_hero_art;preview.weapon_art=menu_weapon_art;preview.action=keys[help_step];preview.animate=decorative_motion();preview.custom_minimum_size=Vector2(200,140);column.add_child(preview)
 	var keyboard: Array=["A / D · ← / → · W / S", "Space", "F / J · "+text("control_shoot"), "G", "E", "F / J · "+text("control_shoot"), "A / D · Space", "Space · S/↓ + Space", front_ability(character)]
 	var pads: Array=["L / D-pad · R",gamepad.binding_name("jump"),gamepad.binding_name("shoot")+" / "+gamepad.binding_name("attack"),gamepad.binding_name("duck"),"Y / △",gamepad.binding_name("shoot"),"L · "+gamepad.binding_name("jump"),"↓ + "+gamepad.binding_name("jump"),front_ability(character)]
@@ -2164,7 +2169,7 @@ func build_front_help() -> void:
 		keyboard[-1]="E · "+front_ability(character)
 		pads[-1]="Y / △ · "+front_ability(character)
 		touch[-1]=RunnerFrontText.word(language,"ability")+" · "+front_ability(character)
-	column.add_child(wrap_label(str((pads if active_input=="gamepad" else (touch if touch_mode else keyboard))[help_step]),20))
+	column.add_child(paragraph(str((pads if active_input=="gamepad" else (touch if touch_mode else keyboard))[help_step]),20))
 	var navigation:=HBoxContainer.new();column.add_child(navigation)
 	var previous:=button(RunnerFrontText.word(language,"previous"),func():help_step=maxi(0,help_step-1);rebuild());previous.name="FrontHelpPrevious";previous.disabled=help_step==0;previous.size_flags_horizontal=Control.SIZE_EXPAND_FILL;navigation.add_child(previous)
 	var next:=button(RunnerFrontText.word(language,"next"),func():help_step=mini(keys.size()-1,help_step+1);rebuild());next.name="FrontHelpNext";next.disabled=help_step==keys.size()-1;next.size_flags_horizontal=Control.SIZE_EXPAND_FILL;navigation.add_child(next)

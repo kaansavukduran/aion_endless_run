@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.77.0 · Fener Kıyısı’nda top ve kontroller
+
+Kıyı topunda namlunun yönü, ateşten sonraki geri tepme ve yerde kalan enkaz ayrı çizimlerle görülür. Dikey telefonda **Ateş et**, **Zıpla** düğmesinin üzerinde. Bomba düğmesine basılı tutunca nişangâh görünür. Kalan mermi sayısı üst şeritte silahın yanında okunur.
+
 ## 0.76.0 · Ölümsüz Dede’nin atölyesinden Kök Motoru’na
 
 Atölye artık Dede’nin kurşunkalem çizdiği bir çalışma sayfası. Üç hareketi deneyebilir veya **Geç** ile doğrudan kıyıya çıkabilirsin. Kıyıdan arenaya kadar yürüyüş zemini, arka plan, ikmal ve mekanizma çizimleri bölgenin malzemesini gösteriyor. Dört aracın kabini binince kapanıyor. Kök Motoru adımını pençeleriyle atıyor, dikenleri yerden sürgün veriyor. Kovan yere çarptığı anda açılıp bal peteği ve kırılmış pervane bırakıyor. [Oyun içinden önce ve sonra](docs/evidence-art-076/README.md) · [Sanat defteri](docs/ART_BIBLE.md)

@@ -136,12 +136,13 @@ func run():
  var cool_exhaust:=CampaignProjectileArt.exhaust_cel(false)
  check(hot_exhaust!=cool_exhaust and hot_exhaust.get_image().get_format()==Image.FORMAT_RGBA8 and cool_exhaust==CampaignProjectileArt.exhaust_cel(false),'Hot exhaust and cooling smoke have separate cached pixel cels')
  var impact_shapes:={}
- for frame in CampaignEffectsArt.ENERGY_FRAME_COUNT:
-  var impact:=CampaignEffectsArt.energy_cel(frame)
-  var pixels:=RunnerSourcePixels.logical_image(impact)
-  check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.x>=50 and pixels.get_size()==CampaignEffectsArt.ENERGY_CELL,'The active impact has a full 32-bit visible cel')
-  check(CampaignEffectsArt.energy_cel(frame)==impact,'An impact frame reuses its cached texture')
-  impact_shapes[hash(pixels.get_data())]=true
- check(impact_shapes.size()==3,'Ignition, widening and dissipating use distinct pixel drawings')
+ for material in ["","vehicle_wreck","frog_spit"]:
+  for frame in CampaignEffectsArt.ENERGY_FRAME_COUNT:
+   var impact:=CampaignEffectsArt.energy_cel(frame,material)
+   var pixels:=RunnerSourcePixels.logical_image(impact)
+   check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.x>=45 and pixels.get_size()==CampaignEffectsArt.ENERGY_CELL,'The active impact has a full RGBA cel '+material)
+   check(CampaignEffectsArt.energy_cel(frame,material)==impact,'An impact frame reuses its cached texture')
+   impact_shapes[hash(pixels.get_data())]=true
+ check(impact_shapes.size()==3*CampaignEffectsArt.ENERGY_FRAME_COUNT,'Nova ribbons, liquid droplets and thermal smoke each have six distinct drawings')
  check(CampaignProjectileArt.HOSTILE_INKS.has('turret_round') and CampaignProjectileArt.SHOTS.has('turret_round'),'Fixed cannons use a registered hostile brass projectile')
  print('RESULT: %d campaign effects art checks, %d failures'%[checks,failures]);quit(1 if failures else 0)

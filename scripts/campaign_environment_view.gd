@@ -114,6 +114,9 @@ static func draw(v) -> void:
 			var grate_frame:=3 if bool(o.active) else 2-int(o.hp)
 			if bool(o.active) and animated and float(o.get("changed",9.))<.18:grate_frame=2
 			CampaignForgePropArt.draw(v,"copper_grate",v.at(Vector2(float(o.x),float(o.y))),grate_frame)
+		elif o.kind=="cage":
+			frame=CampaignRoutes.cage_frame(o,w.activated.has(str(o.id)+":trap-spent"),animated)
+			v.draw_pose(v.catalogue.pose("environment",row,frame),Vector2(float(o.x),float(o.y)),1,CampaignRoutes.cage_scale(o))
 		elif o.kind=="gate":
 			CampaignLockArt.gate(v,v.at(Vector2(float(o.x),float(o.y))),w.section,
 				CampaignLockArt.opening_frame(float(o.get("changed",9.)),animated) if bool(o.active) else 0,.76)

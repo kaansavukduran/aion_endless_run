@@ -209,7 +209,12 @@ func draw_world() -> void:
 		elif str(item.kind)=="relay_part":
 			CampaignRoutes.draw_part(self,p)
 		elif str(item.kind)=="pistol_ammo":
-			CampaignForgePropArt.draw(self,"ammo_cache",at(M1FieldPropArt.ammo_foot(world,p)),2)
+			var foot := M1FieldPropArt.ammo_foot(world,p)
+			if CampaignWeapons.FIELD_STOCK_MARKER in str(item.id):
+				var pouch := item_bank.pose("pistol_ammo")
+				draw_pose(pouch,foot-Vector2(0.,pouch.size.y*.5))
+			else:
+				CampaignForgePropArt.draw(self,"ammo_cache",at(foot),2)
 		elif str(item.kind)=="berry":
 			var profile=host.get("saved")
 			draw_berry(p,profile is Dictionary and Dictionary(profile.get("berries",{})).has(str(item.id)))
@@ -700,7 +705,7 @@ func draw_npcs(mounted_front: bool) -> void:
 			var bag_at:=Vector2(float(npc.x),float(npc.y))+socket*Vector2(npc_direction,1.)
 			var progress:=inverse_lerp(CampaignRescue.PRESENT_GIFT,CampaignRescue.DROP_GIFT,age)
 			var gift:=CampaignRescue.gift_arc(bag_at,CampaignRescue.gift_landing(world,npc),progress)
-			# The relay part has no item cel; draw it as its ground pickup is drawn.
+			# Keep the technician’s coupler registered to the same anchor in hand and on the ground.
 			if str(npc.gift)=="relay_part":CampaignRoutes.draw_part(self,gift)
 			else:draw_pose(item_bank.pose(str(npc.gift)),gift,1,lerpf(.6,1.,progress))
 		var p := at(Vector2(float(npc.x),float(npc.y)))

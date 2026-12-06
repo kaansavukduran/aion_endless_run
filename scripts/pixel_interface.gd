@@ -26,7 +26,7 @@ func hud() -> void:
 	var band := Panel.new()
 	band.name="ScoreBand"
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	band.add_theme_stylebox_override("panel",h.box("211c29ed","6e556d"))
+	band.add_theme_stylebox_override("panel",h.interface_options.frame(RunnerInterfaceOptions.Plate.PANEL,2))
 	h.hud.add_child(band)
 	h.position_control(band,Vector2.ZERO,Vector2(h.view_w,ceilf(h.ui_size(24)*1.25+16)))
 	var stats := HBoxContainer.new()
@@ -50,7 +50,7 @@ func hud() -> void:
 	h.pause_button.custom_minimum_size=Vector2.ZERO
 	h.pause_button.add_theme_font_size_override("font_size",h.ui_size(24 if h.touch_mode else 20))
 	for state in ["normal","hover","pressed","focus","disabled"]:
-		var style: StyleBoxFlat=h.pause_button.get_theme_stylebox(state).duplicate()
+		var style: StyleBox=h.pause_button.get_theme_stylebox(state).duplicate()
 		style.content_margin_top=4;style.content_margin_bottom=4
 		h.pause_button.add_theme_stylebox_override(state,style)
 	h.hud.add_child(h.pause_button)
@@ -410,7 +410,7 @@ func tutorial() -> void:
 		h.position_control(panel,Vector2(18,84),Vector2(h.view_w-36,floorf(h.view_h-124)))
 	var column:=VBoxContainer.new()
 	panel.add_child(column)
-	column.add_child(h.wrap_label(h.text("touch_tutorial"),20))
+	column.add_child(h.paragraph(h.text("touch_tutorial"),20))
 	var done: Button=h.button(h.text("touch_skip"),func():
 		h.touch_tutorial_done=true
 		h.clear_held_controls()

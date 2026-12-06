@@ -37,6 +37,27 @@ static func draw_pier_wall(v,p: Vector2) -> void:
 static func draw_canal_post(v,foot: Vector2) -> void:
 	pier_piece(v,CANAL_POST,foot-Vector2(floorf(CANAL_POST.size.x*.5),CANAL_POST.size.y))
 
+const CANAL_PATH := "res://assets/m1-canal-lining.png"
+const LINING := Rect2(0,0,528,176)
+const WATERLINE := Rect2(0,176,528,40)
+static var canal_sheet: Texture2D
+
+## Two source texels per world unit. Clip the end tiles to the visible
+## interval so the pattern stays attached to the wall when the camera moves.
+static func canal_span(v, source: Rect2, start: float, end: float, y: float, origin: float) -> void:
+	if end<=start:return
+	if canal_sheet==null:canal_sheet=load(CANAL_PATH)
+	var width:=source.size.x*.5
+	var tile:=origin+floorf((start-origin)/width)*width
+	while tile<end:
+		var left:=maxf(start,tile)
+		var right:=minf(tile+width,end)
+		var pos: Vector2=v.at(Vector2(left,y))
+		var end_x: float=v.at(Vector2(right,y)).x
+		var sample:=Rect2(source.position+Vector2((left-tile)*2.,0.),Vector2((right-left)*2.,source.size.y))
+		v.draw_texture_rect_region(canal_sheet,Rect2(pos,Vector2(end_x-pos.x,source.size.y*.5)),sample,Color.WHITE,false,true)
+		tile+=width
+
 static func draw_retaining_edge(v,p: Vector2,size: Vector2,material: int) -> void:
 	if p.x+size.x<0. or p.x>v.scene_w or size.y<=0.:return
 	var width:=minf(EDGE_CELL.x,size.x)

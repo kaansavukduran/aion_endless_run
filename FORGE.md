@@ -1,3 +1,7 @@
+# 0.77.0 · Fener Kıyısı topu ve saha arayüzü
+
+Başlangıç kaydı `855f4eb`. Kıyı topunun gövdesi ve kaidesi, sağlam, hasarlı ve enkaz görünümlerinde aynı malzeme ve ışık yönünü kullanır. Rota tabelaları, enerji darbeleri ve dokunmatik kontrollerin küçük ekranda okunması için çizimler yenilendi. Eylem tuşları ve menü çerçeveleri `assets/interface/` altında. Mermi sayısı silah adının yanında ayrı gösterilir. Röle roketatarı ile fişek kesesi kendi çizimlerini kullanır. Pompa açıldığında kanalın taş örgüsü ve boruları görünür. Teknisyen kafesinde öndeki parmaklıklar aynı kafes çiziminden gelir. [Oyun içi karşılaştırmalar](docs/evidence-v077)
+
 # 0.76.1 · Mobil alt kenar düzeltmesi
 
 Başlangıç `main` kaydı `5cc666e`. Telefonun alt güvenli alanı başladığında Mission 1 panoramasının çizimi kesilir. Kırpma kaynak ve hedef dikdörtgenlerine aynı oranda uygulanır. Kıyı ve Su Kanalı gerçek motor görüntülerinde alt 39 pikselin taraması eklenmiştir.

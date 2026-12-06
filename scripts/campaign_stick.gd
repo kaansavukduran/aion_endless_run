@@ -1,23 +1,30 @@
 class_name AionCampaignStick
 extends Control
+
+const ART := preload("res://assets/interface/lantern-controls.png")
 var axis := Vector2.ZERO
 var active := false
-var ink := Color("ad8d9f")
+var light := false
+
+func _init() -> void:
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 
 func _draw() -> void:
-	var center := size*.5
-	var radius := size.x*.47
-	var points := PackedVector2Array()
-	for i in 8: points.append((center+Vector2.from_angle((i+.5)*TAU/8.)*radius).round())
-	draw_colored_polygon(points,Color("27212edd")); draw_polyline(points+PackedVector2Array([points[0]]),ink,3.)
-	draw_line(center-Vector2(radius*.7,0),center+Vector2(radius*.7,0),Color("6a5969"),2.)
-	draw_line(center-Vector2(0,radius*.55),center+Vector2(0,radius*.55),Color("6a5969",.7),2.)
-	if active and absf(axis.x)>.85:draw_polyline(points+PackedVector2Array([points[0]]),Color("ffcf8c"),3.5)
-	var knob := center+axis*radius*.48
-	var inner := PackedVector2Array()
-	for i in 8: inner.append((knob+Vector2.from_angle((i+.5)*TAU/8.)*radius*.40).round())
-	draw_colored_polygon(inner,Color("81374e") if active else Color("493649"))
-	draw_polyline(inner+PackedVector2Array([inner[0]]),Color("ffcf8c") if active else ink,3.)
+	var row:=128 if light else 0
+	var center:=size*.5
+	var diameter:=minf(size.x,size.y)*.94
+	var base:=Rect2(center-Vector2.ONE*diameter*.5,Vector2.ONE*diameter)
+	draw_texture_rect_region(ART,base,Rect2(384,row,128,128))
+	if active and absf(axis.x)>.85:
+		var direction:=signf(axis.x)
+		var tip:=center+Vector2(direction*diameter*.43,0.)
+		var wing:=Vector2(direction*diameter*.048,diameter*.045)
+		draw_colored_polygon(PackedVector2Array([tip,tip-wing,tip-Vector2(wing.x,-wing.y)]),Color("ffdb93"))
+	var knob:=center+axis*diameter*.24
+	var knob_size:=Vector2.ONE*diameter*.42
+	var scale_value:=maxf(.01,get_global_transform_with_canvas().x.length())
+	var pos:=((knob-knob_size*.5)*scale_value).round()/scale_value
+	draw_texture_rect_region(ART,Rect2(pos,knob_size),Rect2(640 if active else 512,row,128,128))
 
 func value(point: Vector2) -> Vector2:
 	var delta := (point-position-size*.5)/(size.x*.37)

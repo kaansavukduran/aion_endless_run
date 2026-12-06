@@ -74,7 +74,7 @@ static func step_stones(w,a: Dictionary,dt: float) -> void:
 		if grounded:point.y=support-STONE_FOOT
 		var hit: bool=w.enemies.any(func(e):return not bool(e.defeated) and not CampaignEnemies.hidden(e) and point.distance_to(Vector2(float(e.x),float(e.y)-25.))<30.)
 		if hit or grounded or float(rock.age)>2.:
-			CampaignWeapons.blast(w,point,145.,4,"d7c7a8");rock.age=99.;w.assist_attacks+=1
+			CampaignWeapons.blast(w,point,145.,4,"d7c7a8","rock");rock.age=99.;w.assist_attacks+=1
 	a.stones=a.stones.filter(func(r):return float(r.age)<3.)
 
 static func bite(w,a: Dictionary) -> void:

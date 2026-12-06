@@ -64,7 +64,7 @@ static func step_damage(w,dt: float) -> void:
 	var point: Vector2=w.player-Vector2(0.,24.)
 	eject(w)
 	w.invulnerable=maxf(w.invulnerable,.85)
-	w.blasts.append({"p":point,"age":0.,"radius":110.,"color":"eab274"})
+	w.blasts.append({"p":point,"age":0.,"radius":110.,"color":"eab274","kind":"vehicle_wreck"})
 	w.pending_events.append("vehicle_wreck")
 
 static func eject(w) -> void:

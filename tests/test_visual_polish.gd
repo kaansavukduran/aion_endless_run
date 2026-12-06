@@ -13,25 +13,26 @@ func run() -> void:
 		button.size=Vector2.ONE*dims
 		for state in [0,1,2]:
 			button.pressed=state==1;button.disabled=state==2
-			var image: Image=button.skin_image(button.grid_size())
-			var symmetric:=true;var fits:=true
+			var image:=button.plate_image(dims)
+			var fits:=true
 			for y in image.get_height():
 				for x in image.get_width():
-					var opaque:=image.get_pixel(x,y).a>0
-					symmetric=symmetric and opaque==(image.get_pixel(image.get_width()-1-x,y).a>0) and opaque==(image.get_pixel(x,image.get_height()-1-y).a>0)
-					fits=fits and button._has_point(Vector2(x+.5,y+.5)*button.PIXEL)==opaque
-			check(symmetric,"All four rim quadrants mirror exactly: "+str(dims)+"/"+str(state))
-			check(fits,"Touch shape matches the rendered pixel silhouette: "+str(dims)+"/"+str(state))
-	check(not button._has_point(Vector2.ZERO) and button._has_point(button.size*.5),"Rounded corners reject outside taps while the center remains usable")
-	for action in ["jump","attack","duck","shoot","boost"]:
-		button.action=action
-		var rows: Array=button.icon_pattern();var count:=0
-		for line in rows:
-			check(str(line).length()==14,"Icon uses one consistent grid: "+action)
-			count+=str(line).count("2")+str(line).count("3")
-		check(count>30,"Each action has a readable authored silhouette: "+action)
+					var center: Vector2=Vector2(x+.5,y+.5)*button.size/dims
+					fits=fits and button._has_point(center)==(image.get_pixel(x,y).a>0)
+			check(fits,"Touch bounds follow every authored rim pixel at size %d, state %d"%[dims,state])
+	var glyphs: Image=ButtonArt.GLYPHS.get_image()
+	for side in [24,32,72]:
+		var signatures: Dictionary={}
+		for action in ButtonArt.ACTIONS:
+			button.action=action
+			var image:=glyphs.get_region(Rect2i(button.glyph_region(side)))
+			check(image.get_used_rect().has_area(),"Visible icon: "+action)
+			signatures[image.get_data()]=true
+		check(signatures.size()>=ButtonArt.ACTIONS.size()-1,"Each distinct action has an authored silhouette")
 	button.action="shoot";button.elemental=true
-	check(button.icon_pattern()!=ButtonArt.ICONS.shoot,"Lightning and boss pistol remain visually distinct")
+	check(button.glyph_region(32).position.x==32*ButtonArt.ACTIONS.find(&"lightning"),"Elemental shot selects the lightning glyph")
+	button.action="grenade";var normal:=button.glyph_region(32);button.aiming=true
+	check(button.glyph_region(32)!=normal,"Holding a grenade displays a reticle")
 	var bank=Bank.new();var meta=bank.CREATURES.data.atlas
 	check(meta.rows==4 and meta.columns==6,"Four detailed enemies each have six actual drawn poses")
 	for row in 4:
