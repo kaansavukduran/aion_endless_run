@@ -6,6 +6,7 @@ const UI=preload("res://assets/locales/campaign_ui.json")
 const RHYTHM=preload("res://assets/locales/campaign_rhythm.json")
 
 const EN := {
+"mission_start_banner":"MISSION 1 START",
 "arcade":"Play", "endless":"Endless", "title":"Beaconfall", "start":"Begin mission", "continue":"Continue checkpoint", "brief":"The coast's lanterns have gone dark. Free the keepers, follow the broken relay and stop the Root Engine.",
 "help":"Move both ways. Hold fire; a nearby enemy changes it to a single close strike. Jump over low shots. Energy grenades break groups and armour.",
 "keys":"A/D move · W/S aim up/down · diagonal with A/D · Space jump · F/left click fire · Right click grenade · Shift sprint · E ride · Esc pause", "touch":"Left stick: move left/right, aim up/down/diagonal · Right: jump, fire / close strike, grenade · Upper right: ride, exit or use skill when availableby", "pad":"Left stick / D-pad 8-way aim and move · Right stick independent aim · A/× jump · RB/R1 or X/□ fire · B/○ grenade · Y/△ ride · Start pause",
@@ -13,6 +14,7 @@ const EN := {
 "shore":"Lantern coast", "quay":"Broken quay", "canopy":"Canopy crossing", "water":"Flooded channel", "terrace":"Garden terraces", "roots":"Root passage", "relay":"Copper relay", "arena":"Root Engine", "boss_intro":"ROOT ENGINE: Every road grows into my cage.\nKEEPER: Aim for the open port. Leave the marked ground before the roots rise.", "boss_warning":"Incoming!", "won":"Mission complete", "won_text":"The lanterns burn again. An unsigned maintenance order points toward the frozen observatory.", "retry":"Retry checkpoint", "grenades_empty":"No grenades", "keepers":"Keepers", "route":"Route", "weapon":"Weapon", "pistol":"Pistol ∞", "scatter":"Scatter", "arc":"Arc", "shield":"Shield", "move":"Move", "lives":"Life", "saved":"Saved", "save_retry":"Save checkpoint", "pause":"Paused", "dead":"Relay lost", "restart":"New mission", "back":"Main menu", "next":"Continue", "mission":"Mission 1", "settings_hint":"Theme, language, text size and remapped buttons use your main-menu settings.", "boost":"Outer stick: sprint", "special":"Hold jump to charge; release to launch.", "owl":"Hold to glide; tap again for up to three wingbeats."
 }
 const TR := {
+"mission_start_banner":"GÖREV 1 BAŞLA",
 "arcade":"Oyna", "endless":"Sonsuz", "title":"Sönen Fenerler", "start":"Göreve başla", "continue":"Kontrol noktasından sürdür", "brief":"Kıyının fenerleri söndü. Fener bekçilerini kurtar, kopan röleyi takip et ve Kök Motoru’nu durdur.",
 "help":"İki yöne ilerle. Ateşi basılı tut; yakınında düşman varsa tek temas vuruşuna dönüşür. Alçak atışların üzerinden zıpla. Enerji bombası gruplara ve zırha etkilidir.",
 "keys":"A/D yürü · W/S yukarı/aşağı nişan · çaprazda A/D · Space zıpla · F/sol tık ateş · Sağ tık bomba · Shift depar · E bin · Esc duraklat", "touch":"Sol joystick: sağ/sol yürü, yukarı/aşağı/çapraz nişan · Sağda zıpla, ateş / yakın saldırı, bomba · Sağ üstte bağlama göre bin, in veya özel yetenek", "pad":"Sol analog / yön tuşları sekiz yönlü nişan ve yürüyüş · Sağ analog bağımsız nişan · A/× zıpla · RB/R1 veya X/□ ateş · B/○ bomba · Y/△ bin · Start duraklat",

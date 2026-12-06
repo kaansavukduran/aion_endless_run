@@ -205,9 +205,9 @@ func run() -> void:
 	game.audio_enabled=true;game.menu_kind="";game.update_ambient();check(game.ambient_starts==starts+1,"Unmuting starts exactly one music stream")
 	for frame in 200:game.update_ambient()
 	check(game.ambient_starts==starts+1,"Ordinary music updates do not restart a running track")
-	for section in ["water","terrace","roots"]:
+	for section in AionCampaignGame.REGION_MUSIC:
 		game.world.load_section(section);game.world.state="respawn";game.update_ambient()
-		check(game.ambient_key==section and game.ambient.stream is AudioStreamOggVorbis and game.ambient.stream.loop and not game.ambient.stream_paused,"Regional score continues across re-entry: "+section)
+		check(game.ambient_key==AionCampaignGame.REGION_MUSIC[section] and game.ambient.stream is AudioStreamOggVorbis and game.ambient.stream.loop and not game.ambient.stream_paused,"Regional score continues across re-entry: "+section)
 		game.application_active=false;game.update_ambient()
 		check(game.ambient.stream_paused,"A hidden tab suspends its regional score: "+section)
 		game.application_active=true

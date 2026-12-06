@@ -8,7 +8,7 @@ var title_font: FontFile=FONT.duplicate()
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.80.1"
+const GAME_VERSION = "0.81.0"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -23,6 +23,10 @@ var active_input := "keyboard"
 var theme_check := 0.0
 var story_ui := preload("res://scripts/boss_story.gd").new()
 var campaign_started := false
+var front_score: AudioStreamPlayer
+var front_score_key := ""
+var score_focused := true
+var web_visible_callback: JavaScriptObject
 var pixel_ui := preload("res://scripts/pixel_interface.gd").new()
 var touch_controls := preload("res://scripts/touch_controls.gd").new()
 var scene_w := 1152.0
@@ -194,6 +198,8 @@ func _ready() -> void:
 		# the tab is hidden; pause the run exactly like a native focus loss.
 		web_hidden_callback = JavaScriptBridge.create_callback(on_web_page_hidden)
 		JavaScriptBridge.get_interface("window").aionPageHidden = web_hidden_callback
+		web_visible_callback=JavaScriptBridge.create_callback(func(_args):score_focused=true)
+		JavaScriptBridge.get_interface("window").aionPageVisible=web_visible_callback
 		JavaScriptBridge.eval("if(!window.aionVisibilityInstalled){window.aionVisibilityInstalled=true;document.addEventListener('visibilitychange',()=>{if(document.hidden)window.aionPageHidden?.();else window.aionPageVisible?.()})}")
 	for i in 2:
 		followers.append(make_companion_sprite())
@@ -885,6 +891,8 @@ func quit_game() -> void:
 	get_tree().quit()
 
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:score_focused=false
+	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED]:score_focused=true
 	if is_instance_valid(front):
 		if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:front.frozen=true
 		elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED]:front.frozen=false
@@ -1151,7 +1159,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		press_shoot("mouse")
 		get_viewport().set_input_as_handled()
 
+func update_front_score() -> void:
+	if not audio_enabled or not score_focused or campaign_started or world.state=="paused":
+		if is_instance_valid(front_score):front_score.stream_paused=true
+		return
+	var key:="menu" if world.state=="ready" else ("boss-battle" if world.frontier.active() else "endless")
+	if not is_instance_valid(front_score):
+		front_score=AudioStreamPlayer.new()
+		front_score.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
+		add_child(front_score)
+	if key!=front_score_key:
+		var track: AudioStreamOggVorbis=load("res://assets/audio/mission1-"+key+".ogg").duplicate()
+		track.loop=true
+		front_score.stream=track
+		front_score_key=key
+		front_score.play()
+	front_score.volume_db=linear_to_db(maxf(.0001,volume*.20))
+	front_score.stream_paused=false
+
 func _physics_process(dt: float) -> void:
+	update_front_score()
 	if page=="run_art":poll_run_art()
 	if is_instance_valid(front) and is_instance_valid(front.host):front.step(dt)
 	theme_check+=dt
@@ -1424,6 +1451,7 @@ func update_hud() -> void:
 	publish_web_status()
 
 func on_web_page_hidden(_arguments: Array) -> void:
+	score_focused=false
 	if not is_inside_tree(): return
 	clear_held_controls()
 	pause_run()

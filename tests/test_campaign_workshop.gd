@@ -94,7 +94,11 @@ func quick_course(hero: String) -> bool:
 	key(KEY_G,false)
 	tick(79)
 	if not lesson("exit"):return false
-	move_to(CampaignWorkshop.QUICK_EXIT+10.,540)
+	key(KEY_D,true)
+	for i in 540:
+		tick()
+		if game.workshop==null:break
+	key(KEY_D,false)
 	return check(game.workshop==null and game.world.section=="shore" and game.world.character==hero,
 		"Three actions lead to the selected hero's Mission 1 after %.1f seconds"%elapsed)
 
@@ -253,9 +257,16 @@ func run() -> void:
 			fast_jump()
 			game.begin_workshop()
 		if quick_course(hero):
+			check(is_instance_valid(game.start_banner) and game.start_banner.visible,"The real workshop exit shows the mission title")
+			check(game.start_banner.text==game.t("mission_start_banner"),"Mission title uses the selected language")
+			check(game.t("mission_start_banner") in ["GÖREV 1 BAŞLA","MISSION 1 START"],"The localized title resolves")
+
+			check(game.start_banner.mouse_filter==Control.MOUSE_FILTER_IGNORE,"The mission title leaves controls active")
 			print("QUICK WORKSHOP ",hero," ",snappedf(elapsed,.1)," seconds")
 			check(elapsed<=14.5,"The quick course fits the 14.5-second input budget for "+hero)
 			check(game.world.ammunition == CampaignWeapons.PISTOL_START and game.world.grenades == 5 and game.world.score == 0, "Tutorial gains and spending stay out of the mission")
+			tick(108)
+			check(not game.start_banner.visible and game.world.state=="playing","The title clears automatically during play")
 			game.toggle_pause()
 			var save := FileAccess.get_file_as_string("user://campaign.json")
 			var previous := game.world
@@ -265,6 +276,7 @@ func run() -> void:
 				advanced()
 				check(game.ambient_key=="workshop","The full practice course has the Elder's original theme")
 			game.finish_workshop()
+			check(game.start_banner==null,"Returning from practice does not announce a new mission")
 			check(game.world == previous and game.world.state == "paused" and save == FileAccess.get_file_as_string("user://campaign.json"),"Returning from practice preserves the waiting checkpoint")
 			DirAccess.remove_absolute("user://campaign.json")
 		game.queue_free()

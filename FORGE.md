@@ -1,3 +1,7 @@
+# 0.81.0 · Fener Kıyısı’nın müziği
+
+Göreve başlarken kısa süreyle **GÖREV 1 BAŞLA** görünür. Ömer aynı yükseklikte uçar. Melun yürürken ve dururken aynı baş çizimini kullanır. İki yardımcının 46 karesi 512 × 512 pikseldir. Atölye, kıyı rotaları, arena, Kök Motoru, menü ve sonsuz koşu için özgün müzikler eklendi.
+
 # 0.80.1 · Bekçi yürüyüşü ve yardımcılar
 
 Sekiz bekçinin yürüyüş paftasında sağ kol, kostüme özgü kol ve el çiziminden üretildi. On iki yürüyüş karesi ayak kayıtlarını paylaşır. Kurt ve baykuşun 46 karesi Görev 1 ve sonsuz koşuda aynı paftadan çizilir. Kurt adımları kat edilen mesafeye, baykuş pençesi taş bırakma anına bağlıdır.

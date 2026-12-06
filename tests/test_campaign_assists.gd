@@ -152,6 +152,16 @@ func run() -> void:
   check(w.assists[0].stones.is_empty(),'A section load clears old-map projectile coordinates: '+key)
   remove_threats(w);w.state='playing';advance(w,8.1)
   check(w.assists.is_empty(),'A helper expires on its original lifetime budget across section changes: '+key)
+ # Summoning mid-jump and changing the hero height never shifts the flight lane.
+ w=clean();w.player.y=-210.;collect(w,"owl_feather","owl:level")
+ owl=w.assists[0];var lane: float=CampaignAssists.flight_lane(w)
+ for height in [-310.,0.,-95.]:
+  w.player.y=height;CampaignAssists.step(w,.04)
+  check(is_equal_approx(float(owl.y),lane),"Follow flight stays level through player jumps")
+ enemy(w,float(owl.x)+40.,2);CampaignAssists.step(w,.04)
+ check(is_equal_approx(float(owl.y),lane),"Attack approach stays level")
+ owl.remaining=0;owl.clock=1.;CampaignAssists.step(w,.04)
+ check(is_equal_approx(float(owl.y),lane),"Departure stays level")
  # Unknown powerup cannot silently become a wolf/spider or another asset.
  w=clean();collect(w,'unknown_support','unknown')
  check(w.assists.is_empty(),'An unknown pickup does not silently summon a fallback helper')
@@ -162,7 +172,7 @@ func run() -> void:
   helper.stride=132.*i/12.
   var cel:=CampaignAssistArt.pose(helper,true)
   unique[cel.source_frame]=true
-  check(cel.source_row==2 and cel.texture.region.size==Vector2(320,320),"Trot uses the dense registered atlas")
+  check(cel.source_row==2 and cel.texture.region.size==Vector2(512,512),"Trot uses the dense registered atlas")
  check(unique.size()==12,"All twelve stride cels can be reached")
  helper.stride=132.
  check(CampaignAssistArt.pose(helper,true).source_frame==0,"Trot loops on distance")
