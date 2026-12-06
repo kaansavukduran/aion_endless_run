@@ -1,3 +1,7 @@
+# 0.76.1 · Mobil alt kenar düzeltmesi
+
+Başlangıç `main` kaydı `5cc666e`. Telefonun alt güvenli alanı başladığında Mission 1 panoramasının çizimi kesilir. Kırpma kaynak ve hedef dikdörtgenlerine aynı oranda uygulanır. Kıyı ve Su Kanalı gerçek motor görüntülerinde alt 39 pikselin taraması eklenmiştir.
+
 # 0.76.0 · Mission 1 görsel yenilemesi
 
 Başlangıç `main` kaydı `e903d76`. Saha atlaslarında düşük çözünürlükten yeniden büyütülen bölümler, özgün çizimden oyunun kullandığı hücrelere yeniden yerleştirildi. Atölye, on bir bölüm manzarası, kapalı araçlar, Kök Motoru, kovanın yere çarpışı ve saldırı efektleri yenilendi. Sonsuz koşunun altı bölge çizimi isteğe bağlı web paketinde yükleniyor. Web dışa aktarımında büyük paftalar kayıpsız sıkıştırılıyor. Silüet koordinatlarının üç sütunu da kayıpsız saklanıyor ve gerektiğinde açılıyor. Kaynak ve pafta denetimi `python3 packaging/inspect_visual_assets.py --json inventory.json` ile yeniden üretilebilir. [Çizim ve hareket kararları](docs/ART_BIBLE.md)

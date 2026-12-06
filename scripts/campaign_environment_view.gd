@@ -70,8 +70,17 @@ static func background(v) -> void:
 	var focus: float=PANORAMA_FOCUS.get(section,.50)
 	if portrait and section in TALL_PAINTINGS:focus=.59 if section=="shore" else .50
 	var distance:=maxf(0.,v.world.length()-v.scene_w)
-	var bounds:=panorama_rect(_panorama.get_size(),viewport,focus,v.camera_x,distance,animated)
-	v.draw_texture_rect(_panorama,bounds,false)
+	var source_size:=_panorama.get_size()
+	var bounds:=panorama_rect(source_size,viewport,focus,v.camera_x,distance,animated)
+	if bounds.end.y>viewport.y:
+		# The scene ends at the safe-area boundary, before the physical screen edge.
+		# Crop both rectangles so the painting keeps its scale and alignment.
+		var visible_height:=viewport.y-bounds.position.y
+		var crop:=Rect2(0.,0.,source_size.x,source_size.y*visible_height/bounds.size.y)
+		bounds.size.y=visible_height
+		v.draw_texture_rect_region(_panorama,bounds,crop)
+	else:
+		v.draw_texture_rect(_panorama,bounds,false)
 	var slot: int=OVERHANG_SLOT.get(section,-1)
 	if slot>=0:
 		if _overhangs==null:_overhangs=load(OVERHANG_PATH)
