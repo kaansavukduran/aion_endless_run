@@ -146,6 +146,8 @@ def main():
     pickup_cells = pickups()
     result = {"pickups": pickup_cells, "style":"Registered source poses with silhouette-bound colour and bevel. Two stored texels per authored pixel.",
               "atlases":report}
+    from draw_m1_field_density import apply as paint_final_field_cels
+    paint_final_field_cels(result, atlas)
     (ASSETS / "CAMPAIGN-COLOR-PASS.json").write_text(json.dumps(result, separators=(",", ":"))+"\n")
     print(sum(len(item["families"]) for item in report.values()), "atlas families registered")
 

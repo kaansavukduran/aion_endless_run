@@ -1,13 +1,14 @@
 extends Node2D
 
 const World = preload("res://scripts/world.gd")
+const FieldArt = preload("res://scripts/endless_field_art.gd")
 const Words = preload("res://scripts/text.gd")
 const FONT = preload("res://assets/fonts/Jersey10-Regular.ttf")
 var title_font: FontFile=FONT.duplicate()
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.75.0"
+const GAME_VERSION = "0.76.0"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -2037,9 +2038,7 @@ func _draw() -> void:
 			draw_rect(Rect2(World.PLAYER_X-28+i*12,ground-94,8,8),Color("f8d9b1") if world.charge_ratio()>=float(i+1)/5 else Color("554154"))
 	if character == "sheep" and not world.sheep_pickups.is_empty() and world.sheep_count < 3:
 		var x: float = world.sheep_pickups[0].x
-		draw_rect(Rect2(x - 10, ground - 104, 20, 20), Color("ad536e"))
-		draw_line(Vector2(x - 5, ground - 94), Vector2(x + 5, ground - 94), Color("fff1d5"), 3)
-		draw_line(Vector2(x, ground - 99), Vector2(x, ground - 89), Color("fff1d5"), 3)
+		FieldArt.draw_flock_badge(self,Vector2(x,ground-94.))
 	for o in world.obstacles:
 		if str(o.kind).begins_with("arch") or str(o.kind).begins_with("carrier") or o.kind == "gate" or str(o.kind).begins_with("block") or str(o.kind).begins_with("pit"): continue
 		var effect: Dictionary = frames.pose("hazards",0 if o.kind == "ice" else 1,frames.cycle("hazards",0 if o.kind == "ice" else 1,animation_clock(),0.7))
@@ -2054,7 +2053,7 @@ func _draw() -> void:
 		var point:=Vector2(pickup.x,ground+pickup.y+bob)
 		draw_texture_rect(pose.texture,Rect2((point+pose.offset*factor).round(),pose.texture.get_size()*factor),false)
 	# Soft pixel shadow remains on the floor while the character jumps.
-	draw_rect(Rect2(World.PLAYER_X - 35, ground - 2, 70, 5), Color(0.02, 0.04, 0.09, 0.4))
+	FieldArt.draw_shadow(self,Vector2(World.PLAYER_X,ground),70.)
 	if character == "sheep":
 		for i in maxi(0, world.sheep_count - 1):
 			draw_rect(Rect2(World.PLAYER_X - World.FLOCK_GAP * (i + 1) - 30, ground - 2, 60, 5), Color(0.02, 0.04, 0.09, 0.3))

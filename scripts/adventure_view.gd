@@ -4,7 +4,7 @@ const META = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const EVOLUTION = preload("res://assets/EVOLUTION-PROVENANCE.json")
 
 const FRAGARIA = preload("res://assets/fragaria-strawberry.png")
-const PixelArt = preload("res://scripts/encounter_art.gd")
+const FieldArt = preload("res://scripts/endless_field_art.gd")
 var host
 var support_art: RefCounted
 
@@ -49,22 +49,15 @@ func atlas(name: String, row: int, frame: int, anchor: Vector2, width: float, ce
 
 func creature(enemy: Dictionary, ground: float) -> void:
 	var row: int = ["bat","slime","beetle","wisp"].find(enemy.kind)
-	var seconds: float = [.70,PI/2.8,.65,.85][row]
-	var clock: float = maxf(0,float(enemy.age)-float(enemy.defeat)) if host.motion else 0.0
-	var frame: int = host.frames.cycle("creatures",row,clock,seconds)
-	var f: Dictionary = host.frames.pose("creatures",row,frame)
-	var factor: float = f.scale
 	var anchor := Vector2(enemy.x,ground+enemy.y+(15.0 if row==1 else (23.0 if row==2 else 0.0)))
-	var fade := 1.0
 	if enemy.hp<=0:
-		fade=clampf(1.0-float(enemy.defeat)/.65,0,1)
-		anchor.y+=float(enemy.defeat)*40
-	var texture: Texture2D = f.texture
-	draw_texture_rect(texture,Rect2((anchor+f.offset*factor).round(),texture.get_size()*factor),false,Color(1,1,1,fade))
-	if enemy.hp<=0 and enemy.defeat<.35 and host.motion:
-		for n in 4:
-			var point: Vector2 = anchor+Vector2.from_angle(n*TAU/4-PI/4)*(8+enemy.defeat*60)
-			draw_rect(Rect2(point.round(),Vector2.ONE*3),Color(1,.83,.56,fade))
+		FieldArt.draw_defeat(self,row,anchor,ground,float(enemy.defeat),host.decorative_motion())
+		return
+	var seconds: float = [.70,PI/2.8,.65,.85][row]
+	var frame: int = host.frames.cycle("creatures",row,enemy.age if host.motion else 0.,seconds)
+	var pose: Dictionary = host.frames.pose("creatures",row,frame)
+	var texture: Texture2D = pose.texture
+	draw_texture_rect(texture,Rect2((anchor+pose.offset*pose.scale).round(),pose.size),false)
 
 func _draw() -> void:
 	if host == null: return

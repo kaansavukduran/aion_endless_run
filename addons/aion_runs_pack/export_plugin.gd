@@ -15,4 +15,5 @@ func _export_file(path: String, type: String, features: PackedStringArray) -> vo
 	if packed.blob.is_empty():return
 	skip()
 	add_file(path,str(packed.text).to_utf8_buffer(),false)
-	add_file(RunnerSourcePixels.RUNS_DIR+file+RunnerSourcePixels.RUNS_SUFFIX,packed.blob,false)
+	var table := RunnerSourcePixels.compress_run_table(packed.blob)
+	add_file(RunnerSourcePixels.RUNS_DIR + file + RunnerSourcePixels.RUNS_COMPRESSED_SUFFIX, table, false)

@@ -181,18 +181,61 @@ static func resident_bytes() -> int:
 ## Banks call runs() at the moment a frame is first cut, in either form.
 const RUNS_DIR := "res://assets/"
 const RUNS_SUFFIX := ".runs"
+const RUNS_COMPRESSED_SUFFIX := ".runs.zst"
 static var run_blobs: Dictionary = {}
+
+## The web download carries compressed silhouette coordinates. Decode each table
+## once, before cutting its first pose. Storing each coordinate in its own
+## column improves compression while still allowing direct 16-bit reads.
+static func columnar_run_table(raw: PackedByteArray) -> PackedByteArray:
+	var columns := PackedByteArray()
+	columns.resize(raw.size())
+	@warning_ignore("integer_division")
+	var span := raw.size() / 3
+	var index := 0
+	for pos in range(0, raw.size(), 6):
+		columns.encode_u16(index, raw.decode_u16(pos))
+		columns.encode_u16(span + index, raw.decode_u16(pos + 2))
+		columns.encode_u16(2 * span + index, raw.decode_u16(pos + 4))
+		index += 2
+	return columns
+
+
+static func compress_run_table(raw: PackedByteArray) -> PackedByteArray:
+	var data := PackedByteArray()
+	data.resize(4)
+	data.encode_u32(0, raw.size())
+	data.append_array(columnar_run_table(raw).compress(FileAccess.COMPRESSION_ZSTD))
+	return data
+
+static func expand_run_table(data: PackedByteArray) -> PackedByteArray:
+	if data.size() <= 4:return PackedByteArray()
+	return data.slice(4).decompress(data.decode_u32(0), FileAccess.COMPRESSION_ZSTD)
+
+static func load_run_table(file: String) -> PackedByteArray:
+	var compressed := RUNS_DIR + file + RUNS_COMPRESSED_SUFFIX
+	if FileAccess.file_exists(compressed):
+		return expand_run_table(FileAccess.get_file_as_bytes(compressed))
+	return columnar_run_table(FileAccess.get_file_as_bytes(RUNS_DIR + file + RUNS_SUFFIX))
 
 static func runs(frame: Dictionary) -> Array:
 	var value=frame.runs
 	if value is Array:return value
 	var parts: PackedStringArray=str(value).split(":")
 	var file: String=parts[0]
-	if not run_blobs.has(file):run_blobs[file]=FileAccess.get_file_as_bytes(RUNS_DIR+file+RUNS_SUFFIX)
+	if not run_blobs.has(file):run_blobs[file]=load_run_table(file)
 	var blob: PackedByteArray=run_blobs[file]
-	var at:=int(parts[1]);var result: Array=[];result.resize(int(parts[2]))
-	for i in result.size():
-		var o:=at+i*6;result[i]=[blob.decode_u16(o),blob.decode_u16(o+2),blob.decode_u16(o+4)]
+	var at:=int(parts[1])
+	var count:=int(parts[2])
+	if at<0 or count<0 or at+count*6>blob.size():return []
+	var result: Array=[];result.resize(count)
+	@warning_ignore("integer_division")
+	var span := blob.size() / 3
+	@warning_ignore("integer_division")
+	var index := at / 3
+	for i in count:
+		result[i]=[blob.decode_u16(index),blob.decode_u16(span+index),blob.decode_u16(2*span+index)]
+		index+=2
 	return result
 
 ## Export-time packing shared by the export plugin and the exactness test.

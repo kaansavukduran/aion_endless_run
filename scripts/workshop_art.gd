@@ -3,15 +3,25 @@ extends RefCounted
 
 static var paper: Texture2D
 static var elder: Texture2D
-const SHEET_STEP := Vector2(384, 256)
+static var drawings: Texture2D
+static var bench_edge: Texture2D
+static var paper_path := ""
+# Coordinates are the visible marks in the six native graphite spot drawings.
+const PLANK := Rect2(34,241,447,81)
+const BULLSEYE := Rect2(622,83,289,356)
+const BEACON := Rect2(1117,31,340,456)
+const BENCH := Rect2(48,575,444,377)
+const DUMMY := Rect2(628,549,284,410)
+const BROKEN := Rect2(1062,748,412,147)
+const IVORY := Color("f7e5c5")
 const ELDER_CELL := 256
 const ELDER_FLOOR := 250
 const ELDER_ANCHOR := Vector2(231, 0)
-const CHALK := Color("cfdfdf")
-const FRAME := Color("7c9eb3")
-const GRAPHITE := Color("6d8da9", .55)
-const GOLD := Color("efc789")
-const INK := Color("142337")
+const CHALK := Color("433a32")
+const FRAME := Color("766452")
+const GRAPHITE := Color("6e5944", .69)
+const GOLD := Color("994719")
+const INK := Color("3a302a")
 const PANELS := [
 	[352., "jump"], [586., "crawl"], [826., "dash"], [1184., "aim"],
 	[1451., "high"], [1746., "bomb"], [2197., "rescue"], [2670., "hero"],
@@ -20,20 +30,23 @@ const PANELS := [
 const QUICK_PANELS := [[352., "jump"], [632., "aim"], [855., "bomb"]]
 
 static func background(view) -> void:
-	if paper==null: paper=load("res://assets/workshop-paper.png")
-	var width := float(view.scene_w)
-	var height := float(view.scene_h)
+	var viewport:=Vector2(view.scene_w,view.scene_h)
+	var portrait:=viewport.y>viewport.x
+	var path:="res://assets/workshop-paper-portrait.png" if portrait else "res://assets/workshop-paper.png"
+	if path!=paper_path:
+		paper_path=path
+		paper=load(path)
 	var moving: bool=view.host.motion_enabled and not view.host.options.reduced_motion
-	var shift:=fposmod(float(view.camera_x)*CampaignEnvironmentView.PANORAMA_RATE,SHEET_STEP.x) if moving else 0.
-	for y in range(0, ceili(height), int(SHEET_STEP.y)):
-		for x in range(-roundi(shift), ceili(width), int(SHEET_STEP.x)):
-			view.draw_texture(paper, Vector2(x, y))
-	# A paired drafting ruler gives the paper a frame without becoming HUD.
-	var ruler_y := 126.
-	view.draw_line(Vector2(0, ruler_y), Vector2(width, ruler_y), Color("86a9bf", .2))
-	for i in range(-roundi(shift) % 24, ceili(width), 24):
-		var tick := 11. if posmod(i + roundi(shift), 96) == 0 else 5.
-		view.draw_line(Vector2(i, ruler_y), Vector2(i, ruler_y + tick), Color("86a9bf", .24))
+	var distance:=maxf(0.,view.world.length()-viewport.x)
+	var page:=CampaignEnvironmentView.panorama_rect(paper.get_size(),viewport,.52,view.camera_x,distance,moving)
+	# Keep the top of the notebook page and its sketched instruments in frame.
+	page.position.y=0.
+	view.draw_texture_rect(paper,page,false)
+
+static func illustration(view, source: Rect2, destination: Rect2, tint: Color=Color.WHITE) -> void:
+	if drawings==null:drawings=load("res://assets/workshop-drawings.png")
+	destination.position=destination.position.round()
+	view.draw_texture_rect_region(drawings,destination,source,tint,false,true)
 
 static func draw(view, workshop) -> void:
 	var diagram_height := clampf(float(view.scene_h) * .32, 274., 485.)
@@ -76,45 +89,53 @@ static func draw_jump_target(view, marker: Vector2) -> void:
 	var height: float=view.font.get_height(font_size)
 	var x:=clampf(point.x-width*.5,14.,maxf(14.,float(view.scene_w)-width-14.))
 	var origin:=Vector2(x,point.y-height-18.).round()
-	view.draw_rect(Rect2(origin-Vector2(8,5),Vector2(width+16.,height+10.)),INK)
-	view.draw_string(view.font,origin+Vector2(0,view.font.get_ascent(font_size)),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,GOLD)
+	var note:=Rect2(origin-Vector2(7.,3.),Vector2(width+14.,height+6.))
+	view.draw_rect(note,Color("f5e3c2",.95))
+	view.draw_line(Vector2(note.position.x+4.,note.end.y-1.),Vector2(note.end.x-4.,note.end.y-2.),GOLD,2.)
+	view.draw_string(view.font,origin+Vector2(0,view.font.get_ascent(font_size)),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,INK)
 
 static func visible_x(view, x: float, margin: float) -> bool:
 	return x >= float(view.camera_x) - margin and x < float(view.camera_x) + float(view.scene_w) + margin
 
 static func draw_floor(view) -> void:
-	var y: float = view.at(Vector2.ZERO).y
-	var width := float(view.scene_w)
-	view.draw_rect(Rect2(0, y, width, maxf(22., float(view.scene_h) - y)), Color("14283e"))
-	view.draw_rect(Rect2(0, y, width, 26), Color("1b3449"))
-	view.draw_line(Vector2(0, y), Vector2(width, y), CHALK, 2.)
-	view.draw_line(Vector2(0, y + 6.), Vector2(width, y + 6.), FRAME)
-	view.draw_line(Vector2(0, y + 25.), Vector2(width, y + 25.), Color("233e54"))
-	var left := floori(float(view.camera_x) / 24.) * 24
-	for x in range(left, left + ceili(width) + 24, 24):
-		var p: Vector2 = view.at(Vector2(x, 0.))
-		stroke(view, p, [Vector2(-8, 23), Vector2(4, 10)], Color("45657a"), 1.)
-		if x % 96 == 0:
-			view.draw_line(p + Vector2(0, 22), p + Vector2(0, 34), GRAPHITE)
-			view.draw_rect(Rect2(p + Vector2(3, 29), Vector2(7, 2)), GRAPHITE)
+	if bench_edge==null:bench_edge=load("res://assets/workshop-bench-edge.png")
+	var floor_y:=roundf(view.at(Vector2.ZERO).y)
+	var width:=float(view.scene_w)
+	var bottom:=float(view.scene_h)
+	if floor_y>=bottom:return
+	const SPAN:=984.
+	var height:=roundf(SPAN*bench_edge.get_height()/bench_edge.get_width())
+	view.draw_rect(Rect2(0,floor_y,width,bottom-floor_y),Color("564438"))
+	var first:=floori(float(view.camera_x)/SPAN)
+	for i in range(first,ceili((float(view.camera_x)+width)/SPAN)):
+		var x:=roundf(i*SPAN-view.camera_x)
+		var flipped:=posmod(i,2)==1
+		view.draw_set_transform(Vector2(x+SPAN if flipped else x,floor_y),0.,Vector2(-1. if flipped else 1.,1.))
+		view.draw_texture_rect(bench_edge,Rect2(0.,0.,SPAN,height),false)
+		view.draw_set_transform(Vector2.ZERO)
 
 static func draw_platform(view, rect: Rect2, beam: bool) -> void:
-	view.draw_rect(rect, Color("233d51"))
-	view.draw_rect(rect.grow(-3), Color("162d42"), false, 1.)
-	view.draw_rect(rect, FRAME, false, 2.)
-	var y := rect.end.y if beam else rect.position.y
-	view.draw_line(Vector2(rect.position.x, y), Vector2(rect.end.x, y), CHALK, 2.)
-	var origin := rect.position
-	for x in range(10, floori(rect.size.x) - 10, 20):
-		stroke(view, origin + Vector2(x, 4), [Vector2(-5, 8), Vector2(6, 0)], GRAPHITE)
-	for x in [rect.position.x + 5, rect.end.x - 7]:
-		view.draw_rect(Rect2(x, rect.position.y + 5, 3, 3), GOLD if beam else FRAME)
-		if beam:
-			view.draw_line(Vector2(x + 2, rect.position.y + 14), Vector2(x + 2, rect.end.y - 4), GRAPHITE)
 	if beam:
-		view.draw_line(rect.get_center() + Vector2(-24, 0), rect.get_center() + Vector2(24, 0), GRAPHITE)
-		var bottom := Vector2(rect.get_center().x, rect.end.y - 8.)
-		for x in [-28., 0., 28.]: arrow(view, bottom + Vector2(x, -12.), bottom + Vector2(x, 0.), CHALK)
+		# The crawl opening follows the true underside of the overhead beam.
+		for x in [rect.position.x+5.,rect.end.x-6.]:
+			view.draw_line(Vector2(x,rect.position.y),Vector2(x,rect.end.y-8.),FRAME,3.)
+		illustration(view,PLANK,Rect2(rect.position.x,rect.end.y-13.,rect.size.x,13.))
+	else:
+		var foot_y: float=view.at(Vector2.ZERO).y
+		var left:=rect.position.x+18.
+		var right:=rect.end.x-18.
+		if foot_y>rect.end.y+12.:
+			timber(view,Vector2(left+8.,rect.end.y-3.),Vector2(left-2.,foot_y),7.)
+			timber(view,Vector2(right-8.,rect.end.y-3.),Vector2(right+2.,foot_y),7.)
+			timber(view,Vector2(left+2.,foot_y-14.),Vector2(left+35.,rect.end.y-2.),5.)
+			timber(view,Vector2(right-2.,foot_y-14.),Vector2(right-35.,rect.end.y-2.),5.)
+		illustration(view,PLANK,rect)
+
+static func timber(view, start: Vector2, finish: Vector2, width: float) -> void:
+	var direction:=finish-start
+	view.draw_set_transform(start.round(),direction.angle())
+	illustration(view,PLANK,Rect2(0.,-width*.5,direction.length(),width),Color(.83,.78,.73))
+	view.draw_set_transform(Vector2.ZERO)
 
 static func elder_texture() -> Texture2D:
 	if elder==null: elder=load("res://assets/workshop-elder.png")
@@ -135,8 +156,8 @@ static func draw_elder(view, anchor: Vector2, workshop, greeting: bool) -> void:
 	var cell := elder_frame(clock, clock-workshop.lesson_started, view.host.motion_enabled and not view.host.options.reduced_motion, greeting)
 	var size:=144.
 	var body := Rect2(-size*.5,-size*ELDER_FLOOR/ELDER_CELL,size,size)
-	view.draw_rect(Rect2(ground + Vector2(-45, -4), Vector2(86, 2)), Color("112538"))
-	view.draw_rect(Rect2(ground + Vector2(-34, -6), Vector2(68, 2)), Color("112538"))
+	view.draw_rect(Rect2(ground + Vector2(-45, -4), Vector2(86, 2)), Color("69523e", .48))
+	view.draw_rect(Rect2(ground + Vector2(-34, -6), Vector2(68, 2)), Color("69523e", .48))
 	view.draw_set_transform(ground)
 	view.draw_texture_rect_region(elder_texture(), body, Rect2(cell * ELDER_CELL, 0, ELDER_CELL, ELDER_CELL),Color.WHITE,false,true)
 	view.draw_set_transform(Vector2.ZERO)
@@ -148,7 +169,7 @@ static func draw_marker(view, p: Vector2, accent: bool) -> void:
 	stroke(view, p, [Vector2(-5, 5), Vector2(0, 10), Vector2(5, 5)], FRAME, 1.)
 
 static func draw_throw_strip(view, p: Vector2) -> void:
-	view.draw_rect(Rect2(p + Vector2(-30, -9), Vector2(60, 8)), Color("ac8a5b", .25))
+	view.draw_rect(Rect2(p + Vector2(-30, -9), Vector2(60, 8)), Color("ac6e38", .26))
 	stroke(view, p, [Vector2(-30, -12), Vector2(-30, -2), Vector2(30, -2), Vector2(30, -12)], GOLD, 2.)
 	for x in [-17, -2, 13]:
 		stroke(view, p, [Vector2(x, -4), Vector2(x + 7, -10)], FRAME)
@@ -158,28 +179,17 @@ static func target(view, enemy: Dictionary) -> void:
 	var center: Vector2 = view.at(Vector2(float(enemy.x), float(enemy.y) - 30.))
 	var style: String = str(enemy.get("practice_style", ""))
 	var broken: bool = bool(enemy.defeated)
-	var ink := Color("8199ac") if broken else CHALK
 	if broken:
-		stroke(view, center, [Vector2(-20, 28), Vector2(-6, 24), Vector2(3, 27), Vector2(13, 23), Vector2(20, 27)], ink, 2.)
+		illustration(view,BROKEN,Rect2(center+Vector2(-28.,10.),Vector2(56.,20.)))
 		return
-	if float(enemy.y) < -30.:
-		stroke(view, center, [Vector2(0, -21), Vector2(0, -62)], GRAPHITE, 2.)
-	else:
-		stroke(view, center, [Vector2(-14, 29), Vector2(0, 11), Vector2(14, 29)], FRAME, 2.)
-		view.draw_line(center + Vector2(-21, 29), center + Vector2(21, 29), GRAPHITE)
 	if style in ["melee", "roll", "flame_dash"]:
-		var pads := Rect2(center - Vector2(10, 12), Vector2(20, 27))
-		view.draw_rect(pads, Color("5e594c"))
-		view.draw_rect(pads, GOLD, false, 2.)
-		view.draw_circle(center + Vector2(0, -19), 6., GOLD, true, 2.)
-		for y in [-6., 3., 8.]:
-			stroke(view, center, [Vector2(-7, y), Vector2(7, y - 3.)], CHALK)
+		illustration(view,DUMMY,Rect2(center+Vector2(-22.,-33.),Vector2(44.,63.)))
 	else:
-		view.draw_circle(center, 19., Color("25485b"))
-		view.draw_circle(center, 18., ink, false, 2.)
-		view.draw_circle(center, 12., FRAME, false, 1.)
-		view.draw_circle(center, 6., ink, false, 2.)
-		view.draw_rect(Rect2(center - Vector2(2, 2), Vector2(4, 4)), GOLD)
+		if float(enemy.y)<-30.:
+			view.draw_line(center+Vector2(0.,-18.),center+Vector2(0.,-59.),FRAME,1.)
+		else:
+			stroke(view,center,[Vector2(-14.,29.),Vector2(0.,13.),Vector2(14.,29.)],FRAME,3.)
+		illustration(view,BULLSEYE,Rect2(center+Vector2(-20.,-28.),Vector2(40.,49.)))
 	if style == "practice_grenade":
 		var ground := center + Vector2(0, 30)
 		for x in range(-72, 73, 12):
@@ -189,46 +199,25 @@ static func target(view, enemy: Dictionary) -> void:
 
 static func draw_bench(view) -> void:
 	var p: Vector2 = view.at(Vector2(CampaignWorkshop.WORKBENCH, 0))
-	view.draw_rect(Rect2(p + Vector2(-54, -56), Vector2(108, 12)), Color("344c5b"))
-	view.draw_rect(Rect2(p + Vector2(-54, -56), Vector2(108, 12)), FRAME, false, 2.)
-	stroke(view, p, [Vector2(-50, 0), Vector2(-43, -44), Vector2(43, -44), Vector2(50, 0)], FRAME, 3.)
-	stroke(view, p, [Vector2(-47, -18), Vector2(47, -18)], GRAPHITE, 2.)
-	stroke(view, p, [Vector2(19, -56), Vector2(17, -86), Vector2(33, -91), Vector2(38, -78)], CHALK, 2.)
-	view.draw_rect(Rect2(p + Vector2(30, -78), Vector2(17, 4)), GOLD)
-	view.draw_polygon(PackedVector2Array([p + Vector2(32,-74), p + Vector2(44,-74), p + Vector2(50,-56), p + Vector2(17,-56)]), PackedColorArray([Color("efd097", .12)]))
-	view.draw_rect(Rect2(p + Vector2(-28, -62), Vector2(38, 6)), GRAPHITE)
-	view.draw_line(p + Vector2(-28, -62), p + Vector2(10, -62), CHALK)
+	illustration(view,BENCH,Rect2(p+Vector2(-66.,-112.),Vector2(132.,112.)))
 
 static func draw_beacon(view, exit_x: float, active: bool) -> void:
-	var p: Vector2 = view.at(Vector2(exit_x, 0))
-	var ink := GOLD if active else FRAME
-	view.draw_rect(Rect2(p + Vector2(-44, -110), Vector2(88, 110)), Color("1a3045"))
-	stroke(view, p, [Vector2(-45, 0), Vector2(-45, -102), Vector2(-31, -116), Vector2(31, -116), Vector2(45, -102), Vector2(45, 0)], ink, 3.)
-	stroke(view, p, [Vector2(-38, 0), Vector2(-38, -98), Vector2(-27, -109), Vector2(27, -109), Vector2(38, -98), Vector2(38, 0)], GRAPHITE)
-	stroke(view, p, [Vector2(-53, 0), Vector2(53, 0)], ink, 3.)
-	var lantern := p + Vector2(0, -77)
-	var body := Rect2(lantern - Vector2(11, 12), Vector2(22, 26))
-	view.draw_rect(body, Color("6e614c") if active else Color("2b4658"))
-	view.draw_rect(body, ink, false, 2.)
-	view.draw_rect(Rect2(lantern - Vector2(2, 8), Vector2(4, 16)), ink)
-	stroke(view, lantern, [Vector2(-14, 16), Vector2(14, 16)], ink, 2.)
-	stroke(view, lantern, [Vector2(-10, -13), Vector2(-5, -19), Vector2(5, -19), Vector2(10, -13)], ink, 2.)
-	arrow(view, p + Vector2(-13, -31), p + Vector2(15, -31), ink)
+	var p: Vector2=view.at(Vector2(exit_x,0))
+	illustration(view,BEACON,Rect2(p+Vector2(-48.,-129.),Vector2(96.,129.)))
+	if active:
+		var lantern:=p+Vector2(0.,-78.)
+		view.draw_circle(lantern,12.,Color("ebaf55",.26))
+		view.draw_circle(lantern,5.,Color("ffe2a4",.72))
+		arrow(view,p+Vector2(-12.,-29.),p+Vector2(16.,-29.),GOLD)
 
 static func panel_art(view, p: Vector2, key: String, active: bool) -> void:
-	var ink := Color("d9e7e7", .64) if active else Color("9bb2bf", .39)
-	var edge := Color("8fb6cc", .44) if active else Color("7d9eb1", .2)
-	var bounds := Rect2(p - Vector2(89, 12), Vector2(178, 112))
-	view.draw_rect(bounds, Color("14263b", .42))
-	view.draw_rect(bounds, edge, false, 1.)
-	for x in [-89., 89.]:
-		for y in [-12., 100.]:
-			stroke(view, p + Vector2(x, y), [Vector2(-4, 0), Vector2(4, 0)], edge)
-			stroke(view, p + Vector2(x, y), [Vector2(0, -4), Vector2(0, 4)], edge)
+	var ink:=Color("59432f",.90 if active else .64)
+	var edge:=Color("765f45",.57 if active else .38)
+	# The lesson drawing sits directly on the notebook page, like the nearby studies.
 	var o := p + Vector2(0, 44)
 	match key:
 		"jump":
-			stroke(view, o, [Vector2(-61, 25), Vector2(-22, 25), Vector2(-22, 10), Vector2(15, 10), Vector2(15, -7), Vector2(62, -7)], ink, 2.)
+			illustration(view,PLANK,Rect2(o+Vector2(9.,-4.),Vector2(55.,11.)),Color(1.,1.,1.,ink.a))
 			stroke(view, o, [Vector2(-40, 23), Vector2(-30, -2), Vector2(-8, -22), Vector2(13, -27)], ink)
 			arrow(view, o + Vector2(13, -27), o + Vector2(39, -14), ink)
 		"crawl":
@@ -240,8 +229,7 @@ static func panel_art(view, p: Vector2, key: String, active: bool) -> void:
 				arrow(view, o + Vector2(-53 + absi(y), y), o + Vector2(53 - absi(y), y), ink)
 		"aim", "high":
 			var point := o + Vector2(39, -18 if key == "high" else 0)
-			view.draw_circle(point, 16., ink, false, 2.)
-			view.draw_circle(point, 7., ink, false, 1.)
+			illustration(view,BULLSEYE,Rect2(point+Vector2(-16.,-22.),Vector2(32.,40.)),Color(1.,1.,1.,ink.a))
 			arrow(view, o + Vector2(-52, 20 if key == "high" else 0), point - Vector2(20, 0), ink)
 		"moving_fire":
 			var target := o + Vector2(44, -12)

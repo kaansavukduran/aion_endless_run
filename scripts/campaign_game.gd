@@ -691,7 +691,9 @@ func workshop_button(key: String,node_name: String,callback: Callable) -> Button
 
 func build_workshop_controls() -> void:
 	workshop_title=paragraph("",19)
-	workshop_title.add_theme_color_override("font_color",options.color("accent"))
+	workshop_title.add_theme_color_override("font_color",WorkshopArt.INK)
+	workshop_title.add_theme_color_override("font_outline_color",WorkshopArt.IVORY)
+	workshop_title.add_theme_constant_override("outline_size",3)
 	ui.add_child(workshop_title)
 	workshop_portrait=TextureRect.new()
 	workshop_portrait.accessibility_name=workshop_word("elder")

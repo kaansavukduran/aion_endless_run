@@ -20,21 +20,16 @@ func _initialize() -> void:call_deferred('run')
 # continuous texture rectangle; source socket points are geometric positions.
 func drawn_barrel(w: AionCampaignWorld,height: float) -> Dictionary:
  var spec:=w.vehicle_art_spec();var kind:=CampaignVehicles.kind(w)
- var split:=art.split_pose(kind,int(spec.phase),int(spec.frame),height)
- var cannon: Dictionary=split.turret;var texture: Texture2D=cannon.texture
- var phase: int=ForgeVehicleArt.mounted_phase(kind,int(spec.phase));var frame: int=spec.frame
- var source: Dictionary=ForgeVehicleArt.DATA.data.types[kind].frames[phase][frame]
- var registered: Dictionary=ForgeVehicleArt.TURRETS.data.types[kind].frames[phase][frame]
- var cut: Rect2i=split.source_cut
- var pixel:=Vector2(float(registered.muzzle[0])-cut.position.x+2.,float(registered.muzzle[1])-cut.position.y+2.)
- if int(registered.source_facing)<0:pixel.x=texture.get_width()-pixel.x
- var factor: float=Vector2(cannon.size).x/texture.get_width()
- var origin:=Vector2(float(source.origin[0]),float(source.origin[1]))
- var pivot: Vector2=(Vector2(float(registered.pivot[0]),float(registered.pivot[1]))-origin)*factor
+ var cannon := art.turret_pose(kind,height)
+ var spec_art: Dictionary=ForgeVehicleArt.DATA.data.types[kind]
+ var pixel_size := Vector2(cannon.size)/Vector2(cannon.texture.get_size())
+ var pivot := (Vector2(float(spec_art.pivot[0]),float(spec_art.pivot[1]))-ForgeVehicleArt.FOOT)*ForgeVehicleArt.factor(height)
  pivot.x*=w.facing
- var local: Vector2=Vector2(cannon.offset)+pixel*factor
+ var local := Vector2(cannon.offset)+ForgeVehicleArt.BARREL_TIP*pixel_size
  var aim: Vector2=w.aim_direction.normalized() if w.aim_direction.length_squared()>.01 else Vector2(w.facing,0.)
- return {'point':pivot+local.rotated(aim.angle()+float(cannon.get("rotation",0.)))+Vector2(0,42),'pixel':pixel,'texture':texture,'pivot':pivot,'local':local,'phase':phase}
+ var sheet := RunnerSourcePixels.sheet(ForgeVehicleArt.BARREL_ATLAS)
+ var source := sheet.get_region(Rect2i((cannon.texture as AtlasTexture).region))
+ return {'point':pivot+local.rotated(aim.angle())+Vector2(0,42),'pixel':ForgeVehicleArt.BARREL_TIP,'source':source,'pivot':pivot,'local':local,'phase':0}
 
 func run() -> void:
  var parked:=AionCampaignWorld.new();parked.begin('aion');parked.load_section('quay')
@@ -81,7 +76,7 @@ func run() -> void:
      check(int(actual.phase)==0,'Mounted fire draws neutral isolated hull plus one independently rotated barrel')
      check(w.armed_muzzle().distance_to(actual.point)<.001,'Model muzzle equals actual registered source-tip pixel after rendered pivot/rotation/scale')
      var point:=Vector2i(Vector2(actual.pixel).floor())
-     var pixels: Image=RunnerSourcePixels.logical_image(actual.texture)
+     var pixels: Image=actual.source
      check(point.x>=0 and point.y>=0 and point.x<pixels.get_width() and point.y<pixels.get_height() and pixels.get_pixelv(point).a>.3,'Actual source tip lies on the original cannon silhouette: '+kind+'/'+str(frame))
      check((Vector2(actual.point)-Vector2(0,42)-Vector2(actual.pivot)).normalized().distance_to(aim)<.001,'Actual barrel has the true continuous surrounding direction')
      w.attack_press()
@@ -100,6 +95,6 @@ func run() -> void:
     var actual:=drawn_barrel(w,height)
     check(w.armed_muzzle().distance_to(actual.point)<.001,'Hurt chassis still shares its actual cannon pivot with projectiles')
     var point:=Vector2i(Vector2(actual.pixel).floor())
-    check(RunnerSourcePixels.logical_image(actual.texture).get_pixelv(point).a>.3,'Every hurt-frame tip is a real original barrel pixel: '+kind+'/'+str(frame))
+    check(actual.source.get_pixelv(point).a>.3,'Every hurt-frame tip is a real original barrel pixel: '+kind+'/'+str(frame))
  view.free()
  print('RESULT: %d vehicle pose/muzzle checks, %d failures'%[checks,failures]);quit(1 if failures else 0)

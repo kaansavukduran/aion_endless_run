@@ -1,0 +1,7 @@
+# Mission 1 scenery and the Elder's sketchbook
+
+The workshop uses two original graphite illustrations on warm paper. The wide and tall pages show a study of the coastal lantern and its gearing. Six transparent spot drawings supply the practice plank, bullseye, lantern arch, drafting bench, padded dummy and collapsed target. The illustrated table edge repeats at mirrored joins, anchored to the actual walking surface. The Elder uses his existing four registered poses.
+
+All eleven Mission 1 sections use full original 1536 × 1024 paintings. The coastal lighthouse and the arena also have separate 1024 × 1536 vertical paintings. Each other section has its own landmark position in the wide master for the portrait crop. The foreground atlas holds four naturally proportioned overhead drawings. A second transparent sheet contains foam, updraft leaves and reflected lantern light. Disabling decorative motion fixes the scenery in place while each environmental effect retains a visible cue.
+
+The illustrations were generated for this release with OpenAI ImageGen using the prior game artwork for scenery references. The native pixels are saved in the game PNGs. No outside stock illustrations or graphic packs were used. To import a replacement original, run `python3 packaging/draw_m1_story_panoramas.py shore path/to/painting.png`. The importer checks native dimensions and orientation. Use the two Godot source suites `test_campaign_terrain_variety.gd` and `test_campaign_workshop.gd` for framing, texture slices, lesson flow and timing.

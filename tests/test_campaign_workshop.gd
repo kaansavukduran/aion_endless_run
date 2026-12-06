@@ -219,6 +219,13 @@ func advanced() -> void:
 
 func run() -> void:
 	root.size = Vector2i(1152,648)
+	var wide:=load("res://assets/workshop-paper.png") as Texture2D
+	var tall:=load("res://assets/workshop-paper-portrait.png") as Texture2D
+	check(wide.get_height()>=1024 and wide.get_width()>wide.get_height() and tall.get_width()>=1024 and tall.get_height()>tall.get_width(),"The notebook loads its two independently composed pages at native resolution")
+	var studies: Image=load("res://assets/workshop-drawings.png").get_image()
+	for source: Rect2 in [WorkshopArt.PLANK,WorkshopArt.BULLSEYE,WorkshopArt.BEACON,WorkshopArt.BENCH,WorkshopArt.DUMMY,WorkshopArt.BROKEN]:
+		var marks:=studies.get_region(Rect2i(source)).get_used_rect().size
+		check(marks.x>=275 and marks.y>=75,"Graphite drawing is visible at native density within its atlas window")
 	var atlas := WorkshopArt.elder_texture().get_image()
 	var size:=WorkshopArt.ELDER_CELL
 	check(atlas.get_size() == Vector2i(size*4,size), "Elder uses four fixed-size animation cells")

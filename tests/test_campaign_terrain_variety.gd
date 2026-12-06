@@ -155,15 +155,28 @@ func material_support() -> void:
 	check(before[1].world_x==after[1].world_x and before[1].y==after[1].y,"Camera subpixel movement cannot reshape a hillside column")
 
 func panorama_support() -> void:
+	var atlas: Image=load("res://assets/m1-environment-cues.png").get_image()
+	var accents: Dictionary={}
+	for window: Rect2 in [CampaignEnvironmentView.FOAM,CampaignEnvironmentView.LEAVES,CampaignEnvironmentView.LANTERN_POOL]:
+		var cel:=atlas.get_region(Rect2i(window))
+		var marks:=cel.get_used_rect()
+		check(marks.has_area() and marks.size.x>=100 and marks.size.y>=45,"Environmental cue has a natively drawn transparent silhouette")
+		accents[hash(cel.get_data())]=true
+	check(accents.size()==3,"Current, updraft and lantern reflection use individual drawings")
 	for stage: String in AionCampaignWorld.STAGES:
-		var authored:=CampaignEnvironmentView.PANORAMA_FOCUS.has(stage)
+		check(CampaignEnvironmentView.PANORAMA_FOCUS.has(stage),"Every stage has a registered original painting: "+stage)
 		var spec: Dictionary=AionCampaignWorld.STAGES[stage]
-		var texture:=load("res://assets/m1-panorama-%s.png" % stage) as Texture2D if authored else CampaignEnvironmentView.background_texture(stage,int(spec.biome))
-		check(texture!=null and texture.get_width()>720,"Section panorama loads: "+stage)
+		var landscape_path:=CampaignEnvironmentView.panorama_path(stage,false)
+		var portrait_path:=CampaignEnvironmentView.panorama_path(stage,true)
+		check((landscape_path!=portrait_path)==(stage in CampaignEnvironmentView.TALL_PAINTINGS),"Portrait bookends resolve to their own composition: "+stage)
 		var focus: float=CampaignEnvironmentView.PANORAMA_FOCUS.get(stage,.52)
 		for viewport in [Vector2(750,1666),Vector2(1403,648),Vector2(1152,648),Vector2(1296,648),Vector2(1536,648),Vector2(2350,648)]:
 			var limit:=maxf(0.,float(spec.length)-viewport.x)
+			var texture:=load(CampaignEnvironmentView.panorama_path(stage,viewport.y>viewport.x)) as Texture2D
 			var source:=texture.get_size()
+			check(source.x>=1024. and source.y>=1024.,"The visible painting carries its native detail in both orientations: "+stage)
+			var bough:=CampaignEnvironmentView.overhang_art_rect(viewport,0.,limit,true,false)
+			check(bough.size.x<=CampaignEnvironmentView.OVERHANG_CELL.x and absf(bough.size.aspect()-CampaignEnvironmentView.OVERHANG_CELL.aspect())<.02,"The overhead drawing keeps its native size and aspect: "+stage)
 			var start:=CampaignEnvironmentView.panorama_rect(source,viewport,focus,0.,limit)
 			var prev:=start
 			var near_start:=CampaignEnvironmentView.overhang_rect(viewport,0.,limit)

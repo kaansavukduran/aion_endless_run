@@ -20,7 +20,39 @@ func arena() -> RunnerWorld:
 	return w
 func advance(w,seconds: float) -> void:
 	for i in int(ceil(seconds/0.01)): w.step(0.01)
+func run_art() -> void:
+	var art=preload("res://scripts/endless_field_art.gd")
+	var landscape:=RunnerLandscapeView.new()
+	RunnerDeferredArt.simulate_missing=true
+	var menu:=landscape.panel(4,false)
+	check(menu.get_size()==Vector2(722,360) and landscape.recent_panels.is_empty(),"Boot forest needs no endless pack")
+	RunnerDeferredArt.simulate_missing=false
+	for biome in 6:
+		var texture:=landscape.panel(biome,true)
+		check(texture.get_size()==Vector2(1248,623) and landscape.recent_panels.size()<=2,"Native biome painting and two-panel transition cache: "+str(biome))
+		var material: Image=RunnerSourcePixels.logical_image(art.detail(0,biome))
+		check(material.get_used_rect().size.x>100 and material.get_pixel(191,0).a==0,"Vertical pit wall leaves the danger opening visible: "+str(biome))
+	for display in [Vector2(540,1000),Vector2(960,480),Vector2(1600,540)]:
+		var previous:=RunnerLandscapeView.framing(Vector2(1248,623),display.x,display.y,0.)
+		for step in range(1,11):
+			var current:=RunnerLandscapeView.framing(Vector2(1248,623),display.x,display.y,step*.1)
+			check(current.position.x<=0 and current.end.x>=display.x and current.position.y<=0 and current.end.y>=display.y,"Single unmirrored panorama covers the viewport")
+			check(previous.position.x>=current.position.x and previous.position.x-current.position.x<=27.,"Distance-bound scenic drift in each biome")
+			previous=current
+	var poses:=RunnerSourcePixels.image(art.DEFEATS)
+	for row in 4:
+		var pixels: Array[int]=[]
+		for frame in 4:
+			var cell:=poses.get_region(Rect2i(Vector2i(frame,row)*art.DEFEAT_CELL,art.DEFEAT_CELL))
+			var rect:=cell.get_used_rect()
+			check(rect.size.y>32 and rect.end.y==290 and rect.position.x>0 and rect.end.x<320,"Defeat limbs stay isolated at the registered sole")
+			var fingerprint:=hash(cell.get_data())
+			check(not pixels.has(fingerprint),"Different painted defeat pose: %d/%d"%[row,frame])
+			pixels.append(fingerprint)
+	for sample in [[.0,0],[.12,1],[.29,2],[.62,3]]:
+		check(art.defeat_frame(sample[0],true)==sample[1] and art.defeat_frame(sample[0],false)==3,"Defeat draws correct stage including reduced motion")
 func run() -> void:
+	run_art()
 	var w := arena()
 	for n in 8:
 		w.distance = n*World.BIOME_DISTANCE+10

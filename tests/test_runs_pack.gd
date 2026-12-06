@@ -28,6 +28,7 @@ func same(a,b,file: String,trail: String) -> bool:
 func _initialize() -> void:call_deferred("run")
 func run() -> void:
 	var files:=0;var source_chars:=0;var packed_chars:=0
+	var raw_bytes:=0;var compressed_bytes:=0
 	for name in DirAccess.get_files_at("res://assets"):
 		if not name.ends_with(".json"):continue
 		var text:=FileAccess.get_file_as_string("res://assets/"+name)
@@ -38,9 +39,15 @@ func run() -> void:
 		var shipped: String=packed.text
 		source_chars+=text.length();packed_chars+=shipped.length()
 		check(not packed.blob.is_empty() and not shipped.contains("\"runs\":["),"Runs leave the shipped JSON: "+name)
-		RunnerSourcePixels.run_blobs[name]=packed.blob
+		var compressed:=RunnerSourcePixels.compress_run_table(packed.blob)
+		var restored:=RunnerSourcePixels.expand_run_table(compressed)
+		raw_bytes+=packed.blob.size()
+		compressed_bytes+=compressed.size()
+		check(restored==RunnerSourcePixels.columnar_run_table(packed.blob),"Previous and new formats give the same coordinate tables: "+name)
+		RunnerSourcePixels.run_blobs[name]=restored
 		check(same(original,JSON.parse_string(shipped),name,""),"Packed JSON reads back identically, runs included: "+name)
 	RunnerSourcePixels.run_blobs.clear()
+	check(compressed_bytes<raw_bytes*0.40,"All silhouette tables compress below 40%: %d -> %d"%[raw_bytes,compressed_bytes])
 	check(files>=25,"Every runs provenance file is covered: "+str(files))
 	check(RunnerSourcePixels.runs({"runs":[[1,2,3]]})==[[1,2,3]],"Source-tree runs are used as registered")
 	check(packed_chars*4<source_chars,"Shipped JSON is under a quarter of the source text: %d -> %d"%[source_chars,packed_chars])

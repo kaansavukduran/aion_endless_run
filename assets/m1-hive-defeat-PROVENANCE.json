@@ -1,9 +1,10 @@
 {
-  "version": 2,
+  "version": 3,
   "path": "assets/m1-hive-defeat.png",
-  "sha256": "7035557dd9363861776338e02893eb5fd16f6c0e6c2b4cf481aee4b4444e3efc",
+  "sha256": "c63c0ce123b9dc60b23477ea566b6c544507a70d7b10859869ba6616de785e66",
   "source": "packaging/draw_m1_hive_defeat.py",
-  "source_status": "Twelve registered mechanical poses based on the original live hive materials, with independently moving rotor, drawn damage and floor-seated aftermath.",
+  "ground_keys": "docs/art-source/m1-hive-ground-impact.png",
+  "source_status": "Eight airborne mechanical poses based on the live hive, followed by four original grounded key drawings of the split bronze housing and wax comb.",
   "canonical_reference": {
     "path": "assets/mission1-hive.png",
     "sha256": "fdd5698e719a38cadbe8c9b498d7043813b67e1681bccb3ab13013ef54fa2ee1",
@@ -34,7 +35,7 @@
       ],
       "bounds": [
         34,
-        52,
+        55,
         141,
         176
       ],
@@ -53,7 +54,7 @@
       "phase": "fault",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "7c8c3ee3ac7e321b403a9a359cc3cf5f2aa336feaf11beb49d42c0b6c5c63024"
+      "sha256_rgba": "558f766fca9f2e7f26588c9c5127a9bb34d40a3bdccba4a4d3b274f5abf0e75e"
     },
     {
       "index": 1,
@@ -65,7 +66,7 @@
       ],
       "bounds": [
         34,
-        52,
+        56,
         141,
         176
       ],
@@ -84,7 +85,7 @@
       "phase": "surge",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "5297b7b191b478ae36847ee6fc27ffb946e2a6deae190ec8bb0298028b737104"
+      "sha256_rgba": "12f238c26425c8c6bb9a6eb85b1218e4f39845cd3f4b014d987661a5a9a96a0e"
     },
     {
       "index": 2,
@@ -96,13 +97,13 @@
       ],
       "bounds": [
         34,
-        44,
+        48,
         141,
         176
       ],
       "body_bounds": [
         34,
-        83,
+        81,
         141,
         176
       ],
@@ -115,7 +116,7 @@
       "phase": "stall",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "68b566e46068516f47f0e1c25cecc8ef3acc216aa22c0a8f74339f69f50a1fa4"
+      "sha256_rgba": "6b276ab4ef1731eb5a1e19ee9a4c4e4056564bf056f582f507400361c448c004"
     },
     {
       "index": 3,
@@ -127,13 +128,13 @@
       ],
       "bounds": [
         34,
-        45,
+        51,
         141,
         176
       ],
       "body_bounds": [
         34,
-        84,
+        81,
         141,
         176
       ],
@@ -146,7 +147,7 @@
       "phase": "rotor_slip",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "a7e63e429fee136ea88d17e77376d79ce3b63e7ad65878a99355374d84637d54"
+      "sha256_rgba": "6b5d6d56724b7bbc757575931f662f5437a648a730f62af1b5a0e6f12f9ff411"
     },
     {
       "index": 4,
@@ -158,13 +159,13 @@
       ],
       "bounds": [
         34,
-        30,
+        42,
         141,
         176
       ],
       "body_bounds": [
         34,
-        84,
+        80,
         141,
         176
       ],
@@ -177,7 +178,7 @@
       "phase": "fracture",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "1271707bd3b14a533e414c36321ccc0a3d56be312b3e8781ea5a95e0026057bc"
+      "sha256_rgba": "4f53a9abe2537a2a271c7d139ff1eb0978b52c8e057330fa1aa8a18cd93db709"
     },
     {
       "index": 5,
@@ -189,14 +190,14 @@
       ],
       "bounds": [
         34,
-        10,
-        141,
+        38,
+        140,
         176
       ],
       "body_bounds": [
         34,
-        86,
-        141,
+        80,
+        140,
         176
       ],
       "support_local": 0,
@@ -208,7 +209,7 @@
       "phase": "split",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "848ad45639df719a6e36d23e2174f191eb70774190616813bfa8c193ad6662d1"
+      "sha256_rgba": "03dfa185720dde1f27dd2cf993bca7079f8b5a0e37cdd750c9017ad9c353bfa6"
     },
     {
       "index": 6,
@@ -220,14 +221,14 @@
       ],
       "bounds": [
         34,
-        4,
-        141,
+        34,
+        140,
         176
       ],
       "body_bounds": [
         34,
-        88,
-        141,
+        79,
+        140,
         176
       ],
       "support_local": 0,
@@ -239,7 +240,7 @@
       "phase": "tumble",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "e2a2dbf8e1a7eab599932e164e2581c7fdd69d5d0433add9bab547d4c06079e5"
+      "sha256_rgba": "c3c5a783fe39659c4e911f754b401b35c74735025f24bf78099a5847883272ca"
     },
     {
       "index": 7,
@@ -251,14 +252,14 @@
       ],
       "bounds": [
         34,
-        4,
-        141,
+        30,
+        140,
         176
       ],
       "body_bounds": [
         34,
-        90,
-        141,
+        79,
+        140,
         176
       ],
       "support_local": 0,
@@ -270,7 +271,7 @@
       "phase": "fall",
       "loop": false,
       "ground_contact": false,
-      "sha256_rgba": "3f7d86538ba00a275c75a3a31a07bb086be0fbddbefa8b3a53c9161939de5d9e"
+      "sha256_rgba": "8c721973fa86b4ac85a99299f66b0c2b6d76cfc1ffe61b918da2a77c5e7ddb93"
     },
     {
       "index": 8,
@@ -281,14 +282,14 @@
         192
       ],
       "bounds": [
-        19,
-        106,
-        147,
+        22,
+        64,
+        138,
         176
       ],
       "body_bounds": [
-        38,
-        106,
+        22,
+        64,
         138,
         176
       ],
@@ -301,7 +302,7 @@
       "phase": "impact",
       "loop": false,
       "ground_contact": true,
-      "sha256_rgba": "a010d355e8bb17b16f1d299007f41183363e096aea5faee3b3054359a3db275d"
+      "sha256_rgba": "7e72f9051c1701b6734ea0ad898fbea6156354547f92b24d83a05c26238613d6"
     },
     {
       "index": 9,
@@ -312,15 +313,15 @@
         192
       ],
       "bounds": [
-        19,
-        116,
-        156,
+        16,
+        68,
+        145,
         176
       ],
       "body_bounds": [
-        34,
-        116,
-        142,
+        16,
+        68,
+        145,
         176
       ],
       "support_local": 0,
@@ -332,7 +333,7 @@
       "phase": "secondary_collapse",
       "loop": false,
       "ground_contact": true,
-      "sha256_rgba": "da9b1fc56aec1d711253177a6dbfc5b5cab82ed3a9cb0f333e17a124319c59d5"
+      "sha256_rgba": "33bbf6c2a039730bb4cc716d04be77011989333acff0f39b21c9cd8839c943ba"
     },
     {
       "index": 10,
@@ -343,15 +344,15 @@
         192
       ],
       "bounds": [
-        19,
-        124,
-        157,
+        10,
+        96,
+        150,
         176
       ],
       "body_bounds": [
-        29,
-        124,
-        148,
+        10,
+        96,
+        150,
         176
       ],
       "support_local": 0,
@@ -363,7 +364,7 @@
       "phase": "settle",
       "loop": false,
       "ground_contact": true,
-      "sha256_rgba": "eb7e1b9fc7212f1f84f43e8a09d2297abc358463ad22ce0aff25f7186005b109"
+      "sha256_rgba": "ccb5521f836b71e4f50a81045afb82be526e993ea06a801add8b4d26593196c5"
     },
     {
       "index": 11,
@@ -374,13 +375,13 @@
         192
       ],
       "bounds": [
-        19,
+        5,
         128,
-        157,
+        155,
         176
       ],
       "body_bounds": [
-        22,
+        5,
         128,
         155,
         176
@@ -394,7 +395,7 @@
       "phase": "wreck",
       "loop": false,
       "ground_contact": true,
-      "sha256_rgba": "3ac801f118bff2baad7e41dbfbf5495d1b54bc3dc66a4b2e539b2c98b4a3399b"
+      "sha256_rgba": "a5763e2c57cebcba16d301a89d3f00a6e948e666361e91433a39d58857af341f"
     }
   ],
   "distinct_cels": 12,

@@ -13,12 +13,10 @@ PIVOT = (80, 176)
 DURATION = [.07, .07, .09, .09, .075, .075, .075, .075, .07, .08, .09, .14]
 PHASES = ["fault", "surge", "stall", "rotor_slip", "fracture", "split",
           "tumble", "fall", "impact", "secondary_collapse", "settle", "wreck"]
-# Main body poses preserve the floor anchor. The rotor is registered independently.
-BODY = [(0, 1.00), (0, 1.00), (-1, .99), (2, .98), (4, .98), (5, .96),
-        (7, .94), (9, .92), (0, .66), (3, .58), (4, .50), (5, .48)]
-ROTOR = [(0, 1, 0), (-1, 0, 6), (1, 0, -10), (3, -2, 14),
-         (4, -7, 24), (6, -15, 42), (12, -21, 61), (19, -24, 84),
-         (12, -8, 16), (24, -3, 29), (31, 1, 8), (34, 0, -6)]
+# The failing bearing tilts while the brass band and rigid hive retain their volume.
+BODY_ANGLE = [0, 0, -2, 3, 5, 7, 10, 12]
+ROTOR_ANGLE = [0, 6, -9, 11, 18, 23, 27, 32]
+GROUND_KEYS = ROOT / "docs/art-source/m1-hive-ground-impact.png"
 
 
 def prepare(meta):
@@ -59,79 +57,43 @@ def body_pose(body, index):
                      fill="#4a3225", width=3)
         crack.putalpha(ImageChops.multiply(crack.getchannel("A"), body.getchannel("A")))
         body.alpha_composite(crack)
-    shift, compression = BODY[index]
-    out = Image.new("RGBA", (body.width + 12, body.height))
-    for y in range(body.height):
-        sway = round(shift * (1 - y / body.height))
-        out.alpha_composite(body.crop((0, y, body.width, y + 1)), (6 + sway, y))
-    out = out.crop(out.getbbox())
-    if compression != 1:
-        out = out.resize((out.width, round(out.height * compression)), Image.Resampling.NEAREST)
-        out = out.crop(out.getbbox())
-    return out
+    tilted = body.rotate(BODY_ANGLE[index], Image.Resampling.NEAREST, expand=True)
+    return tilted.crop(tilted.getbbox())
 
 
-def wreck_pose(body_source, index):
-    """Two broken hull shells and a loose metal band share one ground pivot."""
-    source = shade(body_source, index)
-    split = [(58, 0), (52, 23), (58, 32), (47, 46), (51, 64), (46, source.height)]
-    left_mask = Image.new("L", source.size)
-    ImageDraw.Draw(left_mask).polygon([(0, 0), *split, (0, source.height)], fill=255)
+def ground_pose(keys, index):
+    col, row = index % 2, index // 2
+    source = keys.crop((col*320, row*224, (col+1)*320, (row+1)*224))
+    source = source.crop(source.getbbox())
+    width = [116, 129, 140, 150][index]
+    source = source.resize((width, round(source.height * width / source.width)), Image.Resampling.LANCZOS)
+    source.putalpha(source.getchannel("A").point(lambda alpha: 255 if alpha >= 135 else 0))
+    source = source.crop(source.getbbox())
     result = Image.new("RGBA", CELL)
-    for side in (-1, 1):
-        part = source.copy()
-        mask = left_mask if side < 0 else ImageChops.invert(left_mask)
-        part.putalpha(ImageChops.multiply(part.getchannel("A"), mask))
-        part = part.crop(part.getbbox())
-        # Rotate each broken plate independently. The resting shells are still
-        # solid coils and metal, with a new angle and a visible torn join.
-        angle = (index - 7) * (9 if side < 0 else -15)
-        part = part.rotate(angle, Image.Resampling.NEAREST, expand=True)
-        part = part.crop(part.getbbox())
-        # Compact the footprint by laying the shell partly on its side.
-        height = [66, 56, 48, 44][index - 8] + (4 if side < 0 else 0)
-        part = part.resize((part.width, height), Image.Resampling.NEAREST)
-        center = 65 if side < 0 else 103
-        center += side * (index - 8) * 2
-        result.alpha_composite(part, (center - part.width // 2, PIVOT[1] - height))
-    draw = ImageDraw.Draw(result)
-    bottom = PIVOT[1]
-    gap = index - 8
-    draw.polygon([(63-gap, bottom-10), (82, bottom-14), (97+gap, bottom-7),
-                  (101+gap, bottom-1), (62-gap, bottom-1)], fill="#412921")
-    draw.line([(63-gap, bottom-9), (82, bottom-13), (97+gap, bottom-7)], fill="#b97537", width=2)
-    draw.line([(77, bottom-6), (93+gap, bottom-4)], fill="#dc963f", width=2)
-    return result
+    result.alpha_composite(source, (PIVOT[0] - source.width // 2, PIVOT[1] - source.height))
+    return result, list(result.getbbox())
 
 
-def pose(rotor, body_source, index):
+def pose(rotor, body_source, index, keys):
+    if index >= 8:
+        return ground_pose(keys, index - 8)
     out = Image.new("RGBA", CELL)
-    body = body_pose(body_source, index) if index < 8 else None
-    body_base = PIVOT[1]
-    body_x = PIVOT[0] + 7 - body.width // 2 if body else 24
-    body_y = body_base - body.height if body else body_base - 64
-    dx, dy, angle = ROTOR[index]
-    blades = shade(rotor, index).rotate(angle, Image.Resampling.NEAREST, expand=True)
+    body = body_pose(body_source, index)
+    body_x = PIVOT[0] + 7 - body.width // 2
+    body_y = PIVOT[1] - body.height
+    blades = shade(rotor, index).rotate(ROTOR_ANGLE[index], Image.Resampling.NEAREST, expand=True)
     blades = blades.crop(blades.getbbox())
-    blade_x = PIVOT[0] + 7 - blades.width // 2 + dx
-    blade_y = body_y - blades.height + dy + 1 if index < 8 else body_base - blades.height + dy
-    blade_x = max(3, min(CELL[0] - blades.width - 3, blade_x))
-    blade_y = max(4, min(body_base - blades.height, blade_y))
-    if index <= 3:
-        axle = ImageDraw.Draw(out)
-        joint_x = PIVOT[0] + 7 + dx
-        axle.line([(joint_x, blade_y + blades.height - 5), (PIVOT[0] + 7, body_y + 6)],
-                  fill="#4c3023", width=7)
-        axle.line([(joint_x - 1, blade_y + blades.height - 4), (PIVOT[0] + 5, body_y + 5)],
-                  fill="#ce9145", width=2)
+    # The rotor used to rise for the entire fall and then disappear on landing.
+    # Hold the shaft on the top coil until the impact breaks a blade.
+    hub_x = PIVOT[0] + 7 - round(BODY_ANGLE[index] * .65)
+    blade_x = hub_x - blades.width // 2
+    blade_y = body_y - blades.height + 5
+    axle = ImageDraw.Draw(out)
+    axle.line([(hub_x, blade_y + blades.height // 2), (hub_x, body_y + 8)], fill="#483326", width=5)
+    axle.line([(hub_x - 1, blade_y + blades.height // 2), (hub_x - 1, body_y + 6)], fill="#c69148", width=2)
     out.alpha_composite(blades, (blade_x, blade_y))
-    if body:
-        out.alpha_composite(body, (body_x, body_y))
-        body_bounds = [body_x, body_y, body_x + body.width, body_base]
-    else:
-        wreck = wreck_pose(body_source, index)
-        out.alpha_composite(wreck)
-        body_bounds = list(wreck.getbbox())
+    out.alpha_composite(body, (body_x, body_y))
+    body_bounds = [body_x, body_y, body_x + body.width, PIVOT[1]]
     pen = ImageDraw.Draw(out)
     if 1 <= index <= 8:
         # A small electrical arc walks down the failing rotor, followed by
@@ -142,11 +104,6 @@ def pose(rotor, body_source, index):
                  fill="#ffda82", width=1)
         pen.point((x + 9, y - 6), fill="#ffedb0")
         pen.line([(x - 12, y + 11), (x - 10, y + 8)], fill="#be7638", width=1)
-    if index >= 8:
-        for x, y, width in [(19, 170, 7), (37, 168, 5), (124, 171, 9), (137, 172, 5)]:
-            drop = min(3, index - 8)
-            pen.line([(x, min(174, y + drop)), (x + width, min(173, y + drop - 2))], fill="#8d532e", width=2)
-            pen.point((x + 2, y + drop - 2), fill="#dd9745")
     return out, body_bounds
 
 
@@ -155,8 +112,9 @@ def main():
     rotor, body = prepare(live)
     sheet = Image.new("RGBA", (CELL[0] * 4, CELL[1] * 3))
     frames = []
+    keys = Image.open(GROUND_KEYS).convert("RGBA")
     for index, phase in enumerate(PHASES):
-        cel, bounds = pose(rotor, body, index)
+        cel, bounds = pose(rotor, body, index, keys)
         left, top = index % 4 * CELL[0], index // 4 * CELL[1]
         actual = cel.getbbox()
         assert 0 < actual[0] < actual[2] < CELL[0] and 0 < actual[1] < actual[3] == PIVOT[1]
@@ -168,10 +126,11 @@ def main():
     assert len({frame["sha256_rgba"] for frame in frames}) == 12
     target = ASSETS / "m1-hive-defeat.png"
     sheet.save(target, optimize=True)
-    info = {"version": 2, "path": "assets/m1-hive-defeat.png",
+    info = {"version": 3, "path": "assets/m1-hive-defeat.png",
             "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
             "source": "packaging/draw_m1_hive_defeat.py",
-            "source_status": "Twelve registered mechanical poses based on the original live hive materials, with independently moving rotor, drawn damage and floor-seated aftermath.",
+            "ground_keys": str(GROUND_KEYS.relative_to(ROOT)),
+            "source_status": "Eight airborne mechanical poses based on the live hive, followed by four original grounded key drawings of the split bronze housing and wax comb.",
             "canonical_reference": {"path": live["path"], "sha256": live["sha256"],
                "first_visible_height_world": live["frames"][0]["rect"][3] * live["scale"],
                "first_foot_below_actor_world": (live["frames"][0]["rect"][3] - live["frames"][0]["pivot"][1]) * live["scale"]},

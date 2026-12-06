@@ -98,8 +98,8 @@ func run() -> void:
  for row in 2:
   var frames: Dictionary={}
   for frame in 8:
-   var cel:=flames.get_region(Rect2i(frame*64,row*36,64,36))
+   var cel:=flames.get_region(Rect2i(Vector2i(frame,row)*MissionHeroArt.SPRINT_CELL,MissionHeroArt.SPRINT_CELL))
    frames[hash(cel.get_data())]=true
-   check(cel.get_used_rect().size.x>=40 and cel.get_pixel(63,0).a==0.,"The flame ribbon stays inside its transparent registered cel")
+   check(cel.get_used_rect().size.x>=96 and cel.get_size()==Vector2i(MissionHeroArt.SPRINT_RECT.size) and cel.get_pixel(127,0).a==0.,"The flame ribbon stays inside its transparent registered cel")
   check(frames.size()==8,"Each side of the sprint has a complete eight-pose motion cycle")
  print("RESULT: %d campaign expansion art checks, %d failures" % [checks,failures]);quit(1 if failures else 0)

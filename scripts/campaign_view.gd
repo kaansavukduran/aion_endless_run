@@ -119,8 +119,8 @@ func hero_pose(hero: String, moving: bool, airborne: bool, clock: float) -> Dict
 func follower_render_spec(index: int) -> Dictionary:
 	# Feet on an elevated walkway are grounded too. Sample the actual recorded
 	# support/crouch/stride instead of treating every negative Y as a jump.
-	if bool(world.mount.ridden):
-		return {"pose":m1_heroes.pose("sheep","idle_fire",0),"p":vehicle_draw_position()+Vector2(-vehicle_draw_facing()*(28.+index*24.),-30.),"facing":vehicle_draw_facing(),"growth":.55,"action":"idle_fire","frame":0}
+	if bool(world.mount.ridden) or not world.mount_transition.is_empty():
+		return {}
 	var sample:=CampaignLives.follower_sample(world,index)
 	var action: String="idle_fire"
 	var frame:=0
@@ -276,28 +276,17 @@ func draw_world() -> void:
 		var type: String=CampaignVehicles.kind(world)
 		var phase: int=2 if CampaignVehicles.stunned(world) else (3 if int(world.mount.hp)<=0 else int(spec.phase))
 		if phase==3:frame=clampi(int(float(world.mount.get("wreck_age",0.))/.8*6.),0,5)
-		var machine: Dictionary
-		if type=="skimmer" and phase==3:machine=ForgeVehicleArt.skimmer_wreck_pose(frame,hero_reference_height()*2.)
-		elif bool(world.mount.ridden):machine=vehicle_art.hull_pose(type,phase,frame,hero_reference_height()*2.)
-		else:machine=vehicle_pose(type,phase,frame)
-		draw_pose(machine,p,vehicle_draw_facing(),float(machine.vehicle_growth))
+		if not host.motion_enabled or host.options.reduced_motion:
+			frame = 5 if phase == 3 else 0
+		var transition: bool = not world.mount_transition.is_empty()
+		var machine := vehicle_art.boarding_pose(type,boarding_progress(),hero_reference_height()*2.) if transition else vehicle_pose(type,phase,frame)
+		draw_pose(machine,p,vehicle_draw_facing())
+		if phase != 3:
+			draw_vehicle_barrel(p,phase)
 		if CampaignVehicles.stunned(world):
 			var spark: Vector2=at(p-Vector2(0.,70.))
 			for offset in [Vector2(-22,-21),Vector2(16,-31),Vector2(30,4)]:
 				draw_line(spark+offset*.7,spark+offset,Color("ffe0a2"),3.)
-		elif bool(world.mount.ridden):draw_vehicle_barrel(machine,p)
-		if bool(world.mount.ridden) and world.mount_transition.is_empty():
-			# The rotating rear cannon can pass behind the open skimmer seat.
-			var lip_offset:=ForgeVehicleArt.pilot_lip(type,phase,frame,hero_reference_height()*2.)
-			var lip:=p+lip_offset*Vector2(vehicle_draw_facing(),1.)
-			var pilot: Dictionary=m1_heroes.pose(world.character,"idle_fire",0)
-			var body:=lip+Vector2(0.,ForgeVehicleArt.pilot_body_y(pilot))
-			draw_vehicle_pilot(pilot,body,lip,int(vehicle_draw_facing()))
-		if bool(world.mount.ridden) and world.character=="sheep" and world.flock>1:
-			draw_set_transform(at(p),0.,Vector2(vehicle_draw_facing(),1.))
-			draw_rect(Rect2(-66,-30,59,5),Color("b89461"));draw_rect(Rect2(-66,-25,59,3),Color("634b3a"))
-			draw_line(Vector2(-62,-22),Vector2(-35,-11),Color("9e8058"),4.)
-			draw_set_transform(Vector2.ZERO)
 	var pose: Dictionary = hero_pose(world.character,absf(world.velocity.x)>1.,not world.grounded(),world.walk_distance)
 	var tint := Color.WHITE
 	if world.invulnerable>0.: tint=Color("ffd9ca")
@@ -366,7 +355,8 @@ func draw_world() -> void:
 	if world.character=="sheep":
 		for i in world.flock-1:
 			var follower: Dictionary=follower_render_spec(i)
-			draw_pose(follower.pose,follower.p,int(follower.facing),float(follower.growth))
+			if not follower.is_empty():
+				draw_pose(follower.pose,follower.p,int(follower.facing),float(follower.growth))
 	if world.state=="dying":
 		var key: String={"pit":"downed_pit","shot":"downed_shot","hazard":"downed_hazard","beam":"downed_hazard","explosion":"downed_hazard"}.get(world.death_cause,"downed_impact")
 		var cause: String=host.t(key)
@@ -557,48 +547,53 @@ func draw_assists() -> void:
 		for rock in a.stones:draw_pose(support_art.pose('owl_stone'),Vector2(float(rock.x),float(rock.y)))
 
 
-func draw_vehicle_barrel(machine: Dictionary,p: Vector2) -> void:
-	var spec: Dictionary=world.vehicle_art_spec()
-	var type: String=CampaignVehicles.kind(world)
-	var metrics: Dictionary=ForgeVehicleArt.aim_anchors(type,int(spec.phase),int(spec.frame),hero_reference_height()*2.)
-	var turret: Dictionary=vehicle_art.turret_pose(type,int(spec.phase),int(spec.frame),hero_reference_height()*2.)
-	if turret.is_empty():return
-	var pivot: Vector2=p+Vector2(float(metrics.pivot_local.x)*world.facing,float(metrics.pivot_local.y))
-	draw_set_transform(at(pivot),world.aim_direction.angle()+float(turret.get("rotation",0.)),Vector2.ONE)
-	draw_texture_rect(turret.texture,Rect2(Vector2(turret.offset),Vector2(turret.size)),false)
+func draw_vehicle_barrel(p: Vector2, phase: int) -> void:
+	var kind := CampaignVehicles.kind(world)
+	var metrics := ForgeVehicleArt.aim_anchors(kind,phase,0,hero_reference_height()*2.)
+	var turret := vehicle_art.turret_pose(kind,hero_reference_height()*2.)
+	var facing := vehicle_draw_facing()
+	var pivot: Vector2 = p + Vector2(metrics.pivot_local) * Vector2(facing,1.)
+	var aim: Vector2 = world.aim_direction if bool(world.mount.ridden) and world.mount_transition.is_empty() else Vector2(facing,0.)
+	if aim.length_squared() < .01: aim = Vector2(facing,0.)
+	draw_set_transform(at(pivot),aim.angle(),Vector2.ONE)
+	draw_texture_rect(turret.texture,Rect2(turret.offset,turret.size),false)
 	draw_set_transform(Vector2.ZERO)
 	if CampaignVehicles.firing(world) and world.muzzle_flashing():
-		var muzzle: Vector2=at(world.player+world.armed_muzzle())
-		CampaignProjectileArt.draw_muzzle(self,muzzle,world.aim_direction,type,Color("b4eee6"))
+		var muzzle := at(world.player+world.armed_muzzle())
+		CampaignProjectileArt.draw_muzzle(self,muzzle,aim,kind,Color("b4eee6"))
 
-func draw_vehicle_pilot(pose: Dictionary,body: Vector2,lip: Vector2,facing: int) -> void:
-	var anchor:=at(body)
-	var visible:=ForgeVehicleArt.pilot_slice(pose,at(lip).y-anchor.y)
-	var scale:=Vector2(pose.size)/Vector2(pose.texture.get_size())
-	draw_set_transform(anchor,0.,Vector2(facing,1.))
-	draw_texture_rect_region(pose.texture,Rect2(Vector2(pose.offset).round(),visible.size*scale),visible)
-	draw_set_transform(Vector2.ZERO)
+
+func boarding_progress() -> float:
+	var progress := clampf(world.mount_transition_time/world.mount_transition_duration,0.,1.)
+	return 1.-progress if world.mount_transition=="exit" else progress
+
 
 func draw_embark() -> void:
-	var exiting: bool=world.mount_transition=="exit"
-	var progress: float=clampf(world.mount_transition_time/world.mount_transition_duration,0.,1.)
-	if exiting:progress=1.-progress
-	var direction:=vehicle_draw_facing()
-	var kind:=CampaignVehicles.kind(world)
-	var lip:=vehicle_draw_position()+ForgeVehicleArt.pilot_lip(kind,0,0,hero_reference_height()*2.)*Vector2(direction,1.)
-	var outside: Vector2=world.mount_transition_to if exiting else world.mount_transition_from
-	var standing: Dictionary=m1_heroes.pose(world.character,"idle_fire",0)
-	var height:=float(standing.height)
-	var visual:=ForgeVehicleArt.embark_body(outside,lip,height,ForgeVehicleArt.pilot_body_y(standing),progress)
-	if progress>=ForgeVehicleArt.BOARD_OVER_LIP:
-		draw_vehicle_pilot(standing,visual,lip,direction)
+	var progress := boarding_progress()
+	if progress >= ForgeVehicleArt.PILOT_INSIDE: return
+	var direction := vehicle_draw_facing()
+	var lip := vehicle_draw_position()+ForgeVehicleArt.hatch_lip(CampaignVehicles.kind(world),hero_reference_height()*2.)*Vector2(direction,1.)
+	var outside: Vector2 = world.mount_transition_to if world.mount_transition=="exit" else world.mount_transition_from
+	var standing: Dictionary = m1_heroes.pose(world.character,"idle_fire",0)
+	var body := ForgeVehicleArt.embark_body(outside,lip,float(standing.height),progress)
+	if progress >= ForgeVehicleArt.BOARD_OVER_LIP:
+		# The part below the near metal rim is already inside the sealed cockpit.
+		var pixels: Vector2 = standing.texture.get_size()
+		var scale_value := Vector2(standing.size)/pixels
+		var local := Vector2(standing.offset).round()
+		var visible_height := clampf((at(lip).y-at(body).y-local.y)/scale_value.y,0.,pixels.y)
+		if visible_height<=0.: return
+		var visible := Vector2(pixels.x,visible_height)
+		draw_set_transform(at(body),0.,Vector2(direction,1.))
+		draw_texture_rect_region(standing.texture,Rect2(local,visible*scale_value),Rect2(Vector2.ZERO,visible))
+		draw_set_transform(Vector2.ZERO)
 	elif progress>.025:
-		var frame:=clampi(int(progress/ForgeVehicleArt.BOARD_OVER_LIP*6.),0,5)
-		var climb: Dictionary=m1_heroes.pose(world.character,"air_fire",frame)
-		# The face stays on the same arc when the artwork changes to seated.
-		var correction:=Vector2(standing.face_local)-Vector2(climb.face_local)
-		draw_pose(climb,visual+correction*Vector2(direction,1.),direction)
-	else:draw_pose(standing,visual,direction)
+		var frame := clampi(int(progress/ForgeVehicleArt.BOARD_OVER_LIP*6.),0,5)
+		var climb: Dictionary = m1_heroes.pose(world.character,"air_fire",frame)
+		var correction := Vector2(standing.face_local)-Vector2(climb.face_local)
+		draw_pose(climb,body+correction*Vector2(direction,1.),direction)
+	else: draw_pose(standing,body,direction)
+
 
 const FRAGARIA := preload("res://assets/fragaria-strawberry.png")
 static var berry_texture: Texture2D
@@ -690,8 +685,9 @@ func draw_npcs(mounted_front: bool) -> void:
 		var frame: int=posmod(int(world.time*2.),2) if animated else 0
 		if phase in ["free","departed"]:
 			frame=2 if CampaignRescue.clip_name(npc)=="rescue_react" else CampaignRescue.walk_frame(npc,animated)
-		elif phase=="thanks":frame=4 if age<CampaignRescue.PRESENT_GIFT else 5
-		var npc_pose: Dictionary=catalogue.pose("rescue-npcs",int(npc.variant),frame)
+		elif phase=="thanks":frame=4
+		var gift_beat: int=CampaignRescue.gift_gesture(age,animated) if phase=="thanks" else -1
+		var npc_pose: Dictionary=catalogue.gift_pose(int(npc.variant),gift_beat) if gift_beat>=0 else catalogue.pose("rescue-npcs",int(npc.variant),frame)
 		var growth: float=npc_growth(int(npc.variant))
 		if str(npc.gift)=="relay_part":growth*=TECHNICIAN_HEIGHT_RATIO/NPC_HEIGHT_RATIO
 		var npc_direction: int=npc_draw_direction(int(npc.get("facing",-1))) if phase!="bound" else 1

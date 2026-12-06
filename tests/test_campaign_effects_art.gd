@@ -60,13 +60,35 @@ func run():
    var nose: float=pose.offset.x+box.end.x
    check(nose>=0. and nose<=2.,'The visible nose stays at the collision point '+kind)
  var blast_hashes:={}
- for phase in CampaignProjectileArt.BLAST_PIXELS.size():
+ for phase in CampaignProjectileArt.BLAST_FRAMES:
   var cel:=CampaignProjectileArt.rocket_blast_pose(phase)
   var pixels:=RunnerSourcePixels.logical_image(cel)
   blast_hashes[hash(pixels.get_data())]=true
-  check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_used_rect().size.x>=19,'Full 32-bit hand-pixeled blast cel '+str(phase))
+  check(pixels.get_format()==Image.FORMAT_RGBA8 and pixels.get_size()==Vector2i(128,128) and pixels.get_used_rect().size.x>=25,'Native-scale ignition, broken flame front and smoke cel '+str(phase))
   check(cel==CampaignProjectileArt.rocket_blast_pose(phase),'Blast cel is allocated only once '+str(phase))
- check(blast_hashes.size()==4,'The impact uses four distinct pixel drawings')
+ check(blast_hashes.size()==8,'The impact uses eight distinct pixel drawings')
+ var bursts:={}
+ for kind in CampaignProjectileArt.MUZZLE_KINDS:
+  var muzzle:=CampaignProjectileArt.muzzle_cel(kind,1)
+  var image: Image=RunnerSourcePixels.logical_image(muzzle)
+  var alpha:=image.duplicate()
+  alpha.convert(Image.FORMAT_LA8)
+  var signature:=PackedByteArray()
+  for y in alpha.get_height():
+   for x in alpha.get_width():signature.append(1 if alpha.get_pixel(x,y).a>.5 else 0)
+  check(not bursts.has(signature),'Muzzle silhouette at full expansion differs for '+kind)
+  bursts[signature]=true
+  check(image.get_pixel(2,16).a>.8,'Registered muzzle touches its firing socket '+kind)
+  for frame in [0,2]:
+   var other:=RunnerSourcePixels.logical_image(CampaignProjectileArt.muzzle_cel(kind,frame))
+   check(hash(other.get_data())!=hash(image.get_data()),'Ignition, expansion and dissipation are authored poses '+kind)
+ for index in MissionHeroArt.TONGUE_LENGTHS.size():
+  var length:=int(MissionHeroArt.TONGUE_LENGTHS[index])
+  for row in 2:
+   var source:=Rect2i(int(MissionHeroArt.TONGUE_COLUMNS[index]),224+32*row,length,32)
+   var pixels:=RunnerSourcePixels.logical_image(CampaignProjectileArt.action_cel(source))
+   check(pixels.get_pixel(0,14).a>.8 and pixels.get_pixel(length-1,14).a>.8,'Tongue artwork joins mouth and contact at both ends '+str(length))
+   check(pixels.get_used_rect().size.x==length,'Every tongue reach has native shaft and tip artwork')
  for frame in 2:
   var cel:=CampaignProjectileArt.honey_pose(frame)
   var pixels:=RunnerSourcePixels.logical_image(cel)

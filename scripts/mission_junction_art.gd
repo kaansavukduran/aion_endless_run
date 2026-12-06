@@ -1,8 +1,8 @@
 class_name MissionJunctionArt
 extends RefCounted
 
-## The original pixel atlas uses one source pixel per world unit. Sills crop
-## to a collider rather than stretching. The lift uses the live riding deck.
+## Sills are cropped to their collider. The wharf facade and tide gauge use
+## independent two-texel material masters with identical world anchors.
 const PATH := "res://assets/m1-junction-materials.png"
 const PIER_PATH := "res://assets/m1-pier-house.png"
 const RETAINING_EDGES=preload("res://assets/m1-retaining-edges.png")
@@ -25,8 +25,11 @@ const CANAL_POST := Rect2(407,0,38,88)
 static func piece(v,source: Rect2,p: Vector2) -> void:
 	v.draw_texture_rect(RunnerSourcePixels.render_cell(PATH,Rect2i(source)),Rect2(p.round(),source.size),false)
 
+static var wharf_sheet: Texture2D
+
 static func pier_piece(v,source: Rect2,p: Vector2) -> void:
-	v.draw_texture_rect(RunnerSourcePixels.render_cell(PIER_PATH,Rect2i(source)),Rect2(p.round(),source.size),false)
+	if wharf_sheet==null:wharf_sheet=load(PIER_PATH)
+	v.draw_texture_rect_region(wharf_sheet,Rect2(p.round(),source.size),Rect2(source.position*2.,source.size*2.),Color.WHITE,false,true)
 
 static func draw_pier_wall(v,p: Vector2) -> void:
 	pier_piece(v,PIER_WALL,p)

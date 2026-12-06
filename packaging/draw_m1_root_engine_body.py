@@ -1,325 +1,238 @@
-"""Prepare the project-owned Root Engine paintover for Mission 1.
+"""Register the Root Engine's rigid chassis, independently drawn limbs and broken poses.
 
-Pass the original RGBA concept PNG exported from ImageGen. This produces a
-full-resolution keyed atlas. Boots and combat sockets keep their registration
-in live poses. The contact sheet provides distinct actions and a broken resting silhouette.
+Run from any directory. Original art plates live under docs/art-sources/root-engine.
+The floor, left/right sockets and core stay in the game's original world coordinates.
 """
-import argparse
 import hashlib
 import json
+from math import atan2, cos, pi, sin, sqrt
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance
 
 
-ASSETS = Path(__file__).resolve().parents[1] / "assets"
-CELL = (324, 304)
-PIVOT = (165, 296)
-SIZE = (310, 284)
-OFFSET = (10, 12)
-PORTS = [(-73, -151), (100, -152)]
+ROOT = Path(__file__).resolve().parents[1]
+ART = ROOT / "docs/art-sources/root-engine"
+ASSETS = ROOT / "assets"
+CELL = (384, 304)
+DENSITY = 1.25
+RASTER = (480, 380)
+PIVOT = (205, 296)
+PORTS = ((-73, -151), (100, -152))
 CORE = (28, -119)
-# Centers measured on the contact sheet at 630×420, left socket, chest,
-# right socket. The mesh preserves these physical points across body poses.
-KEY_MOUNTS = [
-    ((57, 98), (113, 112), (160, 96)),
-    ((269, 95), (322, 108), (369, 95)),
-    ((475, 113), (526, 131), (578, 105)),
-    ((54, 293), (116, 308), (164, 295)),
-    ((266, 304), (322, 322), (374, 303)),
-]
-# Per-cell centers in the new 512px pose keys. The hit locations remain the
-# same when the chassis gets low for a dash or raises a foot for the roots.
-PHASE_MOUNTS = [
-    ((154,302),(285,353),(386,283)),
-    ((111,184),(264,265),(381,229)),
-    ((147,247),(294,292),(392,247)),
-    ((142,208),(290,285),(394,246)),
-    ((84,246),(191,275),(307,266)),
-    ((108,314),(237,273),(353,229)),
-]
+# Foreground hand action and far hand counterpose for each beat. Each shoulder
+# attaches to the same rivet on every frame; the trunk never tilts or stretches.
+ACTIONS = (
+    ("stand",3,0,1), ("breathe",3,0,1),
+    ("root_lift",4,3,2), ("port_draw",3,4,1), ("port_brace",3,1,1),
+    ("port_fire",0,2,1), ("rest",0,3,1), ("root_release",2,3,2),
+    ("root_windup",1,1,2), ("root_strike",2,0,2),
+    ("charge_windup",1,4,3), ("stride_reach",5,1,3),
+    ("recover",3,4,3), ("buckle",4,0,3),
+    ("broken",None,None,3), ("wreck",None,None,3),
+    ("root_idle",3,0,2), ("charge_idle",3,0,3),
+    ("stride_contact",0,5,3), ("stride_compress",3,2,3),
+    ("stride_pass",4,3,3), ("root_draw",4,1,2),
+    ("charge_draw",4,4,3), ("shield_settle",0,3,2),
+)
+INK = "#322226"
+BRASS = "#a16742"
 
 
-def opaque_art(source):
-    image = source.convert("RGBA")
-    alpha = image.getchannel("A").point(lambda value: 255 if value >= 144 else 0)
-    alpha = alpha.filter(ImageFilter.MedianFilter(3))
-    image.putalpha(alpha)
-    image = image.crop(alpha.getbbox())
-    # Take the regular paint clusters into the game pixel grid and keep hard alpha.
-    image = image.resize(SIZE, Image.Resampling.LANCZOS)
-    alpha = image.getchannel("A").point(lambda value: 255 if value >= 128 else 0)
-    color = ImageEnhance.Contrast(image.convert("RGB")).enhance(1.12)
-    color = color.quantize(colors=128, dither=Image.Dither.NONE).convert("RGBA")
-    color.putalpha(alpha)
-    boundary = ImageChops.subtract(alpha, alpha.filter(ImageFilter.MinFilter(3)))
-    ink = Image.new("RGBA", SIZE, "#3a2822")
-    ink.putalpha(boundary.point(lambda value: round(value * .55)))
-    color.alpha_composite(ink)
-    color.putalpha(alpha)
-    return color
+def units(value):
+    return round(value*DENSITY)
 
 
-def live_pose(base, crown_x, crown_y, knee):
-    out = Image.new("RGBA", CELL)
-    top_x, top_y = OFFSET
-    for y in range(base.height):
-        # Zero displacement in the socket band; the stump ends stay planted.
-        crown_weight = max(0, 1 - y / 108) ** 1.4
-        knee_weight = max(0, 1 - abs(y - 228) / 52)
-        drift = crown_x * crown_weight + knee * knee_weight
-        draw_y = top_y + y + round(crown_y * crown_weight)
-        # The downward shift can leave single-row holes. Span to the next row.
-        next_weight = max(0, 1 - (y + 1) / 108) ** 1.4
-        end_y = top_y + y + 1 + round(crown_y * next_weight)
-        line = base.crop((0, y, base.width, y + 1))
-        for dest_y in range(draw_y, max(draw_y + 1, end_y)):
-            out.alpha_composite(line, (top_x + round(drift), dest_y))
+def rasterize(source, size, copy_limit=162):
+    """Supersample genuine source ink and keep binary alpha at the crop edge."""
+    pic = source.resize(size, Image.Resampling.LANCZOS)
+    alpha = pic.getchannel("A").point(lambda a: 255 if a >= 131 else 0)
+    rgb = pic.convert("RGB").quantize(colors=copy_limit, dither=Image.Dither.NONE).convert("RGBA")
+    rgb.putalpha(alpha)
+    out = Image.new("RGBA",size)
+    out.paste(rgb, mask=alpha)
     return out
 
 
-def clean_alpha(sprite):
-    sprite = sprite.convert("RGBA")
-    alpha = sprite.getchannel("A").point(lambda value: 255 if value >= 150 else 0)
-    sprite.putalpha(alpha.filter(ImageFilter.MedianFilter(3)))
-    return sprite
+def plate(img, piece, at):
+    img.alpha_composite(piece, (units(at[0]), units(at[1])))
 
 
-def authored_pose(sheet, index, phase_key=False):
-    raw_x, raw_y = index % 3 * 512, index // 3 * 512
-    sprite = clean_alpha(sheet.crop((raw_x, raw_y, raw_x + 512, raw_y + 512)))
-    bounds = sprite.getbbox()
-    if index == 5 and not phase_key:
-        art = sprite.crop(bounds)
-        # The separate wreck drawing keeps its proportions and broken plates.
-        art.thumbnail((306, 218), Image.Resampling.LANCZOS)
-        result = Image.new("RGBA", CELL)
-        result.alpha_composite(art, ((CELL[0] - art.width) // 2, PIVOT[1] - art.height))
-        return clean_alpha(result)
-
-    columns = [6, 92, 193, 265, 319]
-    rows = [[9, 144, 177, 296], [9, 144, 177, 296],
-            [33, 144, 177, 296], [9, 144, 177, 296], [30, 144, 177, 296]]
-    if phase_key:
-        crown = [28,7,19,17,36,10]
-        dest_y = [crown[index],144,177,296]
-        source = PHASE_MOUNTS[index]
-    else:
-        dest_y = rows[index]
-        source = [(round(x * 1536 / 630 - raw_x), round(y * 1024 / 420 - raw_y))
-                  for x, y in KEY_MOUNTS[index]]
-    source_x = [bounds[0], *[x for x, _ in source], bounds[2]]
-    left, core, right = [y for _, y in source]
-    source_y = [[bounds[1]] * 5,
-                [left, left, core - 33, right, right],
-                [left + 33, left + 33, core, right + 33, right + 33],
-                [bounds[3]] * 5]
-    mesh = []
-    for row in range(3):
-        for col in range(4):
-            a, b = source_x[col:col+2]
-            y00, y01 = source_y[row][col:col+2]
-            y10, y11 = source_y[row+1][col:col+2]
-            dest = (columns[col], dest_y[row], columns[col+1], dest_y[row+1])
-            mesh.append((dest, (a,y00,a,y10,b,y11,b,y01)))
-    posed = clean_alpha(sprite.transform(CELL, Image.Transform.MESH, mesh, Image.Resampling.BICUBIC))
-    if phase_key and posed.getbbox()[3]!=PIVOT[1]:
-        # Seat the sole without moving any of the chest/port registration.
-        sole = posed.crop((0,177,CELL[0],posed.getbbox()[3]))
-        sole = clean_alpha(sole.resize((CELL[0],PIVOT[1]-177),Image.Resampling.BICUBIC))
-        posed.paste((0,0,0,0),(0,177,CELL[0],CELL[1]))
-        posed.alpha_composite(sole,(0,177))
-    return posed
+def make_limbs():
+    master = Image.open(ART/"articulated-limbs.png").convert("RGBA")
+    result = {}
+    for index in range(6):
+        left,top = index%3*256,index//3*256
+        cell = master.crop((left,top,left+256,top+256))
+        for far,scale in ((False,.695),(True,.59)):
+            side = units(256*scale)
+            limb = rasterize(cell,(side,side))
+            if far:
+                shade=ImageEnhance.Brightness(limb.convert("RGB")).enhance(.84).convert("RGBA")
+                shade.putalpha(limb.getchannel("A"))
+                limb=shade
+            # Pivots in art are on actual bolts, independent of each hand silhouette.
+            joint = (140.,187.) if far else (308.,187.)
+            at=(joint[0]-scale*221,joint[1]-scale*50)
+            result[index,far] = limb,at
+    return result
 
 
-def stress(source, phase, intensity):
-    """Trace bark splits and hot seams without displacing the sockets."""
-    ink = Image.new("RGBA", CELL)
-    pen = ImageDraw.Draw(ink)
-    cracks = [
-        [(154, 109), (162, 121), (150, 135), (156, 151), (138, 166)],
-        [(211, 128), (225, 144), (216, 153), (225, 166), (214, 176)],
-        [(248, 187), (237, 197), (244, 212), (231, 223), (230, 244)],
-        [(166, 190), (155, 201), (164, 213), (151, 220), (145, 240)],
-    ]
-    for i, crack in enumerate(cracks[:phase+1]):
-        pen.line(crack, fill="#392321", width=4)
-        pen.line(crack[1:], fill=("#a56139" if i > intensity else "#f4a85d"), width=2)
-        if phase == 3 and i <= intensity:
-            pen.point(crack[2], fill="#ffedaf")
-    ink.putalpha(ImageChops.multiply(ink.getchannel("A"), source.getchannel("A")))
-    out = source.copy()
-    out.alpha_composite(ink)
-    return out
+def phase_seams(chassis,phase,beat):
+    # A burst boiler sheds the right mushroom cap in the final phase. Splintered
+    # fibers remain on its rooted stalk; the pressure shell underneath is rigid.
+    if phase==3:
+        edge=[(291,67),(299,69),(304,64),(307,68),(312,62),(316,66),(320,58),(324,63)]
+        cutoff=[(279,22),(354,22),(354,65),*edge[::-1],(279,67)]
+        pen=ImageDraw.Draw(chassis)
+        pen.polygon([(units(x),units(y)) for x,y in cutoff],fill=(0,0,0,0))
+        pen.line([(units(x),units(y+1)) for x,y in edge[1:-1]],fill="#dd9a60",width=2)
+    layer=Image.new("RGBA", RASTER)
+    pen=ImageDraw.Draw(layer)
+    if phase==2:
+        cap_crack=[(308,31),(311,37),(307,42),(312,47),(311,52),(317,57)]
+        pen.line([(units(x),units(y)) for x,y in cap_crack],fill="#71362e",width=3)
+        pen.line([(units(x+1),units(y+1)) for x,y in cap_crack[2:5]],fill="#e3a04e",width=1)
+    split=[[(172,114),(178,118),(176,126),(181,133),(177,141)],
+           [(251,127),(261,134),(259,140),(264,149)],
+           [(226,205),(217,216),(220,222),(216,229),(211,231)],
+           [(318,109),(324,115),(322,120),(326,126)]]
+    level=3 if phase==3 else 2
+    for i,line in enumerate(split[:level+1]):
+        points=[(units(x),units(y)) for x,y in line]
+        pen.line(points, fill="#4d3132", width=units(3))
+        pen.line(points[1:], fill="#e39749" if phase==3 else "#aa6941", width=units(1))
+        if phase==3 and i%2==0:
+            pen.line(points[1:3], fill="#faba5a", width=units(1))
+    # The two exhaust slots on the right neck brighten while actually charging.
+    if beat in ("charge_windup","root_windup","port_brace","stride_reach"):
+        for x in (282,287,292):
+            pen.line([(units(x),units(110)),(units(x+2),units(107))],fill="#ffc373",width=2)
+    chassis.alpha_composite(layer)
 
 
-def fittings():
-    """Draw mounted optics and the service crate on a shared brass ramp."""
-    ink, shadow, bronze, copper, rim = "#2d2023", "#493029", "#895039", "#c0814a", "#efbd72"
-    sheet = Image.new("RGBA", (128 * 4, 128 * 4))
-    for index in range(15):
-        icon = Image.new("RGBA", (64, 64))
-        draw = ImageDraw.Draw(icon)
-        if index == 14:
-            outline = [(13, 24), (44, 24), (51, 30), (51, 42), (45, 48), (13, 48),
-                       (8, 43), (8, 30)]
-            draw.polygon(outline, fill=ink)
-            draw.polygon([(13, 26), (43, 26), (49, 31), (49, 41), (44, 45), (14, 45),
-                          (10, 41), (10, 31)], fill=bronze)
-            draw.line([(12, 30), (16, 27), (43, 27), (48, 31)], fill=rim, width=2)
-            draw.rectangle((16, 29, 40, 42), fill=shadow)
-            draw.rectangle((20, 31, 36, 40), fill="#51847b")
-            draw.line([(21, 36), (25, 36), (29, 33), (35, 33)], fill="#cfebbc", width=2)
-            for x in range(16, 43, 5):
-                draw.rectangle((x, 43, x + 2, 47), fill=copper)
-                draw.point((x, 43), fill=rim)
-        elif index >= 12:
-            lit = index == 13
-            draw.polygon([(12, 62), (17, 57), (30, 57), (30, 9), (36, 5), (41, 8),
-                          (41, 12), (36, 12), (36, 57), (44, 57), (48, 62)],
-                         fill=ink)
-            draw.line([(17, 60), (34, 60), (34, 11), (38, 8)], fill=copper, width=2)
-            draw.line([(32, 15), (32, 52)], fill=bronze, width=1)
-            draw.polygon([(41, 10), (49, 10), (56, 15), (56, 30), (49, 35), (41, 35),
-                          (37, 30), (37, 15)], fill=ink)
-            draw.polygon([(42, 12), (49, 12), (53, 16), (53, 29), (49, 32), (42, 32),
-                          (39, 28), (39, 16)], fill=copper)
-            draw.rectangle((40, 17, 52, 27), fill="#f1a847" if lit else "#52484b")
-            draw.rectangle((44, 17, 49, 27), fill="#fff0a9" if lit else "#6e5850")
-            draw.line([(42, 16), (42, 28), (45, 31), (50, 28), (50, 16)], fill=bronze)
-            draw.line([(40, 15), (43, 12), (48, 12)], fill=rim)
-        elif index >= 10:
-            ready = index == 10
-            draw.polygon([(5, 30), (14, 17), (49, 17), (59, 30), (59, 55),
-                          (51, 62), (10, 62), (5, 55)], fill=ink)
-            draw.polygon([(8, 31), (16, 20), (48, 20), (56, 31), (56, 54),
-                          (49, 59), (12, 59), (8, 54)], fill=shadow)
-            draw.polygon([(10, 31), (17, 22), (47, 22), (54, 31), (50, 36), (14, 36)],
-                         fill=bronze if ready else shadow)
-            draw.line([(10, 31), (17, 22), (47, 22), (54, 31)], fill=rim if ready else copper, width=2)
-            draw.line([(11, 49), (53, 49)], fill=bronze, width=10)
-            for x in (14, 47):
-                draw.rectangle((x, 30, x + 3, 56), fill=copper)
-                draw.point((x + 1, 33), fill=rim)
-            draw.rectangle((23, 37, 40, 54), fill=ink)
-            draw.rectangle((25, 39, 38, 52), fill="#46746a" if ready else shadow)
-            if ready:
-                draw.line([(31, 41), (31, 50)], fill="#ccedb8", width=2)
-                draw.line([(27, 45), (36, 45)], fill="#ccedb8", width=2)
+def compose():
+    src=Image.open(ART/"chassis.png").convert("RGBA")
+    body=rasterize(src,(units(302),units(302*src.height/src.width)))
+    limbs=make_limbs()
+    ruins=Image.open(ART/"collapse.png").convert("RGBA")
+    result=[]
+    for index,(name,near,far,phase) in enumerate(ACTIONS):
+        canvas=Image.new("RGBA",RASTER)
+        if name in ("buckle","broken","wreck"):
+            stage=("buckle","broken","wreck").index(name)
+            art=ruins.crop((480*stage,0,480*(stage+1),420))
+            art=art.crop(art.getbbox())
+            width=units((295,315,326)[stage])
+            art=rasterize(art,(width,round(width*art.height/art.width)))
+            canvas.alpha_composite(art,(units(PIVOT[0])-width//2,units(PIVOT[1])-art.height))
         else:
-            open_core = index in (4, 5)
-            shut_core = index in (3, 6, 7)
-            spent = index in (2, 8, 9)
-            armed = index == 1
-            rx, ry = (17, 20) if open_core or shut_core else (12, 12)
-            cx, cy = 32, 32
-            ring = [(cx-rx, cy-ry+7), (cx-rx+7, cy-ry), (cx+rx-7, cy-ry),
-                    (cx+rx, cy-ry+7), (cx+rx, cy+ry-7), (cx+rx-7, cy+ry),
-                    (cx-rx+7, cy+ry), (cx-rx, cy+ry-7)]
-            draw.polygon(ring, fill=ink)
-            draw.line(ring + [ring[0]], fill=shadow, width=2)
-            draw.line(ring[:4], fill=rim if open_core or armed else copper, width=2)
-            draw.line(ring[4:8], fill=bronze, width=2)
-            if open_core or armed or index == 0:
-                hot = open_core or armed
-                glass = "#df7b37" if hot else "#356b6c"
-                hi = "#fff0a9" if hot else "#97cbc2"
-                lx, ly = rx-5, ry-5
-                draw.ellipse((cx-lx, cy-ly, cx+lx, cy+ly), fill=glass)
-                draw.ellipse((cx-lx+4, cy-ly+4, cx+lx-4, cy+ly-4), fill=hi)
-                draw.line([(cx-lx, cy+4), (cx-4, cy+ly), (cx+5, cy+ly)], fill=shadow, width=2)
-                draw.line([(cx, cy-ly), (cx, cy+ly)], fill=copper, width=1)
-                if index == 5:
-                    draw.line([(cx-4, cy-8), (cx+2, cy-2), (cx-2, cy+4), (cx+4, cy+9)],
-                              fill="#fff9d5", width=2)
-            elif shut_core:
-                draw.polygon([(20, 25), (23, 18), (41, 18), (44, 25), (41, 43), (23, 43)], fill=bronze)
-                draw.line([(22, 27), (32, 35), (42, 27)], fill=copper, width=2)
-                draw.line([(22, 22), (31, 28), (42, 22)], fill=rim, width=1)
-                if index == 7:draw.line([(30, 32), (33, 38), (30, 44)], fill=ink, width=2)
-            if not spent:
-                bolt_y = cy - ry + 4
-                for bolt_x in (cx - rx + 6, cx + rx - 6):
-                    draw.point((bolt_x, bolt_y), fill="#f6cc88")
-                    draw.point((bolt_x + 1, bolt_y + 1), fill=shadow)
-                for rib_y in range(cy + 2, cy + ry - 3, 4):
-                    draw.line([(cx-rx+1,rib_y),(cx-rx+3,rib_y-1)], fill=copper)
-                    draw.line([(cx+rx-3,rib_y),(cx+rx-1,rib_y+1)], fill=shadow)
-            if spent:
-                draw.line([(cx-7, cy-7), (cx+2, cy-3), (cx-2, cy+4), (cx+6, cy+8)],
-                          fill=bronze, width=2)
-                draw.line([(cx+1, cy+7), (cx+7, cy+9)], fill="#bf6239", width=2)
-        sheet.alpha_composite(ImageOps.scale(icon, 2, Image.Resampling.NEAREST),
-                             (index % 4 * 128, index // 4 * 128))
-    sheet.save(ASSETS / "m1-root-engine-hardware.png", optimize=True)
+            canvas.alpha_composite(body,(units(58),units(PIVOT[1])-body.height))
+            if phase>1:phase_seams(canvas,phase,name)
+            for far_side,kind in ((True,far),(False,near)):
+                part,at=limbs[kind,far_side]
+                plate(canvas,part,at)
+            if name=="breathe":
+                # Only the two copper vent slits catch a little light. The planted
+                # boots, shoulder bolts, crown and rigid shell do not move at rest.
+                pen=ImageDraw.Draw(canvas)
+                for x,y in [(274,123),(278,121),(282,120)]:
+                    pen.line([(units(x),units(y)),(units(x+2),units(y-2))],fill="#d09a58",width=1)
+        result.append(canvas)
+    return result
+
+
+def ellipse(draw,cx,cy,rx,ry,colour):
+    draw.ellipse((cx-rx,cy-ry,cx+rx,cy+ry),fill=colour)
+
+
+def fitting(index):
+    """A turned bronze flange, three-bore nozzle or iris and torn metal."""
+    im=Image.new("RGBA",(128,128))
+    pen=ImageDraw.Draw(im)
+    cx,cy=64,64
+    core = index in (3,4,5,6,7)
+    rx,ry=(38,43) if core else (32,30)
+    if index==9:rx,ry=31,24
+    metal=["#493137","#694336","#925d41","#b9794a","#d39657","#f4bb6d","#ffe0a0"]
+    for y in range(cy-ry-2,cy+ry+3):
+        for x in range(cx-rx-2,cx+rx+3):
+            u,v=(x-cx)/rx,(y-cy)/ry
+            r=sqrt(u*u+v*v)
+            if r>1:continue
+            a=atan2(v,u)
+            if r>.95: colour=INK
+            elif r<.72: colour="#38272b"
+            else:
+                light=(1+cos(a+2.45))*.5
+                bevel=1 if .81<r<.88 else (-2 if r<.76 or r>.91 else 0)
+                colour=metal[max(0,min(6,round(1+light*3.8)+bevel))]
+            im.putpixel((x,y),tuple(bytes.fromhex(colour[1:]))+(255,))
+    for i in range(8):
+        a=pi*(i*2+1)/8
+        x,y=round(cx+cos(a)*rx*.835),round(cy+sin(a)*ry*.835)
+        ellipse(pen,x,y,3,3,INK);ellipse(pen,x-1,y-1,2,2,BRASS)
+        pen.point((x-1,y-2),fill="#f5c677")
+        pen.point((x,y+1),fill="#48332c")
+    if index in (0,1):
+        hot=index==1
+        for dx,dy in [(-8,-5),(8,-5),(0,9)]:
+            ellipse(pen,cx+dx,cy+dy,7,8,"#b47544")
+            ellipse(pen,cx+dx,cy+dy,6,7,"#301f2b")
+            ellipse(pen,cx+dx-1,cy+dy+2,4,4,"#ef8d43" if hot else "#446265")
+            if hot:pen.line([(cx+dx-2,cy+dy+1),(cx+dx,cy+dy-2)],"#ffe6a0",width=2)
+    elif index in (2,8,9):
+        star=[(cx-15,cy-6),(cx-8,cy-14),(cx-4,cy-9),(cx+6,cy-14),
+              (cx+7,cy-5),(cx+15,cy+1),(cx+5,cy+3),(cx+4,cy+13),(cx-3,cy+6),(cx-13,cy+10)]
+        pen.polygon(star,fill="#241d25")
+        pen.line(star[3:6],fill="#cb8650",width=2)
+        pen.line([(cx+9,cy+5),(cx+19,cy+11),(cx+22,cy+22)],fill="#4c302e",width=3)
+    elif index in (4,5):
+        ellipse(pen,cx,cy,24,28,"#9a5a37")
+        pen.polygon([(cx,cy-25),(cx+12,cy-13),(cx+18,cy+10),(cx+1,cy+24),(cx-16,cy+11),(cx-14,cy-10)],fill="#cc732f")
+        pen.polygon([(cx,cy-24),(cx+7,cy-4),(cx+1,cy+22),(cx-11,cy+6)],fill="#f1a442")
+        pen.polygon([(cx,cy-19),(cx+3,cy-5),(cx-3,cy+5),(cx-6,cy+4)],fill="#ffe6a3")
+        if index==5:pen.line([(61,46),(66,58),(61,68),(67,78)],fill="#fff2be",width=2)
+    else:
+        for i in range(5):
+            a=i*2*pi/5-.65
+            points=[(cx+round(cos(a+t)*r),cy+round(sin(a+t)*r*1.12)) for t,r in [(0,24),(.69,23),(.92,6),(.7,0)]]
+            pen.polygon(points,fill=metal[2+(i%2)])
+            pen.line(points[:2],fill=metal[5],width=2);pen.line(points[2:],fill=INK,width=2)
+        if index in (6,7):
+            pen.line([(61,47),(64,56),(60,61),(67,72),(66,78)],fill="#3d2830",width=3)
+            pen.line([(64,57),(61,62),(67,70)],fill="#e88e48" if index==7 else BRASS,width=1)
+    return im
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("reference", type=Path)
-    parser.add_argument("keys", type=Path, help="Six separately drawn production poses")
-    parser.add_argument("phase_keys", type=Path, help="Six stance, windup and attack keys for phases two and three")
-    args = parser.parse_args()
-    source = args.reference
-    base = opaque_art(Image.open(source))
-    key_sheet = Image.open(args.keys)
-    assert key_sheet.size == (1536, 1024)
-    stride_a, stride_b, windup, release, recovery, wreck = [
-        authored_pose(key_sheet, index) for index in range(6)
-    ]
-    neutral = live_pose(base, 0, 0, 0)
-    frames = [
-        neutral, live_pose(base, 1, -2, 0), stride_a, stride_b,
-        windup, release, recovery, stress(recovery, 2, 1),
-        stress(windup, 2, 0), stress(release, 2, 2),
-        stress(windup, 3, 2), stress(stride_a, 3, 2),
-        stress(recovery, 3, 3), stress(windup, 3, 1),
-        stress(wreck, 2, 0), wreck,
-    ]
-    phase_keys = Image.open(args.phase_keys)
-    assert phase_keys.size == (1536, 1024)
-    phase_poses = [stress(authored_pose(phase_keys,index,phase_key=True),
-                          2 if index<3 else 3,index%3)
-                   for index in range(6)]
-    frames[8:12] = [phase_poses[index] for index in (1,2,4,5)]
-    frames.extend([phase_poses[0],phase_poses[3]])
-    source_cell = (CELL[0] * 2, CELL[1] * 2)
-    sheet = Image.new("RGBA", (source_cell[0] * 4, source_cell[1] * ((len(frames)+3)//4)))
-    hashes = []
-    for index, frame in enumerate(frames):
-        cell = ImageOps.scale(frame, 2, Image.Resampling.NEAREST)
-        left, top = index % 4 * source_cell[0], index // 4 * source_cell[1]
-        bounds = cell.getbbox()
-        assert bounds and abs(bounds[3] - PIVOT[1] * 2) <= 2, (index, bounds)
-        sheet.alpha_composite(cell, (left, top))
-        hashes.append(hashlib.sha256(cell.tobytes()).hexdigest())
-    assert len(set(hashes)) == len(frames)
-    fittings()
-    target = ASSETS / "m1-root-engine-body.png"
-    sheet.save(target, optimize=True)
-    provenance = {
-        "source": "Original Aion Endless Run Root Engine reference, re-inked with OpenAI ImageGen, selected and registered in the project pixel pipeline.",
-        "reference_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
-        "authored_key_sheet_sha256": hashlib.sha256(args.keys.read_bytes()).hexdigest(),
-        "phase_key_sheet_sha256": hashlib.sha256(args.phase_keys.read_bytes()).hexdigest(),
-        "distinct_frames": len(frames),
-        "columns": 4,
-        "frame_hashes": hashes,
-        "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
-        "source_cell": list(source_cell),
-        "draw_cell": list(CELL),
-        "floor_pivot": list(PIVOT),
-        "ports": PORTS,
-        "core": list(CORE),
-        "idle": [0, 1],
-        "stride": [2, 3],
-        "windup": [4, 8, 10],
-        "release": [5, 9, 11],
-        "recover": [6, 7, 12],
-        "collapse": [12, 13, 14, 15],
-    }
-    (ASSETS / "m1-root-engine-body-PROVENANCE.json").write_text(json.dumps(provenance, indent=2) + "\n")
+    frames=compose()
+    sheet=Image.new("RGBA",(4*RASTER[0],((len(frames)+3)//4)*RASTER[1]))
+    for n,frame in enumerate(frames):
+        sheet.alpha_composite(frame,(n%4*RASTER[0],n//4*RASTER[1]))
+    path=ASSETS/"m1-root-engine-body.png"
+    sheet.save(path,optimize=True)
+    damage=Image.open(ART/"service-fittings.png").convert("RGBA")
+    parts=Image.new("RGBA",(512,512))
+    for i in range(15):
+        cel=fitting(i) if i<10 else damage.crop(((i-10)*128,0,(i-9)*128,128))
+        parts.alpha_composite(cel,(i%4*128,i//4*128))
+    parts.save(ASSETS/"m1-root-engine-hardware.png",optimize=True)
+    source = (
+        "Original OpenAI ImageGen production illustrations based on the project-owned "
+        "Root Engine reference: one rigid chassis, six separately drawn limbs and three wrecks. "
+        "Original art plates are under docs/art-sources/root-engine. Rigid alignment at the two "
+        "shoulders. Branching floor roots are separately drawn at their world height."
+    )
+    info={"source":source,
+          "columns":4,"source_cell":RASTER,"draw_cell":CELL,"floor_pivot":PIVOT,
+          "ports":PORTS,"core":CORE,"distinct_frames":len(frames),
+          "poses":[p[0] for p in ACTIONS],"idle":[0,1],"stride":[11,18,19,20],
+          "windup":[4,8,10],"release":[5,9,11],"recover":[6,23,12],
+          "collapse":[12,13,14,15],"sha256":hashlib.sha256(path.read_bytes()).hexdigest(),
+          "frame_hashes":[hashlib.sha256(f.tobytes()).hexdigest() for f in frames]}
+    (ASSETS/"m1-root-engine-body-PROVENANCE.json").write_text(json.dumps(info,indent=2)+"\n")
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     main()

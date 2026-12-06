@@ -232,6 +232,17 @@ static func on_gift_collected(w,item: Dictionary) -> void:
 static func valid_gift(kind: String) -> bool:
 	return CampaignWeapons.canonical_kind(kind) in GIFTS or kind=="relay_part"
 
+## Hand opens the satchel on PRESENT_GIFT, the same instant the pickup leaves.
+## Negative selects the existing folded-hands salute. Beat 2 is the release key.
+static func gift_gesture(age: float, animated: bool) -> int:
+	if not animated:return -1 if age<PRESENT_GIFT else 2
+	if age<PRESENT_GIFT-.18:return -1
+	if age<PRESENT_GIFT-.09:return 0
+	if age<PRESENT_GIFT:return 1
+	if age<PRESENT_GIFT+.12:return 2
+	if age<DROP_GIFT:return 3
+	return 4
+
 static func walk_frame(n: Dictionary, animated: bool) -> int:
 	# Cadence follows physical distance, so a blocked foot never runs in place.
 	return 6+posmod(floori(float(n.get("stride_distance",0.))/WALK_STEP),6) if animated else 6

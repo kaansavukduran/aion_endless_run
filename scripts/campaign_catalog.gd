@@ -9,6 +9,28 @@ const ROW_SHEETS=preload("res://scripts/campaign_row_sheets.gd")
 static var cache: Dictionary={}
 static var painted: Dictionary={}
 static var painted_bytes:=0
+static var keeper_gifts: Texture2D
+const KEEPER_GIFT_CELL := Vector2i(176,184)
+
+## The exact same feet, face and pose-5 satchel origin register every gesture.
+func gift_pose(row: int, beat: int) -> Dictionary:
+	var key: String="keeper-gift:%s:%s" % [row, beat]
+	if cache.has(key):return cache[key]
+	if keeper_gifts==null:keeper_gifts=load("res://assets/cohesion/keeper-gifts.png")
+	var spec: Dictionary=DATA.data.atlases["rescue-npcs"]
+	var f: Dictionary=spec.frames[row][5]
+	var b: Array=f.bounds
+	var pixels:=Vector2i(int(b[2])-int(b[0])+4,int(b[3])-int(b[1])+4)
+	var scale_factor: float=spec.scales[row]
+	var slot:=AtlasTexture.new()
+	slot.atlas=keeper_gifts
+	slot.region=Rect2(Vector2i(beat,row)*KEEPER_GIFT_CELL,pixels)
+	slot.filter_clip=true
+	var start:=Vector2(b[0]-2,b[1]-2)-Vector2(f.origin[0],f.origin[1])
+	cache[key]={"texture":slot,"offset":start*scale_factor,"size":Vector2(pixels)*scale_factor,
+		"source_key":"keeper-gift","source_row":row,"source_frame":beat}
+	return cache[key]
+
 
 static func painted_pose(key: String,row: int,frame: int) -> Dictionary:
 	var bank: Dictionary=COLOR_PASS.data.atlases[key]

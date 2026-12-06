@@ -1,0 +1,12 @@
+{
+  "target_height": 146.48543689320388,
+  "source_height": 292,
+  "cell": [480, 330],
+  "foot": [240, 312],
+  "types": {
+    "shell": {"row": 0, "pivot": [363, 195], "mouth_distance": 59, "hatch_lip": [288, 167]},
+    "wind": {"row": 1, "pivot": [363, 183], "mouth_distance": 83, "hatch_lip": [290, 163]},
+    "drill": {"row": 2, "pivot": [313, 186], "mouth_distance": 91, "hatch_lip": [275, 107]},
+    "skimmer": {"row": 3, "pivot": [111, 81], "mouth_distance": 94, "hatch_lip": [247, 156]}
+  }
+}

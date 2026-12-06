@@ -36,21 +36,60 @@ func check_attack_timing() -> void:
 	var near_port:=CampaignBossPressure.port_point(world,0)
 	var far_port:=CampaignBossPressure.port_point(world,1)
 	var registration: Dictionary=CampaignBossPressure.ART_REGISTRATION.data
-	check(near_port-feet==Vector2(registration.ports[0][0],registration.ports[0][1]) and far_port-feet==Vector2(registration.ports[1][0],registration.ports[1][1]) and CampaignBossPressure.core_point(world)-feet==Vector2(registration.core[0],registration.core[1]),"Combat ports and core are registered to the 2x paintover floor pivot")
+	var authored_near := Vector2(registration.ports[0][0],registration.ports[0][1])
+	var authored_far := Vector2(registration.ports[1][0],registration.ports[1][1])
+	var authored_core := Vector2(registration.core[0],registration.core[1])
+	check(near_port-feet==authored_near and far_port-feet==authored_far
+		and CampaignBossPressure.core_point(world)-feet==authored_core,
+		"Combat ports and core are registered to the rigid chassis floor pivot")
 	M1FinaleForgeArt.prewarm()
 	var body_image: Image=M1FinaleForgeArt.body_atlas.get_image()
 	var cell:=Vector2i(registration.source_cell[0],registration.source_cell[1])
+	var source_scale:=float(cell.x)/float(registration.draw_cell[0])
+	var floor_pixel:=roundi(float(registration.floor_pivot[1])*source_scale)
 	var art_rows:=ceili(float(registration.distinct_frames)/4.)
-	check(body_image.get_size()==Vector2i(cell.x*4,cell.y*art_rows),"All registered 2x poses fit inside the exported sprite sheet")
+	check(body_image.get_size()==Vector2i(cell.x*4,cell.y*art_rows),"All registered parts and poses fit inside the exported sprite sheet")
 	for index in int(registration.distinct_frames):
 		var origin:=Vector2i(index%4,floori(float(index)/4.))*cell
 		var cel:=body_image.get_region(Rect2i(origin,cell))
 		var ink:=cel.get_used_rect()
-		check(ink.size.x>190 and ink.size.y>120 and absi(ink.end.y-int(registration.floor_pivot[1])*2)<=2,"Boss body art is present and planted in registered cel "+str(index))
+		check(ink.size.x>190 and ink.size.y>120 and absi(ink.end.y-floor_pixel)<=1,"Boss body art is present and planted in registered cel "+str(index))
 	for index in 3:
 		var authored: Array=registration.ports[index] if index<2 else registration.core
-		var p:=Vector2i(registration.floor_pivot[0]+authored[0],registration.floor_pivot[1]+authored[1])*2
+		var p:=Vector2i((Vector2(registration.floor_pivot[0]+authored[0],registration.floor_pivot[1]+authored[1])*source_scale).round())
 		check(body_image.get_pixelv(p).a>.99,"Combat fitting "+str(index)+" sits on the occupied body rather than floating")
+	# Resting foliage, hit tint and opening a port must never start a walking
+	# cycle. Anchored shell pixels keep their coordinates even as the claws move.
+	var original_wait: float=world.boss.wait
+	world.boss.wait=.4
+	for clock in [0.,.18,.36,.54,.9,1.12]:
+		world.boss.clock=clock
+		var idle:=M1FinaleForgeArt.registered_index(world,true)
+		check(idle in [0,1],"A planted engine never changes to a stride pose at rest")
+		world.boss.hurt_at=clock
+		check(M1FinaleForgeArt.registered_index(world,true)==idle,"Fire feedback preserves the current heavy-body pose")
+	world.boss.wait=original_wait
+	world.boss.phase=3
+	var stride: Array[int]=[]
+	for step in 4:
+		world.boss.dash=CampaignBossPressure.DASH_TIME-(step*48.+1.)/CampaignBossPressure.DASH_SPEED
+		var index:=M1FinaleForgeArt.registered_index(world,true)
+		check(index not in stride,"Actual dash travel advances an independently drawn hand contact")
+		stride.append(index)
+	world.boss.phase=1;world.boss.dash=0.;world.boss.clock=0.
+	var ref_strip:=Rect2i(Vector2i(233,65),Vector2i(28,36))
+	var base_strip:=body_image.get_region(ref_strip).get_data()
+	for idx in [1,2,3,4,5,7,8,9,10,11,16,17,18,19,20]:
+		var origin:=Vector2i(idx%4,idx/4)*cell
+		check(body_image.get_region(Rect2i(ref_strip.position+origin,ref_strip.size)).get_data()==base_strip,"Rigid frame landmark stays registered during pose "+str(idx))
+	var root_sheet:=M1FinaleForgeArt.root_atlas.get_image()
+	check(root_sheet.get_size()==Vector2i(M1FinaleForgeArt.ROOT_CELL)*Vector2i(8,6),"Eight action cels across four roots with grounded toe and threat-boundary rows")
+	var last_heel:=root_sheet.get_region(Rect2i(Vector2i(7,4)*Vector2i(M1FinaleForgeArt.ROOT_CELL),Vector2i(M1FinaleForgeArt.ROOT_CELL)))
+	check(last_heel.get_used_rect().size.y>=48 and last_heel.get_used_rect().end.y==int(M1FinaleForgeArt.ROOT_FLOOR.y)+1,"The longest grip meets the steep arena grade at a real sole")
+	var profile:=root_sheet.get_region(Rect2i(Vector2i(4,0)*Vector2i(M1FinaleForgeArt.ROOT_CELL),Vector2i(M1FinaleForgeArt.ROOT_CELL)))
+	check(profile.get_used_rect().position.y<=M1FinaleForgeArt.ROOT_FLOOR.y-CampaignBossPressure.ERUPTION_HEIGHT,"The new native root reaches the actual damage height on the first active frame")
+	check(M1FinaleForgeArt.eruption_frame(.2,.8,0.,0.,true)==0 and M1FinaleForgeArt.eruption_frame(.95,.05,0.,0.,true)==3,"Early crack and late growth follow the complete warning")
+	check(M1FinaleForgeArt.eruption_frame(1.,0.,.25,0.,true)==4 and M1FinaleForgeArt.eruption_frame(1.,0.,.02,0.,false)==4,"The full damaging silhouette remains visible in reduced motion")
 	var startup:=M1FinaleForgeArt.registered_index(world,true)
 	world.boss.windup=.4
 	var warning:=M1FinaleForgeArt.registered_index(world,true)

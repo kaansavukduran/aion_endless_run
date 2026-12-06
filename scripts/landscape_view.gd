@@ -2,33 +2,41 @@ class_name RunnerLandscapeView
 extends RefCounted
 const SOURCE := "res://assets/aionverse-landscapes.png" # Path only: pixels come from RunnerSourcePixels.
 const META=preload("res://assets/LANDSCAPE-PROVENANCE.json")
-var panels: Array[Texture2D]=[]
+const BIOMES := ["desert","snow","swamp","city","forest","volcano"]
+var recent_panels: Dictionary = {}
 
-func prepare() -> void:
-	if not panels.is_empty():return
-	var image:=RunnerSourcePixels.image(SOURCE)
-	if image.is_compressed():image.decompress()
-	for region in META.data.panels:
-		panels.append(RunnerSourcePixels.render_texture(image.get_region(Rect2i(region[0],region[1],region[2],region[3]))))
+func panel(kind: int, running: bool) -> Texture2D:
+	if running and RunnerDeferredArt.available():
+		if recent_panels.has(kind):return recent_panels[kind]
+		var path := "res://assets/runner-panorama-%s.png"%BIOMES[kind]
+		var texture := load(path) as Texture2D
+		if recent_panels.size()>=2:recent_panels.erase(recent_panels.keys()[0])
+		recent_panels[kind]=texture
+		return texture
+	var crop: Array=META.data.panels[kind]
+	return RunnerSourcePixels.render_cell(SOURCE,Rect2i(crop[0],crop[1],crop[2],crop[3]))
 
-func panorama(host,kind: int,scroll: float,night: float,alpha: float=1.0,minimum_height: float=0.) -> void:
-	prepare()
-	var texture: Texture2D=panels[kind]
-	# Uniform scaling preserves the drawings in both orientations. Mirror the
-	# alternating repeat at its shared edge, avoiding a discontinuous atlas seam.
-	var height: float=ceilf(maxf(host.ground,minimum_height))
-	var width: float=roundf(height*texture.get_width()/texture.get_height())
-	var travel: float=scroll*.13
-	var index: int=floori(travel/width)
-	var offset: float=floorf(fposmod(travel,width))
+## One anchored painting per biome: a large tree or observatory can never reflect
+## into itself at a tile seam. The longitudinal travel stays under 0.04 world px/px.
+static func framing(source: Vector2,view_width: float,height: float,progress: float) -> Rect2:
+	var scale:=maxf(height/source.y,view_width*1.14/source.x)
+	var extent: Vector2=(source*scale).ceil()
+	var excess:=maxf(0.,extent.x-view_width)
+	var travel:=minf(excess,RunnerWorld.BIOME_DISTANCE*.04)
+	var left: float=(excess-travel)*.5+travel*clampf(progress,0.,1.)
+	return Rect2(Vector2(-roundf(left),height-extent.y),extent)
+
+func panorama(host,kind: int,_scroll: float,night: float,alpha: float=1.0,minimum_height: float=0.) -> void:
+	var running: bool=host.world.state!="ready"
+	var texture:=panel(kind,running)
+	var progress:=.5
+	if running and host.decorative_motion():
+		# An outgoing biome keeps its final framing through the crossfade.
+		progress=1. if kind!=host.world.biome() else fposmod(host.world.distance,RunnerWorld.BIOME_DISTANCE)/RunnerWorld.BIOME_DISTANCE
+	var bounds:=framing(texture.get_size(),host.scene_w,ceilf(maxf(host.ground,minimum_height)),progress)
 	var tint:=Color.WHITE.lerp(Color("7580ae"),night*.62)
 	tint.a=alpha
-	for n in range(-1,ceili(host.scene_w/width)+2):
-		var x: float=n*width-offset
-		var mirrored: bool=posmod(index+n,2)==1
-		host.draw_set_transform(Vector2(x+width if mirrored else x,0),0,Vector2(-1 if mirrored else 1,1))
-		host.draw_texture_rect(texture,Rect2(0,0,width+1,height),false,tint)
-	host.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	host.draw_texture_rect(texture,bounds,false,tint)
 
 func foreground(host,scroll: float,night: float,biome_override: int=-1) -> void:
 	var spacing:=350.0
