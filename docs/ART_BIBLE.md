@@ -1,5 +1,15 @@
 # Aion Endless Run · Sanat ve animasyon kuralları
 
+## 0.76.0 · Görünür piksel ve hareket
+
+- Her çizimi Aion ile aynı kamera ölçeğinde kontrol et. Paftanın saydam kenarları çıkarıldığında görünen ayrıntıyı, zemine dayanan noktayı ve malzemenin bir önceki karedeki tonunu karşılaştır. Dosyanın kenar uzunluğu yalnızca ilk kontroldür. `packaging/inspect_visual_assets.py` tüm PNG’lerin görünür sınırlarını kaydeder, kayıtlı animasyon hücrelerinde düşük çözünürlükten tam sayı büyütmeyi ayrıca arar.
+- Görsel kanıtta eski ve yeni sürümün aynı kamerasını kullan. Dikey ve yatay telefon kadrajlarını ayrı incele. [Sahne karşılaştırmaları](evidence-art-076/README.md)
+- Saha düşmanlarının 216 karesi ve 47 çevre karesi mevcut özgün kaynaklardan daha yüksek ayrıntıyla yeniden kaydedildi. Yirmi eşya, bölge zeminleri, mekanizma ve NPC teslim pozu aynı kamera ile incelenir. Parçaları bağlayan civata, metal kıvrımı ve ahşap uçları yakın planda okunmalı. Işığı çevredeki fenerle ilişkilendir. [Saha referansı](art-source/m1-field-mechanism-keys.png)
+- Atölye sayfası, Dede’nin elinden çıkmış kömür kalem çalışmasıdır. İnce yapım çizgileri atış hedefi ve platformun arkasında kalır. Kıyı ve arena için dikey kadrajlar ayrı çizimdir. Diğer bölümlerde dikey kırpma, kamera sınırları ve saldırı okunurluğu birlikte denenir. [Manzara kaynakları](art-sources/m1-painted-scenery.md)
+- Dört aracın arka gövdesi ve paletleri kabinin her pozunda aynı çizgidedir. Namluyu bağımsız döndür. Binme sırasında yolcuyu kapak örter. Kapalı kabin şeffaflık, arkaya nişan ve yolcu eşliğiyle birlikte sınanır. `tests/render_vehicle_cabins.gd` bu durumların görüntü tamponlarını karşılaştırır.
+- Kök Motoru’nun hareketini çatlak metal, mafsal ve kök parmakları taşır. Kökler uyarıdan sonra zemindeki aynı noktadan doğar ve çekilir. Enkaz ayrı çizimlerden oluşur. Kovanın pervanesi şaftından kopana kadar gövdesiyle iner. Kovan yere değdiği anda bal peteği açılır. [Kök Motoru kaynakları](art-sources/root-engine) · [Kovan çarpışma pozları](art-source/m1-hive-ground-impact.png)
+- Tavşan koşusundaki alevler iki katmana ayrılır. Namlu parlamaları silahın ağzına oturur. Light’ın dil boyları ile roketin sekiz patlama karesi kendi oyun ölçeklerinde çizilir. Sonsuz koşudaki altı manzara ve bölgesel nesneler yalnız o modun paketinde dağıtılır.
+
 ## 0.71.2 · Rota levhaları ve arka plan hareketi
 
 Rota levhalarının iki durumu 192×128 kaynak karelerde çizilir ve 88×38 görünür dünya birimine oturur. Kıyı ve rota girişlerindeki levhalar aynı bakır, ahşap ve zemin paletini kullanır. `python3 packaging/draw_m1_route_signs.py` atlası üretir. Kaynak kontrolü görünen levhayı ve ayak hizasını ölçer, tam sayı büyütmeyle çoğaltılmış düşük çözünürlüklü kareleri yakalar.

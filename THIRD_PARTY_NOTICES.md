@@ -1,5 +1,9 @@
 # Third-party notices
 
+## 0.76 Mission 1 artwork
+
+The workshop drawings, landscapes, closed vehicles, field materials and boss key poses in this release were made for this project with AI-assisted illustration, source registration and pixel rendering. Existing project artwork supplies the character models, hive reference and regional enemy poses. The original vehicle plates and key drawings are retained in the repository. [Art register](docs/ART_BIBLE.md) · [In-engine comparisons](docs/evidence-art-076/README.md)
+
 ## 0.23 arcade additions
 
 `assets/arcade-machines.png`, `assets/campaign-melee.png` and `assets/campaign-eren-melee.png` are three new owner-authorized AI-assisted outputs, comprising 48 machine and 36 close-attack drawings. Existing hero reference crops were taken from the approved public project artwork; no unrelated private project files were transferred. Generated PNG bytes are retained unchanged. `ARCADE-MACHINES-PROVENANCE.json` and `CAMPAIGN-MELEE-PROVENANCE.json` record hashes, generation identifiers, actual source silhouettes and anatomical/saddle anchors. All 62 prior PNGs are byte-identical to the starting repository. The existing MPL-2.0 artwork terms and AI-output limitations below apply. No claim of hand-drawn manufacture or final owner art approval is made.

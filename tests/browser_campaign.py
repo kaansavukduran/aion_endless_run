@@ -664,7 +664,10 @@ with sync_playwright() as pw:
             direction='d';wanted=['f'] if targets or section=='arena' else []
             arena_supply=False
             closed=any(g['closed'] and 0<=g['x']-x<180 for g in d['gates'])
-            if target and (closed or abs(target['x']-x)<320):
+            # The branch warden keeps the flag closed. When the firearm is empty,
+            # walk back to punch it even if the hero already reached the end of the map.
+            melee_warden=target and target['kind']=='warden' and d['ammunition']==0 and not d['mounted']
+            if target and (closed or melee_warden or abs(target['x']-x)<320):
                 facing=1 if target['x']>=x else -1;direction='d' if facing==1 else 'a'
                 if target['y']<y-65 and abs(target['x']-x)<280 and d['facing']==facing:direction=''
             if section=='arena':

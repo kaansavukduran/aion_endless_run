@@ -1,3 +1,7 @@
+# 0.76.0 · Mission 1 görsel yenilemesi
+
+Başlangıç `main` kaydı `e903d76`. Saha atlaslarında düşük çözünürlükten yeniden büyütülen bölümler, özgün çizimden oyunun kullandığı hücrelere yeniden yerleştirildi. Atölye, on bir bölüm manzarası, kapalı araçlar, Kök Motoru, kovanın yere çarpışı ve saldırı efektleri yenilendi. Sonsuz koşunun altı bölge çizimi isteğe bağlı web paketinde yükleniyor. Web dışa aktarımında büyük paftalar kayıpsız sıkıştırılıyor. Silüet koordinatlarının üç sütunu da kayıpsız saklanıyor ve gerektiğinde açılıyor. Kaynak ve pafta denetimi `python3 packaging/inspect_visual_assets.py --json inventory.json` ile yeniden üretilebilir. [Çizim ve hareket kararları](docs/ART_BIBLE.md)
+
 # 0.75.0 · Vuruş hissi, bölüm provası, rütbe rozeti
 
 Başlangıç `main` commit'i `1d32c21`. Sunum katmanında vuruş duraksaması, ekran sarsıntısı ve titreşim; ulaşılan bölümler ve Kök Motoru için prova modu; sonuç ekranında rütbe rozeti; kaybolan depar ipucu. Dünya simülasyonu, puan ve rütbe aynıdır. [Devir kaydı](docs/MISSION1-GAMEPLAY-HANDOFF.md).

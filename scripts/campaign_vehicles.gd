@@ -101,6 +101,9 @@ static func interact(w) -> bool:
 		start_exit(w,target)
 		return true
 	elif can_board(w):
+		# The parked machine keeps its actual facing as the rider crosses its
+		# hatch. Subsequent driving input can turn it normally.
+		w.facing=int(w.mount.get("facing",1))
 		w.mount_transition="enter";w.mount.ridden=true
 		w.mount_transition_to=Vector2(float(w.mount.x),float(w.mount.get("floor_y",w.floor_at(float(w.mount.x))))-42.)
 	else:return false

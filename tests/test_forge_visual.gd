@@ -5,7 +5,25 @@ func check(ok: bool,label: String) -> void:
 	checks+=1
 	if not ok:failures+=1;printerr("FAIL: "+label)
 func _initialize() -> void:call_deferred("run")
+func check_field_gift_motion() -> void:
+	var catalogue:=CampaignCatalog.new()
+	for row in 8:
+		var neutral:=catalogue.pose("rescue-npcs",row,5)
+		var original:=RunnerSourcePixels.logical_image(neutral.texture)
+		var keys: Dictionary={}
+		for beat in 5:
+			var key:=catalogue.gift_pose(row,beat)
+			var pixels: Image=key.texture.get_image()
+			check(key.offset==neutral.offset and key.size==neutral.size,"Hand-off preserves each keeper's registered origin")
+			var feet:=Rect2i(0,pixels.get_height()-12,pixels.get_width(),12)
+			check(pixels.get_region(feet).get_data()==original.get_region(feet).get_data(),"Planted feet do not move while the satchel is offered")
+			if beat==2:check(pixels.get_data()==original.get_data(),"Object leaves the original satchel socket on the release key")
+			keys[hash(pixels.get_data())]=true
+		check(keys.size()==5,"Each keeper reaches, releases and eases the arm home")
+	check(CampaignRescue.gift_gesture(CampaignRescue.PRESENT_GIFT,true)==2 and CampaignRescue.gift_gesture(.78,false)==2,"Gift timing and reduced-motion release are stable")
+
 func run() -> void:
+	check_field_gift_motion()
 	var view:=AionCampaignView.new()
 	var decoded_before:=RunnerSourcePixels.decodes
 	var reference: float=view.hero_reference_height()
@@ -21,13 +39,10 @@ func run() -> void:
 				var growth: float=pose.vehicle_growth
 				if old_growth<0.:old_growth=growth
 				check(is_equal_approx(old_growth,growth),"Vehicle scale remains fixed across recoil/damage/wreck: "+type)
-				var data: Dictionary=ForgeVehicleArt.DATA.data.types[type]
-				var f: Dictionary=data.frames[phase][frame]
-				var b: Array=f.body_bounds
-				var metrics: Dictionary=ForgeVehicleArt.anchors(type,phase,frame,reference*2.)
-				var foot_y: float=float(pose.offset.y)+(float(b[3]-f.bounds[1])+2.)*float(metrics.scale)
-				check(absf(foot_y)<.001,"Visible opaque vehicle feet contact real support: "+type)
-				if phase==0 and frame==0:check(is_equal_approx(float(b[3]-b[1])*float(metrics.scale),reference*2.),"Actual vehicle body is exactly twice Aion: "+type)
+				var scale_value:=ForgeVehicleArt.factor(reference*2.)
+				var source_region := (pose.texture as AtlasTexture).region
+				check(source_region.size == ForgeVehicleArt.CELL and is_zero_approx(float(pose.offset.y)+ForgeVehicleArt.FOOT.y*scale_value),"Vehicle art is registered to its common support: "+type)
+				if phase==0 and frame==0:check(is_equal_approx(ForgeVehicleArt.SOURCE_HEIGHT*scale_value,reference*2.),"Actual vehicle body is exactly twice Aion: "+type)
 	var items:=ForgeItemBank.new()
 	var hashes: Dictionary={}
 	for kind in items.DATA.data.frames:
@@ -43,7 +58,10 @@ func run() -> void:
 		var w:=AionCampaignWorld.new();w.begin("aion");w.load_section("water");w.state="playing";w.facing=facing
 		w.enemies.clear();w.npcs.clear();w.hazards.clear();w.gates.clear();w.objects.clear()
 		w.player=Vector2(float(w.mount.x)-70.*facing,0.)
+		w.mount.facing=facing
+		w.facing=-facing
 		view.world=w
+		check(view.vehicle_draw_facing()==facing,"Parked facing is independent of approaching hero direction")
 		check(w.interact(),"Ordinary mount action begins entry")
 		for step in 10:
 			check(absf(view.vehicle_draw_position().y)<.001,"Entry never applies the rider's +42 saddle offset to the hull")

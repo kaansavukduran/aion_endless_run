@@ -334,112 +334,37 @@ static func draw_flight(view, kind: String, age: float, point: Vector2, directio
 		var tint := Color(Color(ink), .42 if kind == "pistol" else .55)
 		view.draw_line((point - direction * 30.).round(), (point - direction * 13.).round(), tint, 2.)
 
-# Successive drawings keep the impact shape organic on a 2-D pixel grid:
-# compressed ignition, expanding fire, broken flame front and cooling smoke.
-const BLAST_PIXELS := [
-	[
-		"          000",
-		"    00   04440   0",
-		"   03400045540  030",
-		"  03444444554400340",
-		" 0344555555544443400",
-		" 0345555555555554440",
-		"03445555555555554440",
-		"04455555555555555540",
-		" 0445555555555555540",
-		"  03444455555554440",
-		"   034444455544440",
-		"    0340034443000",
-		"    000  03440",
-		"          000",
-	],
-	[
-		"          000",
-		"    00   02320   00",
-		"   023000234320 0230",
-		"   03443234443203430",
-		"   03454344544334530 00",
-		"  0345544544544544330340",
-		"002344455555445445443440",
-		"023445455555555555544440",
-		"023444555555555555544430",
-		" 0345555555555555544430",
-		"  03445555555555544300",
-		"   003434555555545430",
-		"    0003444554544430",
-		"      0233443443320",
-		"        0033032000",
-		"          00 000",
-	],
-	[
-		"         00000",
-		"    00  01233200  00",
-		"   012001234321000230",
-		"  0123323444321333310",
-		"  023443334223233330 00",
-		" 0123433223112323430020",
-		" 02344323100113233322130",
-		"0234332310    0223333320",
-		"023332110     0234333320",
-		"0123320       012433320",
-		" 023320       01223210",
-		" 00123210    01223210",
-		"   012332100122233200",
-		"    0012332232332210",
-		"      0012323322100",
-		"        000111100",
-	],
-	[
-		"        000000",
-		"    00 01111100    00",
-		"   0110011211000  0110",
-		"  01121112221110001110",
-		"  0122112221101011210",
-		" 0122112210000011110 00",
-		" 012111100    0111100110",
-		"01221100       012211110",
-		"011110         012211100",
-		"0110           0111110",
-		" 00           00111000",
-		"  00         01112100",
-		"  01100   001111110",
-		"   011100011111100",
-		"     00111221100",
-		"       00000000",
-	],
-]
-const BLAST_INK := {
-	"0":Color("36283a"), "1":Color("755469"), "2":Color("ac654f"),
-	"3":Color("e38a53"), "4":Color("ffd080"), "5":Color("fff3c4"),
-}
-static var blast_cels: Dictionary = {}
+const BLAST_FRAMES := 8
+const MUZZLE_KINDS := ["pistol","heavy","scatter","arc","beam","disc","harpoon",
+        "seeker","spore","rocket","nova","skimmer","shell","wind","drill"]
+
+# This atlas stores impact, muzzle and tongue artwork in actual world pixels.
+# Crop straight from the texture, retaining the small shapes and their registration.
+const ACTION_FX_PATH := "res://assets/m1-action-effects.png"
+static var action_sheet: Texture2D
+static var action_cels: Dictionary = {}
+
+static func action_cel(region: Rect2i) -> AtlasTexture:
+	if not action_cels.has(region):
+		if action_sheet == null:
+			action_sheet = load(ACTION_FX_PATH) as Texture2D
+		var cel := AtlasTexture.new()
+		cel.atlas = action_sheet
+		cel.region = Rect2(region)
+		cel.filter_clip = true
+		action_cels[region] = cel
+	return action_cels[region]
 
 static func rocket_blast_pose(frame: int) -> Texture2D:
-	frame = clampi(frame, 0, BLAST_PIXELS.size() - 1)
-	if not blast_cels.has(frame):
-		blast_cels[frame] = texture(BLAST_PIXELS[frame], BLAST_INK)
-	return blast_cels[frame]
+	return action_cel(Rect2i(clampi(frame,0,BLAST_FRAMES-1)*128,0,128,128))
 
 static func draw_rocket_blast(view, blast: Dictionary) -> void:
 	var point: Vector2 = view.at(Vector2(blast.p)).round()
 	var progress := clampf(float(blast.age) / float(blast.get("life", .5)), 0., 1.)
 	var animated: bool = view.host.motion_enabled and not view.host.options.reduced_motion
-	var frame := mini(floori(progress * 5.), BLAST_PIXELS.size() - 1) if animated else 1
-	var cel := rocket_blast_pose(frame)
-	var scale: float = [2., 3., 4., 4.][frame] if animated else 3.
-	var size := cel.get_size() * float(scale)
-	var fade := 1. - smoothstep(.38, 1., progress)
-	view.draw_texture_rect(cel, Rect2((point - size * .5).round(), size), false, Color(1., 1., 1., fade))
-	if not animated:
-		return
-	var reach := minf(float(blast.radius) * .72, 28. + progress * 75.)
-	for i in range(7):
-		var direction := Vector2.from_angle(float(i) * TAU / 7. + .29)
-		var origin := (point + direction * (reach - float(i % 3) * 8.) + Vector2(0., progress * progress * 11.)).round()
-		var dusk := Color(Color("4f3345"), fade)
-		var ember := Color(Color("f8be77"), fade)
-		view.draw_line(origin, origin + direction * (8. + float(i % 3) * 2.), dusk, 4.)
-		view.draw_line(origin, origin + direction * (5. + float(i % 3) * 2.), ember, 2.)
+	var frame := mini(floori(progress * BLAST_FRAMES), BLAST_FRAMES - 1) if animated else 3
+	var fade := 1. - smoothstep(.65, 1., progress)
+	view.draw_texture(rocket_blast_pose(frame),point-Vector2(64,64),Color(1.,1.,1.,fade))
 
 const HONEY_PIXELS := [
 	[
@@ -478,20 +403,16 @@ static func draw_honey_splash(view, blast: Dictionary) -> void:
 		var y := -sin(phase * PI) * float(14 + i % 3 * 10)
 		view.draw_texture(drop, (point + Vector2(x - 3., y - 6.)).round(), tint)
 
+static func muzzle_cel(kind: String, frame: int) -> Texture2D:
+	var row := maxi(0,MUZZLE_KINDS.find(kind))
+	return action_cel(Rect2i(row*48,128+32*clampi(frame,0,2),48,32))
+
 static func draw_muzzle(view, point: Vector2, aim: Vector2, kind: String, colour: Color) -> void:
-	var size := 23. if kind == "rocket" else (17. if kind in ["heavy", "vehicle", "beam"] else 11.)
-	var spread := 8. if kind == "scatter" else (6. if kind == "rocket" else 3.)
+	var elapsed := clampf(.18 - float(view.world.shot_flash),0.,.058)
+	var animated: bool = view.host.motion_enabled and not view.host.options.reduced_motion
+	var frame := mini(2,int(elapsed * 3. / .058)) if animated else 0
 	view.draw_set_transform(point.round(), aim.angle(), Vector2.ONE)
-	var silhouette := PackedVector2Array([
-		Vector2(0., -2.), Vector2(4., -2.), Vector2(4., -spread),
-		Vector2(size * .66, -3.), Vector2(size, 0.), Vector2(size * .66, 3.),
-		Vector2(4., spread), Vector2(4., 2.), Vector2(0., 2.),
-	])
-	view.draw_colored_polygon(silhouette, colour)
-	view.draw_rect(Rect2(0., -1., roundf(size * .57), 2.), Color("fff2ca"))
-	if kind in ["arc", "beam", "rocket"] and view.host.motion_enabled and not view.host.options.reduced_motion:
-		view.draw_rect(Rect2(10., -7., 3., 2.), colour)
-		view.draw_rect(Rect2(12., 5., 2., 2.), colour)
+	view.draw_texture(muzzle_cel(kind,frame),Vector2(-2,-16),Color.WHITE.lerp(colour,.08))
 	view.draw_set_transform(Vector2.ZERO)
 
 static func draw_armour_chip(view, blast: Dictionary) -> void:

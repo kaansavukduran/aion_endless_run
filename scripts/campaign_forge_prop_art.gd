@@ -3,7 +3,8 @@ extends RefCounted
 
 ## Original Mission 1 integer-pixel props. The atlas is deliberately lazy:
 ## importing this class with main.tscn does not load another PNG at boot.
-const ATLAS_PATH := "res://assets/m1-forge-props.png"
+const ATLAS_PATH := "res://assets/cohesion/field-mechanisms.png"
+const MECHANISM_ROWS := {"relay_cover":0, "copper_grate":1, "water_pump":2, "wind_pennant":3}
 const CELL := Vector2(64., 48.)
 const ORIGIN := Vector2(32., 46.)
 const PIXEL_SCALE := 2.
@@ -34,6 +35,8 @@ static func anchor(kind: String) -> Vector2:
 	# The pole base, rather than the waving flag's silhouette centre, is fixed.
 	return Vector2(24., 46.) if resolve(kind) == "wind_pennant" else ORIGIN
 
+static var mechanism_sheet: Texture2D
+
 static func draw(view: CanvasItem, kind: String, foot: Vector2, frame: int = 0) -> void:
 	var key := resolve(kind)
 	assert(ENTRIES.has(key), "Unknown Mission 1 forge prop: " + kind)
@@ -44,7 +47,9 @@ static func draw(view: CanvasItem, kind: String, foot: Vector2, frame: int = 0) 
 	if key=="shore_signal":
 		M1FieldPropArt.draw(view,foot,clampi(frame,0,3),1)
 		return
-	var entry: Array = ENTRIES[key]
-	var source := Rect2(Vector2(clampi(frame, 0, int(entry[1]) - 1) * CELL.x, int(entry[0]) * CELL.y), CELL)
-	var destination := Rect2((foot - anchor(key) * PIXEL_SCALE).round(), CELL * PIXEL_SCALE)
-	view.draw_texture_rect(RunnerSourcePixels.render_cell(ATLAS_PATH, Rect2i(source)), destination, false)
+	var size := CELL * PIXEL_SCALE
+	var region := Rect2(Vector2(clampi(frame,0,3),MECHANISM_ROWS[key])*size*2.,size*2.)
+	var destination := Rect2((foot-anchor(key)*PIXEL_SCALE).round(),size)
+	if mechanism_sheet==null:
+		mechanism_sheet=load(ATLAS_PATH)
+	view.draw_texture_rect_region(mechanism_sheet,destination,region,Color.WHITE,false,true)

@@ -5,11 +5,11 @@ To rebuild the portraits, also pass the three 2×3 portrait source illustrations
 (open, half, closed) with --portraits. Only the registered eye windows move.
 """
 import argparse
-from math import sin, tau
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 from inspect_visual_assets import preserve_grid_at_minimum
+from draw_m1_attack_effects import sprint_fire_sheet
 
 
 # Face patches are in original cel pixels. Each eye has its own shape and
@@ -257,54 +257,6 @@ def hatch_sheet():
     return sheet
 
 
-def ribbon_flame(d, points, widths, edge, body, core):
-    # All cross-sections are quantized onto the same cel pixel grid.
-    upper, lower = [], []
-    for (x, y), width in zip(points, widths):
-        upper.append((round(x),round(y-width)))
-        lower.append((round(x),round(y+width)))
-    d.polygon(upper+lower[::-1],fill=edge)
-    upper = [(round(x),round(y-max(0,w-1.2))) for (x,y),w in zip(points,widths)]
-    lower = [(round(x),round(y+max(0,w-1.2))) for (x,y),w in zip(points,widths)]
-    d.polygon(upper+lower[::-1],fill=body)
-    hot_upper = [(round(x),round(y-.4-w*.43)) for (x,y),w in zip(points[2:],widths[2:])]
-    hot_lower = [(round(x),round(y+.1+w*.22)) for (x,y),w in zip(points[2:],widths[2:])]
-    d.polygon(hot_upper+hot_lower[::-1],fill=core)
-
-
-def sprint_fire_sheet():
-    width, height = 64, 36
-    sheet = Image.new("RGBA", (width*8,height*2))
-    for frame in range(8):
-        angle = tau*frame/8
-        for layer in range(2):
-            image = Image.new("RGBA", (width,height))
-            d = ImageDraw.Draw(image)
-            if layer == 0:
-                # The far ribbon climbs and tapers over the runner's wake.
-                xs = [3,8,15,21,27,32,37,42,47,50]
-                ys = [11,15,17,15,13,13,16,21,23,22]
-                widths = [.1,.8,2.2,3.3,4.3,5.3,5.7,5.5,4.2,.2]
-                wave = [3.0,3.7,4.0,4.4,4.5,3.5,3.4,2.0,1.,.5]
-                colors = ("#7d3137","#d95838","#ffbe63")
-            else:
-                # Near side hooks around the shins, with a hotter inner seam.
-                xs = [10,17,23,29,36,42,48,53,57,58]
-                ys = [29,26,27,29,30,30,28,25,22,19]
-                widths = [.1,.6,1.3,2.1,2.6,3.1,3.1,2.6,1.6,.15]
-                wave = [2.6,3.1,2.3,1.6,1.3,1.1,1.4,1.7,1.7,1.5]
-                colors = ("#923839","#f8823d","#ffe59b")
-            points=[(x,y+amplitude*sin(angle+i*.54+layer*.8)) for i,(x,y,amplitude) in enumerate(zip(xs,ys,wave))]
-            ribbon_flame(d,points,widths,*colors)
-            for i in range(4):
-                x = (44-((frame*5+i*11)%40)) if layer==0 else (46-((frame*4+i*9)%34))
-                y = round((12 if layer==0 else 31)+sin(i+angle)*2-(4 if i==3 else 0))
-                d.line((x,y,x+(2 if i%2 else 1),y),fill=colors[1])
-                if i%2: d.point((x+1,y),fill=colors[2])
-            sheet.paste(image, (frame*width,layer*height))
-    return sheet
-
-
 def route_hazard_sheet():
     sheet = Image.new("RGBA", (320,144))
     for frame in range(5):
@@ -374,5 +326,5 @@ if __name__ == "__main__":
     spit_cels(args.staging).save(args.output / "m1-frog-spit.png", optimize=True)
     terrain_sheet().save(args.output / "m1-locks-and-traps.png", optimize=True)
     preserve_grid_at_minimum(hatch_sheet()).save(args.output / "m1-root-hatch.png", optimize=True)
-    preserve_grid_at_minimum(sprint_fire_sheet()).save(args.output / "m1-sprint-fire.png", optimize=True)
+    sprint_fire_sheet().save(args.output / "m1-sprint-fire.png", optimize=True)
     route_hazard_sheet().save(args.output / "m1-route-hazards.png", optimize=True)

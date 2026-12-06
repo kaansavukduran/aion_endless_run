@@ -12,7 +12,8 @@ static var heroes: M1HeroArt
 static var items: ForgeItemBank
 
 static func section(w) -> void:
-	CampaignEnvironmentView.prepare_panorama(str(w.section))
+	var window:=DisplayServer.window_get_size()
+	CampaignEnvironmentView.prepare_panorama(str(w.section),window.y>window.x)
 	if effects==null:
 		effects=CampaignEffectsArt.new()
 		catalogue=CampaignCatalog.new()

@@ -1,5 +1,6 @@
 extends Node2D
 const META = preload("res://assets/EVOLUTION-PROVENANCE.json")
+const FieldArt = preload("res://scripts/endless_field_art.gd")
 var host
 
 func heart(canvas: Node2D,point: Vector2, size: float, color: Color) -> void:
@@ -76,9 +77,7 @@ func draw_scene(canvas: Node2D,background: bool) -> void:
 			anchor = Vector2(w.PLAYER_X+140.0-(1.0 if not moving else smoothstep(0.0,0.25,phase))*102.0,ground)
 		if background:
 			# A real elevated background bank, drawn BEFORE nearby trees and the road.
-			var colors := [Color("766065"),Color("637f90"),Color("385d49"),Color("50566b")]
-			canvas.draw_rect(Rect2(anchor+Vector2(-64,0),Vector2(128,26)),colors[w.biome()])
-			canvas.draw_rect(Rect2(anchor+Vector2(-68,-3),Vector2(136,5)),colors[w.biome()].lightened(0.30))
+			FieldArt.draw_ledge(canvas,w.biome(),anchor)
 		girl(canvas,a.girl_index,frame,anchor,1.0 if hug else opacity,depth)
 		if not hug and a.heart_time <= 0:
 			canvas.draw_string(host.FONT,anchor+Vector2(-38,-78),host.text("level_short") % a.level,HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("ffdeaa"))

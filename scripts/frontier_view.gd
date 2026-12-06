@@ -1,4 +1,5 @@
 extends Node2D
+const FieldArt = preload("res://scripts/endless_field_art.gd")
 var host
 
 func object(key: String,row: int,frame: int,anchor: Vector2,width: float,centered: bool = false,opacity: float = 1.0) -> void:
@@ -30,13 +31,12 @@ func _draw() -> void:
 			var width: float = o.get("width",150)
 			var left: float = o.x-width*0.5
 			var depth: float = maxf(26,host.scene_h-98-ground)
-			draw_rect(Rect2(left,ground,width,depth),Color("0a1421"))
-			for i in 4: draw_rect(Rect2(left+4,ground+5+i*7,width-8,2),Color(0.08,0.16,0.19,0.65-float(i)*0.12))
-			var city: bool = kind == "pit_city" or world.biome() == 3
+			var biome: int=3 if kind=="pit_city" else world.biome()
+			FieldArt.draw_pit(self,biome,Rect2(left,ground,width,depth))
+			var city: bool=biome==3
 			object("parkour",3,2 if city else 0,Vector2(left-10,ground+depth),48)
 			object("parkour",3,3 if city else 1,Vector2(left+width+10,ground+depth),48)
-			draw_line(Vector2(left-15,ground-4),Vector2(left-15,ground-36),Color("d8be86"),3)
-			draw_colored_polygon(PackedVector2Array([Vector2(left-15,ground-36),Vector2(left+3,ground-28),Vector2(left-15,ground-21)]),Color("e9907a"))
+			FieldArt.draw_pennant(self,Vector2(left-15,ground),clock if host.decorative_motion() else 0.)
 	for plant in f.plants:
 		var frame := posmod(int(clock*5),3)
 		if plant.shot and plant.age < 1.4:
@@ -71,9 +71,7 @@ func _draw() -> void:
 
 	for p in f.projectiles:
 		if p.owner=="hero" and bool(p.get("red",false)):
-			var point:=Vector2(p.x,ground+p.y).round()
-			draw_rect(Rect2(point-Vector2(18,4),Vector2(28,8)),Color("dd3b45"))
-			draw_rect(Rect2(point-Vector2(9,2),Vector2(21,4)),Color("ffd69c"))
+			FieldArt.draw_ember(self,Vector2(p.x,ground+p.y),Vector2(p.vx,p.vy),clock if host.decorative_motion() else 0.)
 			continue
 		var icon := 0 if p.owner == "hero" else (2 if p.kind in ["ember","seed"] else 1)
 		var frame := icon*2+posmod(int(clock*8),2)

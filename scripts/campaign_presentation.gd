@@ -23,26 +23,29 @@ func _process(dt: float) -> void:
 	clock+=minf(dt,.05)
 	queue_redraw()
 
+func lesson_pose(progress: float) -> Dictionary:
+	var hero: String=host.world.character
+	if topic_index<4 or MissionHeroArt.has(hero) or hero=="eren":
+		var action: String=["walk","air_fire","idle_fire","grenade_throw","skill"][topic_index]
+		if topic_index==4 and hero=="eren":action="crouch_fire"
+		var clip:=M1HeroArt.clip_spec(hero,action)
+		# Eren's charged-jump demonstration uses the same low pose as gameplay.
+		# Keep the original one-second charge cycle and the reduced-motion hold.
+		var fps:=float(clip.frames) if topic_index==4 and hero=="eren" else float(clip.fps)
+		return host.view.m1_heroes.pose(hero,action,posmod(int(progress*fps),int(clip.frames)))
+	var key: String="runner-"+hero
+	return frames.pose(key,6,frames.cycle(key,6,progress,1.))
+
 func _draw() -> void:
 	if host==null:return
 	var motion: bool=host.motion_enabled and not host.options.reduced_motion
-	var actor_key: String="runner-"+host.world.character
-	var actor_row:=1
 	var progress:=clock if motion else 0.
 	if tutorial_topic!="":
 		# Each topic demonstrates the same action family as the real player.
 		var center:=Vector2(size.x*.5,size.y-12.)
 		draw_line(Vector2(20,size.y-10),Vector2(size.x-20,size.y-10),Color("a67e56"),3.)
-		if topic_index==0:actor_row=1
-		elif topic_index==1:actor_row=2;center.y-=absf(sin(progress*2.))*34.
-		elif topic_index in [2,3] and not MissionHeroArt.has(host.world.character):actor_key="gun-fire";actor_row=frames.hero_row(host.world.character)
-		elif topic_index==4:actor_row=6
-		var pose: Dictionary
-		if M1HeroArt.has(host.world.character) and (topic_index<4 or MissionHeroArt.has(host.world.character)):
-			var action: String=["walk","air_fire","idle_fire","grenade_throw","skill"][clampi(topic_index,0,4)]
-			var clip: Dictionary=M1HeroArt.clip_spec(host.world.character,action)
-			pose=host.view.m1_heroes.pose(host.world.character,action,posmod(int(progress*float(clip.fps)),int(clip.frames)))
-		else:pose=frames.pose(actor_key,actor_row,frames.cycle(actor_key,actor_row,progress,1.))
+		if topic_index==1:center.y-=absf(sin(progress*2.))*34.
+		var pose:=lesson_pose(progress)
 		rendered_source=str(pose.get("source_key",""));rendered_frame=int(pose.get("source_frame",0))
 		var dimensions: Vector2=pose.get("size",pose.texture.get_size()*float(pose.get("scale",1.)))
 		var ratio:=minf(1.,(size.y-20.)/maxf(1.,dimensions.y))

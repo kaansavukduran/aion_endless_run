@@ -146,69 +146,42 @@ static func draw_shell_contacts(view) -> void:
 			view.draw_rect(Rect2(pixel,Vector2(4.,3.)),Color(.38,.30,.24,alpha))
 			view.draw_rect(Rect2(pixel,Vector2(3.,1.)),Color(.83,.69,.49,alpha))
 
-## Original pixel cels. Each tongue end has its own contour. The middle
-## repeats one shaded cross section, so extension preserves the pixel scale.
-const TONGUE_ROOT := ["........","##......","hrr#####","HHhhrrrh","rrRRrHHH","rRRRRRRR","rRRrrRRR","###rrr##","...###.."]
-const TONGUE_BODY := [".",".","#","h","H","R","R","#","."]
-const TONGUE_TIP := ["...........",".....###...","#####hhh#..","hHHHhhhhh#.","HHHHHhhRr#.","RRRRRRRRrr#","RRRrrRRrrr#","####rrrr##.","....####..."]
-const TONGUE_INK := {"#":"592838","r":"b84562","R":"e07590","h":"f39faa","H":"ffd3c4"}
 const SPRINT_FIRE=preload("res://assets/m1-sprint-fire.png")
-const SPRINT_CELL := Vector2(64.,36.)
+const SPRINT_CELL := Vector2i(128,72)
 const SPRINT_RECT := Rect2(-84.,-68.,128.,72.)
 const SPRINT_FRAMES := 8
-static var effect_textures: Dictionary={}
-
-static func effect_texture(id: String,rows: Array,palette: Dictionary) -> Texture2D:
-	if not effect_textures.has(id):
-		var pixels:=Image.create_empty(rows[0].length(),rows.size(),false,Image.FORMAT_RGBA8)
-		for y in rows.size():
-			for x in rows[y].length():
-				var ink: String=rows[y][x]
-				if palette.has(ink):pixels.set_pixel(x,y,Color(palette[ink]))
-		effect_textures[id]=RunnerSourcePixels.render_texture(pixels)
-	return effect_textures[id]
+const TONGUE_LENGTHS := [24,64,124,188,240]
+const TONGUE_COLUMNS := [0,32,104,240,440]
 
 static func draw_tongue(view) -> void:
 	var w=view.world
 	if w.character!="frog" or w.state not in ["playing","paused"] or w.hero_skill.is_empty() or float(w.hero_skill.get("extent",0.))<1.:return
-	draw_tongue_segment(view,view.at(MissionHeroAbilities.mouth(w)),view.at(MissionHeroAbilities.tongue_tip(w)))
+	var retracting: bool = str(w.hero_skill.phase) == "retract" and w.pose_motion_enabled
+	draw_tongue_segment(view,view.at(MissionHeroAbilities.mouth(w)),view.at(MissionHeroAbilities.tongue_tip(w)),retracting)
 
-static func draw_tongue_piece(canvas,texture: Texture2D,start: Vector2,end: Vector2,half_height: Vector2) -> void:
-	canvas.draw_polygon(
-		PackedVector2Array([start-half_height,end-half_height,end+half_height,start+half_height]),
-		PackedColorArray([Color.WHITE]),
-		PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]),
-		texture)
-
-static func draw_tongue_segment(canvas,origin: Vector2,tip: Vector2) -> void:
-	var length:=origin.distance_to(tip)
-	if length<1.:return
-	var direction: Vector2=(tip-origin)/length
-	var half_height:=Vector2(-direction.y,direction.x)*minf(9.,2.+length*.25)
-	if direction.x<0.:half_height=-half_height
-	var root_end:=origin+direction*minf(16.,length*.35)
-	var cap_start:=tip-direction*minf(22.,length*.48)
-	var previous:=root_end
-	var body:=effect_texture("tongue_body",TONGUE_BODY,TONGUE_INK)
-	draw_tongue_piece(canvas,effect_texture("tongue_root",TONGUE_ROOT,TONGUE_INK),origin,root_end,half_height)
-	# A shallow flex keeps the long cast organic while the gameplay socket
-	# and the actual point of impact stay fixed at the ends.
-	for step in range(1,7):
-		var progress:=float(step)/6.
-		var dip:=sin(progress*PI)*minf(10.,length*.085)
-		var next:=root_end.lerp(cap_start,progress)+half_height.normalized()*dip
-		draw_tongue_piece(canvas,body,previous,next,half_height)
-		previous=next
-	draw_tongue_piece(canvas,effect_texture("tongue_tip",TONGUE_TIP,TONGUE_INK),cap_start,tip,half_height)
+static func draw_tongue_segment(canvas,origin: Vector2,tip: Vector2,retracting: bool=false) -> void:
+	var reach := origin.distance_to(tip)
+	if reach < 1.:return
+	# Choose the nearest longer drawing. The mouth, muscular shaft and gripping pad
+	# remain one continuous silhouette, at most one source pixel per world pixel.
+	var index := 0
+	while index < TONGUE_LENGTHS.size()-1 and reach > float(TONGUE_LENGTHS[index]):
+		index += 1
+	var width := int(TONGUE_LENGTHS[index])
+	var source := Rect2i(int(TONGUE_COLUMNS[index]),224+32*int(retracting),width,32)
+	var mirror_y := -1. if tip.x < origin.x else 1.
+	canvas.draw_set_transform(origin,(tip-origin).angle(),Vector2(1.,mirror_y))
+	canvas.draw_texture_rect(CampaignProjectileArt.action_cel(source),Rect2(0.,-14.,reach,32.),false)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 static func draw_sprint_fire(view,front: bool) -> void:
 	var w=view.world
 	if w.sprint_fire<=0. or bool(w.mount.ridden) or w.state not in ["playing","paused"]:return
 	var frame:=posmod(int((MissionHeroAbilities.SPRINT_FIRE_TIME-w.sprint_fire)*16.),SPRINT_FRAMES) if w.pose_motion_enabled else 3
 	var direction: float=-1. if w.velocity.x<0. else 1.
-	var cell:=Rect2(Vector2(float(frame),float(int(front)))*SPRINT_CELL,SPRINT_CELL)
+	var cell:=Rect2i(Vector2i(frame,int(front))*SPRINT_CELL,SPRINT_CELL)
 	view.draw_set_transform(view.at(w.player),0.,Vector2(direction,1.))
-	view.draw_texture_rect(RunnerSourcePixels.render_cell(SPRINT_FIRE.resource_path,Rect2i(cell)),SPRINT_RECT,false)
+	view.draw_texture_rect_region(SPRINT_FIRE,SPRINT_RECT,Rect2(cell))
 	view.draw_set_transform(Vector2.ZERO)
 
 static func draw_skill_status(view) -> void:

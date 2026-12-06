@@ -36,6 +36,24 @@ func check_render_resolution() -> void:
 	check(cel==RunnerSourcePixels.render_cell(path,region),"Repeated draws reuse their populated cel")
 	check(RunnerSourcePixels.logical_image(cel).get_data()==RunnerSourcePixels.sheet(path).get_region(region).get_data(),"The full supply cel preserves its original color, gutter and silhouette")
 
+func check_release_texture() -> void:
+	var texture_export = preload("res://addons/aion_runs_pack/lossless_texture_export.gd")
+	var path := "res://assets/cohesion/heavy-machines-0.png"
+	var config := ConfigFile.new()
+	check(config.load(path + ".import") == OK, "Heavy-machine import available for lossless packaging")
+	var original := FileAccess.get_file_as_bytes(config.get_value("remap", "path"))
+	var method = ProjectSettings.get_setting(texture_export.METHOD)
+	var effort = ProjectSettings.get_setting(texture_export.EFFORT)
+	var optimized: PackedByteArray = texture_export.optimize_texture(original)
+	check(not optimized.is_empty() and optimized.size() < original.size(), "Repeated poses occupy fewer release bytes")
+	if not optimized.is_empty():
+		var decoded := Image.new()
+		check(decoded.load_webp_from_buffer(optimized.slice(56)) == OK, "Optimized payload decodes as regular WebP")
+		check(decoded.get_data() == RunnerSourcePixels.decode(path).get_data(), "Packed pose colors and alpha are bit-exact")
+		check(optimized.slice(0, 52) == original.slice(0, 52), "Native dimensions and import flags are untouched")
+	check(ProjectSettings.get_setting(texture_export.METHOD) == method and ProjectSettings.get_setting(texture_export.EFFORT) == effort, "An export restores the editor's encoding settings")
+	check(texture_export.optimize_texture(original.slice(0, 32)).is_empty(), "Unknown imports retain their original resources")
+
 func run() -> void:
 	var count:=0
 	for path in png_sources("res://assets"):
@@ -62,4 +80,5 @@ func run() -> void:
 	var tile:=RunnerTerrainView.new().make_tile(0,0)
 	check(tile.get_format()==Image.FORMAT_RGBA8,"Procedural terrain tiles retain four 8-bit channels")
 	check_render_resolution()
+	check_release_texture()
 	print("RESULT: %d source pixel checks, %d failures"%[checks,failures]);quit(1 if failures else 0)

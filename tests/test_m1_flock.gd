@@ -81,8 +81,7 @@ func campaign_checks():
  cw.state='playing';cw.mount.available=true;cw.mount.ridden=true;cw.mount.hp=3;cw.player=Vector2(900,-42.);cw.facing=-1
  for i in 2:
   var spec: Dictionary=view.follower_render_spec(i)
-  check(str(spec.pose.source_key).begins_with('m1-body-') and spec.action=='idle_fire' and is_equal_approx(float(spec.growth),.55),'Vehicle follower uses matching current body and original .55 seating scale')
-  check(spec.p==view.vehicle_draw_position()+Vector2(28.+i*24.,-30.) and int(spec.facing)==-1,'Seated followers stay on actual mirrored vehicle bench')
+  check(spec.is_empty(),'Flock is fully inside the closed cabin on either facing')
  cw.mount.ridden=false;view.host.options.reduced_motion=true
  for i in 2:check(int(view.follower_render_spec(i).frame)==0,'Campaign reduced-motion mode freezes follower frames without changing the sampled path')
  var hud=CampaignHUD.new();hud.host={'view':view,'world':cw}

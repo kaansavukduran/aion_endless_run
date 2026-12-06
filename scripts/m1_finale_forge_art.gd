@@ -27,7 +27,16 @@ const SIGNAL_COLUMNS := 4
 enum Cue {PORT_LOCK, ROOT_EDGE, CHARGE, WAVE, ECHO, RETURN, SUPPLY_READY, SUPPLY_SPENT,
 	COPPER_CHIP, STEEL_CHIP, DUST_IMPACT, DUST_DRIFT, ROOT_HOOK, ROOT_FORK, PORT_HIT, ROOT_FISSURE}
 const SHUTTER_CELS := [3,6,7]
-const PHASE_POSES := [[0,4,5,6],[16,8,9,9],[17,10,11,12]]
+const PHASE_POSES := [[0,4,5,6],[16,8,9,23],[17,10,11,12]]
+const DASH_STRIDE := [11,18,19,20]
+const ROOT_PATH := "res://assets/m1-root-eruption.png"
+const ROOT_CELL := Vector2(60.,128.)
+const ROOT_FLOOR := Vector2(30.,119.)
+# Center shoots are highest. Each silhouette is drawn on the same pixel grid
+# as the arena floor; the repeated outer roots have different branches.
+const ROOT_PROFILES := [1,3,2,0,1,2,3]
+const EXPOSED_AFTER_ROOT := .24
+static var root_atlas: Texture2D
 
 static func motion_enabled(view) -> bool:
 	return view.host.motion_enabled and not view.host.options.reduced_motion
@@ -43,6 +52,8 @@ static func prewarm() -> void:
 			var pose: AtlasTexture=atlas_cell(body_atlas,index,cell)
 			body_cache.append({"texture":pose,"offset":-pivot,"size":draw_cell})
 	prewarm_hardware()
+	if root_atlas == null:
+		root_atlas = load(ROOT_PATH) as Texture2D
 	RunnerSourcePixels.sheet(TELEMETRY_PATH)
 
 static func prewarm_hardware() -> void:
@@ -74,20 +85,32 @@ static func registered_index(w,moving: bool) -> int:
 		return 14 if age<CampaignBossPressure.COLLAPSE_BEATS[2] else 15
 	var phase:=clampi(int(w.boss.phase),1,3)
 	var poses: Array=PHASE_POSES[phase-1]
-	var hurt:=float(w.boss.clock)-float(w.boss.get("hurt_at",-8.))<.14
-	if hurt and moving:return 6 if phase==1 else (7 if phase==2 else 12)
-	if float(w.boss.get("dash",0.))>0.:return int(poses[2])
-	if phase==1 and float(w.boss.clock)-float(w.boss.get("port_flash_at",-2.))<.13:return 5
-	if float(w.boss.windup)>0. or float(w.boss.get("beam_warning",0.))>0.:
+	var dash := float(w.boss.get("dash",0.))
+	if dash > 0.:
+		if not moving: return int(poses[2])
+		var travel := (CampaignBossPressure.DASH_TIME-dash)*CampaignBossPressure.DASH_SPEED
+		return DASH_STRIDE[posmod(floori(travel/48.), DASH_STRIDE.size())]
+	var flash := float(w.boss.clock)-float(w.boss.get("port_flash_at",-2.))
+	if phase==1 and flash<.16: return 5
+	var root_warning := float(w.boss.get("beam_warning",0.))
+	var windup := float(w.boss.windup)
+	if root_warning>0. or windup>0.:
+		if moving:
+			if root_warning>float(w.boss.get("beam_duration",CampaignBossPressure.ERUPTION_WARNING))*.63:
+				return 21
+			if phase==1 and windup>CampaignBossPressure.PORT_WINDUP*.62: return 3
+			if phase==3 and windup>CampaignBossPressure.DASH_WINDUP*.62: return 22
 		return int(poses[1])
-	if float(w.boss.get("eruption",0.))>0. or float(w.boss.get("echo_wait",0.))>0.:
-		return int(poses[2])
+	var eruption := float(w.boss.get("eruption",0.))
+	if eruption>0.:
+		return 9 if eruption>.13 or not moving else 7
+	if float(w.boss.get("echo_wait",0.))>0.: return int(poses[2])
 	if CampaignBossPressure.core_exposed(w) or float(w.boss.get("recover",0.))>0.:
 		return int(poses[3])
-	if phase>1:return int(poses[0])
-	if not moving:return 0
-	# Cross the planted neutral cels between opposite weight shifts.
-	return [2,0,3,1][posmod(int(float(w.boss.clock)*6.),4)]
+	# Receiving damage only changes the hot-metal tint. Keeping the planted
+	# pose under rapid fire prevents the arms jumping to a recovery animation.
+	if phase==1 and moving and fmod(float(w.boss.clock),1.25)>.99: return 1
+	return int(poses[0])
 
 static func registered_body(w,moving: bool) -> Dictionary:
 	if body_cache.is_empty():prewarm()
@@ -107,12 +130,28 @@ static func draw_boss(view) -> void:
 	if w.completed:tint=Color.WHITE.lerp(Color("a58b7c"),smoothstep(.65,1.65,collapse_clock(w)))
 	elif float(w.boss.clock)-float(w.boss.get("hurt_at",-8.))<.095:tint=Color("ffe8be")
 	elif int(w.boss.phase)==3:tint=Color("ffe0b2")
+	draw_root_contacts(view,pivot,tint)
 	view.draw_pose(drawing,pivot,CampaignBossPressure.sprite_facing(w),1.,tint)
 	if w.completed:
 		draw_collapse_parts(view,moving)
 		return
 	draw_engine(view,moving)
 	if int(w.boss.phase)>1:draw_venting(view,pivot,moving)
+
+static func draw_root_contacts(view,pivot: Vector2,tint: Color) -> void:
+	# A wide chassis can straddle two elevations. Root toes bridge the actual
+	# downhill gap; neither the chest nor its combat sockets need to tip.
+	var facing := CampaignBossPressure.sprite_facing(view.world)
+	for foot in [-98.,124.]:
+		var x := pivot.x + float(foot)*facing
+		var floor_y: float = view.world.floor_at(x)
+		var gap := floor_y-pivot.y
+		if gap<3. or not CampaignGround.has_floor(floor_y): continue
+		var depth := clampi(ceili((gap-4.)/6.),0,7)
+		var cell := Rect2(Vector2(depth,4)*ROOT_CELL,ROOT_CELL)
+		view.draw_set_transform(view.at(Vector2(x,floor_y)),0.,Vector2(float(facing),1.))
+		view.draw_texture_rect_region(root_atlas,Rect2(-ROOT_FLOOR,ROOT_CELL),cell,tint)
+		view.draw_set_transform(Vector2.ZERO)
 
 static func draw_venting(view,pivot: Vector2,moving: bool) -> void:
 	var phase:=int(view.world.boss.phase)
@@ -289,8 +328,9 @@ static func draw_floor(view) -> void:
 		return
 	var warning:=float(w.boss.get("beam_warning",0.))
 	var eruption:=float(w.boss.get("eruption",0.))
-	if warning>0. or eruption>0.:
-		draw_eruption(view,warning,eruption)
+	var residue := root_residue(w)
+	if warning>0. or eruption>0. or residue>0.:
+		draw_eruption(view,warning,eruption,residue)
 		return
 	var echo:=float(w.boss.get("echo_wait",0.))>0.
 	var dash:=float(w.boss.get("dash",0.))
@@ -366,30 +406,44 @@ static func draw_wave(view,shot: Dictionary,point: Vector2) -> void:
 			var trail:=point+Vector2(-direction*(16.+float(i)*5.),9.-float((frame+i)%4)*3.)
 			view.draw_rect(Rect2(trail.round(),Vector2(3.+float(i%2),2.)),ECHO_LIGHT if echo else EDGE)
 
-static func draw_eruption(view,warning: float,eruption: float) -> void:
-	var x:=float(view.world.boss.beam_x)
-	var radius:=CampaignBossPressure.ERUPTION_RADIUS
-	if x+radius<view.camera_x or x-radius>view.camera_x+view.scene_w:return
-	var progress:=1.-warning/maxf(.1,float(view.world.boss.get("beam_duration",CampaignBossPressure.ERUPTION_WARNING)))
-	var moving:=motion_enabled(view)
-	for side in [-1.,1.]:
-		var edge_x: float=x+side*radius
-		var edge: Vector2=view.at(Vector2(edge_x,view.world.floor_at(edge_x)))
-		draw_signal(view,edge-Vector2(0.,15.),Cue.ROOT_EDGE)
-		for height in [43.,66.,89.,CampaignBossPressure.ERUPTION_HEIGHT]:
-			view.draw_rect(Rect2(edge-Vector2(2.,height),Vector2(4.,8. if height<100. else 4.)),VOID)
-			view.draw_rect(Rect2(edge-Vector2(0.,height),Vector2(2.,6. if height<100. else 2.)),EDGE)
-	for i in range(-4,5):
-		var root_x:=x+i*radius/4.5
-		var point: Vector2=view.at(Vector2(root_x,view.world.floor_at(root_x)))
-		if eruption<=0.:
-			var hot:=not moving or progress>=float(absi(i))/5.
-			draw_signal(view,point-Vector2(0.,5.),Cue.ROOT_FISSURE,Vector2(.82,1.),Color.WHITE if hot else Color("a99691"))
-			continue
-		var height:=CampaignBossPressure.ERUPTION_HEIGHT*(1. if i==0 else .78+float(posmod(i,3))*.06)
-		var lean:=-1. if posmod(i,2)==0 else 1.
-		draw_signal(view,point-Vector2(0.,roundf(height*.5)),Cue.ROOT_HOOK if i%2==0 else Cue.ROOT_FORK,Vector2(lean*.89,height/SIGNAL_CELL))
-		if moving and eruption>.12 and i%3==0:draw_sparks(view,point+Vector2(lean*8.,-height*.88).round())
+static func root_residue(w) -> float:
+	if int(w.boss.phase)!=2: return 0.
+	var gap := float(w.boss.get("strip_gap",0.))
+	if gap>0.: return maxf(0.,EXPOSED_AFTER_ROOT-(CampaignBossPressure.ERUPTION_GAP-gap))
+	var open := float(w.boss.get("root_open",0.))
+	return maxf(0.,EXPOSED_AFTER_ROOT-(CampaignBossPressure.ROOT_RECOVERY-open)) if open>0. else 0.
+
+static func eruption_frame(warning_progress: float, warning: float, eruption: float, residue: float, moving: bool) -> int:
+	if warning>0.:
+		if not moving: return 2
+		if warning_progress>.89: return 3
+		if warning_progress>.65: return 2
+		return 1 if warning_progress>.31 else 0
+	if eruption>0.: return 4 if not moving or eruption>.16 else 5
+	return 6 if moving and residue>EXPOSED_AFTER_ROOT*.55 else 7
+
+static func draw_eruption(view,warning: float,eruption: float,residue: float=0.) -> void:
+	var x := float(view.world.boss.beam_x)
+	var radius := CampaignBossPressure.ERUPTION_RADIUS
+	if x+radius<view.camera_x or x-radius>view.camera_x+view.scene_w: return
+	var progress := 1.-warning/maxf(.1,float(view.world.boss.get("beam_duration",CampaignBossPressure.ERUPTION_WARNING)))
+	var moving := motion_enabled(view)
+	var frame := eruption_frame(progress,warning,eruption,residue,moving)
+	if root_atlas==null: root_atlas=load(ROOT_PATH) as Texture2D
+	if warning>0. or eruption>0.:
+		for side in [-1.,1.]:
+			var edge_x: float=x+side*radius
+			var edge: Vector2=view.at(Vector2(edge_x,view.world.floor_at(edge_x)))
+			var edge_frame := 2 if eruption>0. else (1 if progress>.5 else 0)
+			var edge_source := Rect2(Vector2(edge_frame,5)*ROOT_CELL,ROOT_CELL)
+			view.draw_set_transform(edge,0.,Vector2(float(side),1.))
+			view.draw_texture_rect_region(root_atlas,Rect2(-ROOT_FLOOR,ROOT_CELL),edge_source)
+			view.draw_set_transform(Vector2.ZERO)
+	for index in ROOT_PROFILES.size():
+		var root_x := x + float(index-3)*(radius-15.)/3.
+		var floor: Vector2=view.at(Vector2(root_x,view.world.floor_at(root_x)))
+		var source := Rect2(Vector2(frame,ROOT_PROFILES[index])*ROOT_CELL,ROOT_CELL)
+		view.draw_texture_rect_region(root_atlas,Rect2(floor-ROOT_FLOOR,ROOT_CELL),source)
 
 static func draw_service_path(view) -> void:
 	var w=view.world

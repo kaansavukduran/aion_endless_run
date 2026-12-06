@@ -59,6 +59,8 @@ func run() -> void:
 	for section in AionCampaignWorld.STAGES:
 		check(listed.has(section),"Every Mission 1 section has a warm-up list: "+section)
 		var entries: Array=listed.get(section,[])
+		for legacy in ["aionverse-landscapes","campaign-root-engine","campaign-vehicles","campaign-field-supplies","m1-forge-props"]:
+			check(not entries.has("res://assets/"+legacy+".png"),"Warm-up skips replaced campaign art: "+section+"/"+legacy)
 		check(entries.size()<=RunnerSourcePixels.SHEET_LIMIT and entries.reduce(func(t,p):return t+RunnerSourcePixels.sheet_bytes(str(p)),0)<=RunnerSourcePixels.SHEET_BUDGET,"A section's warm-up list fits the resident budget: "+section)
 		for path in entries:check(ResourceLoader.exists(str(path)) and not RunnerSourcePixels.hero_sheet(str(path)),"Listed sheet exists and is world art: "+str(path))
 	RunnerSourcePixels.sheets.clear();RunnerSourcePixels.recent.clear();RunnerSourcePixels.section_paths.clear();RunnerSourcePixels.known_sections={}

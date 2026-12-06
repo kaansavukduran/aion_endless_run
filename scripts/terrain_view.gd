@@ -33,6 +33,28 @@ const PALETTES := [
 var textures: Dictionary = {}
 var banks: Dictionary = {}
 
+const FIELD_ROWS := ["shore","quay","service","garden","canal","roots","relay","arena"]
+const FIELD_SPAN := 704.
+const FIELD_DEPTH := 128.
+var field_surfaces: Dictionary={}
+
+## A junction may show the main floor, wet channel and drained tunnel together.
+## Each material contains two original illustrations joined along painted seams.
+func field_piece(kind: int, bank: bool) -> AtlasTexture:
+	if not field_surfaces.has(kind):
+		var filename: String="res://assets/cohesion/ground-%s.png"%FIELD_ROWS[kind-GroundMaterial.SHORE]
+		var sheet: Texture2D=load(filename)
+		var surfaces: Array[AtlasTexture]=[]
+		for region: Rect2 in [Rect2(0,0,1408,256),Rect2(0,256,1408,128)]:
+			var slot:=AtlasTexture.new()
+			slot.atlas=sheet
+			slot.region=region
+			slot.filter_clip=true
+			surfaces.append(slot)
+		if field_surfaces.size()>=3:field_surfaces.erase(field_surfaces.keys()[0])
+		field_surfaces[kind]=surfaces
+	return field_surfaces[kind][1 if bank else 0]
+
 func campaign_material(section: String, fallback: int) -> int:
 	return CAMPAIGN_MATERIALS.get(section,fallback)
 
@@ -220,11 +242,13 @@ func make_tile(kind: int, variant: int) -> Image:
 	return image
 
 func tile(kind: int, variant: int) -> Texture2D:
+	if kind>=GroundMaterial.SHORE:return field_piece(kind,false)
 	var key := Vector2i(kind, posmod(variant, VARIANTS))
 	if not textures.has(key): textures[key] = RunnerSourcePixels.render_texture(make_tile(key.x, key.y))
 	return textures[key]
 
 func bank_tile(kind: int) -> Texture2D:
+	if kind>=GroundMaterial.SHORE:return field_piece(kind,true)
 	if banks.has(kind):return banks[kind]
 	var image:=make_tile(kind,0).get_region(Rect2i(0,8,TILE_SIZE.x,TILE_SIZE.y-8))
 	var pixels:=image.get_data()
@@ -299,23 +323,22 @@ func campaign_draw_runs(strips_in: Array[Dictionary]) -> Array[Dictionary]:
 
 func draw_campaign_span(host,kind: int,scroll: float,start: float,end: float,y: float,tint: Color=Color.WHITE) -> void:
 	var depth:=maxf(0.,float(host.scene_h)-y)
-	var visible:=minf(depth,TILE_SIZE.y*PIXEL)
+	var visible:=minf(depth,FIELD_DEPTH)
 	if visible<=0. or start>=end:return
 	if depth>visible:host.draw_rect(Rect2(start-scroll,y+visible,end-start,depth-visible),palette(kind)[6]*tint)
 	var texture:=tile(kind,0)
-	var span:=float(TILE_SIZE.x*PIXEL)
 	while start+.0001<end:
-		var source_x:=fposmod(start,span)
-		var width:=minf(end-start,span-source_x)
+		var source_x:=fposmod(start,FIELD_SPAN)
+		var width:=minf(end-start,FIELD_SPAN-source_x)
 		host.draw_texture_rect_region(texture,Rect2(start-scroll,y,width,visible),
-			Rect2(source_x/PIXEL,0.,width/PIXEL,visible/PIXEL),tint,false)
+			Rect2(source_x*2.,0.,width*2.,visible*2.),tint,false)
 		start+=width
 
 func draw_campaign_floor(host,kind: int,world,scroll: float) -> void:
 	kind=campaign_material(world.section,kind)
 	var profile: Array=CampaignGround.PROFILES.get(world.section,[])
 	if profile.is_empty() or scroll>profile.back().x or scroll+host.scene_w<profile.front().x:
-		draw_layer(host,kind,scroll,.05,1.)
+		draw_campaign_span(host,kind,scroll,scroll,scroll+host.scene_w,host.ground)
 		return
 	var tint:=Color.WHITE.lerp(Color("7e86a4"),.016)
 	for run: Dictionary in campaign_draw_runs(campaign_surface_strips(world,scroll,host.scene_w)):
@@ -332,12 +355,14 @@ func draw_campaign_bank(host,kind: int,world,scroll: float) -> void:
 	var colors:=palette(kind)
 	var shade:=Color.WHITE.lerp(Color("526367"),.51)
 	var back:=bank_tile(kind)
-	var pattern_height:=minf(depth+3.,back.get_height()*PIXEL)
+	var pattern_height:=minf(depth+3.,back.get_height()*.5)
 	if depth+3.>pattern_height:host.draw_rect(Rect2(0.,host.ground-3.+pattern_height,host.scene_w,depth+3.-pattern_height),colors[6]*shade)
-	for strip in strips(host.scene_w,scroll*.72):
-		host.draw_texture_rect_region(back,
-			Rect2(strip.x,host.ground-3.,strip.width,pattern_height),
-			Rect2(0.,0.,TILE_SIZE.x,pattern_height/PIXEL),shade,false)
+	var offset:=fposmod(roundf(scroll*.72),FIELD_SPAN)
+	var x:=-offset
+	while x<host.scene_w:
+		host.draw_texture_rect_region(back,Rect2(x,host.ground-3.,FIELD_SPAN,pattern_height),
+			Rect2(0.,0.,FIELD_SPAN*2.,pattern_height*2.),shade,false)
+		x+=FIELD_SPAN
 
 func draw_campaign_pit(host,pit: Vector2,world) -> void:
 	var kind:=campaign_material(world.section,world.biome())

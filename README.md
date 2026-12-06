@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.76.0 · Ölümsüz Dede’nin atölyesinden Kök Motoru’na
+
+Atölye artık Dede’nin kurşunkalem çizdiği bir çalışma sayfası. Üç hareketi deneyebilir veya **Geç** ile doğrudan kıyıya çıkabilirsin. Kıyıdan arenaya kadar yürüyüş zemini, arka plan, ikmal ve mekanizma çizimleri bölgenin malzemesini gösteriyor. Dört aracın kabini binince kapanıyor. Kök Motoru adımını pençeleriyle atıyor, dikenleri yerden sürgün veriyor. Kovan yere çarptığı anda açılıp bal peteği ve kırılmış pervane bırakıyor. [Oyun içinden önce ve sonra](docs/evidence-art-076/README.md) · [Sanat defteri](docs/ART_BIBLE.md)
+
 ## 0.75.0 · Vuruş hissi, bölüm provası, rütbe rozeti
 
 Düşman yenilince, bomba patlayınca, hasar alınca ve Kök Motoru kırılınca oyun çok kısa durur, sahne sarsılır; titreşim ayarı açıksa kol ya da telefon titrer. Azaltılmış hareket bunları kapatır. Görev ekranındaki Bölüm provası, ulaştığın herhangi bir bölümü ya da Kök Motoru dövüşünü tek başına oynatır: madalya ve çilekler sayılır, rekor, rütbe ve günlük seri değişmez. Sonuç ekranında rütbe damgalanan büyük bir rozettir. Dokunmatik depar ipucu ilk depardan ya da 8 saniyeden sonra kaybolur. Zorluk değişmedi.

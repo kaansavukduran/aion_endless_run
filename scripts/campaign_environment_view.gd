@@ -1,37 +1,37 @@
 class_name CampaignEnvironmentView
 extends RefCounted
-const BRANCH_PANORAMA := "res://assets/campaign-panorama.png"
-const BRANCH_ROWS := {"water":0,"terrace":1,"roots":2}
+# The paintings have independent compositions. The two bookends also have tall
+# original paintings, where the lighthouse and roots are visible in a narrow crop.
 const PANORAMA_FOCUS := {
-	"shore":.745,
-	"quay":.65,
-	"fork_one":.33,
-	"canopy":.49,
-	"fork_two":.32,
-	"causeway":.59,
-	"relay":.505,
-	"arena":.495,
+	"shore":.61, "quay":.69, "fork_one":.67, "canopy":.27, "fork_two":.48,
+	"causeway":.72, "water":.46, "terrace":.54, "roots":.52, "relay":.53, "arena":.50,
 }
+const TALL_PAINTINGS := ["shore", "arena"]
 const PANORAMA_RATE := .065
 const OVERHANG_RATE := .155
-const OVERHANGS=preload("res://assets/m1-panorama-overhangs.png")
-const OVERHANG_CELL := Vector2(512,256)
+const OVERHANG_PATH := "res://assets/m1-panorama-overhangs.png"
+const OVERHANG_CELL := Vector2(768,304)
 const OVERHANG_SLOT := {"shore":0,"quay":2,"fork_one":2,"canopy":1,
 	"fork_two":1,"causeway":0,"water":2,"terrace":1,"roots":3,"arena":3}
-const BACKDROP_SHADE := {
-	"water":Color("263d4b"),"terrace":Color("39454b"),"roots":Color("352c3f"),
-}
 
-static var _backgrounds: Dictionary
+const FOAM := Rect2(0,0,256,80)
+const LEAVES := Rect2(256,0,164,224)
+const LANTERN_POOL := Rect2(420,0,512,250)
+static var _cues: Texture2D
+static var _overhangs: Texture2D
 static var _panorama_key := ""
 static var _panorama: Texture2D
 
-static func prepare_panorama(section: String) -> void:
-	if section==_panorama_key:return
-	_panorama_key=section
-	_panorama=null
-	if PANORAMA_FOCUS.has(section):
-		_panorama=load("res://assets/m1-panorama-%s.png" % section) as Texture2D
+static func panorama_path(section: String, portrait: bool) -> String:
+	var key:=section if PANORAMA_FOCUS.has(section) else "shore"
+	if portrait and key in TALL_PAINTINGS:key+="-portrait"
+	return "res://assets/m1-panorama-%s.png" % key
+
+static func prepare_panorama(section: String, portrait: bool = false) -> void:
+	var path:=panorama_path(section,portrait)
+	if path==_panorama_key:return
+	_panorama_key=path
+	_panorama=load(path) as Texture2D
 
 static func layer_x(width: float,viewport_width: float,focus: float,camera_x: float,camera_range: float,rate: float) -> float:
 	var margin:=maxf(0.,width-viewport_width)
@@ -41,56 +41,43 @@ static func layer_x(width: float,viewport_width: float,focus: float,camera_x: fl
 	return -roundf(start+clampf(camera_x,0.,camera_range)*speed)
 
 static func panorama_rect(source: Vector2,viewport: Vector2,focus: float,camera_x: float=0.,camera_range: float=0.,moving: bool=true) -> Rect2:
-	var scale:=maxf(viewport.x*1.07/source.x,viewport.y/source.y)
+	var bleed:=maxf(viewport.x*.07,minf(viewport.x*.15,camera_range*PANORAMA_RATE))
+	var scale:=maxf((viewport.x+bleed)/source.x,viewport.y/source.y)
 	var size:=(source*scale).ceil()
 	var x:=layer_x(size.x,viewport.x,focus,camera_x,camera_range,PANORAMA_RATE if moving else 0.)
-	return Rect2(Vector2(x,viewport.y-size.y),size)
+	return Rect2(Vector2(x,roundf((viewport.y-size.y)*.53)),size)
 
 static func overhang_rect(viewport: Vector2,camera_x: float,camera_range: float,moving: bool=true) -> Rect2:
 	var width:=ceilf(viewport.x*1.28)
 	var x:=layer_x(width,viewport.x,.52,camera_x,camera_range,OVERHANG_RATE if moving else 0.)
 	return Rect2(x,-6.,width,minf(width*.5,viewport.y*.46))
 
+# One naturally sized bough frames the view. It keeps its drawn proportions
+# on ultrawide displays and remains attached to its side when the camera moves.
+static func overhang_art_rect(viewport: Vector2, camera_x: float, distance: float, moving: bool, right: bool) -> Rect2:
+	var band:=overhang_rect(viewport,camera_x,distance,moving)
+	var scale:=minf(1.,band.size.x*.67/OVERHANG_CELL.x)
+	var size:=(OVERHANG_CELL*scale).round()
+	var x:=band.end.x-size.x if right else band.position.x
+	return Rect2(roundf(x),roundf(-size.y*.25),size.x,size.y)
+
 static func background(v) -> void:
 	var section: String=v.world.section
 	var animated: bool=v.host.motion_enabled and not v.host.options.reduced_motion
-	prepare_panorama(section)
-	var texture:=_panorama if _panorama!=null else background_texture(section,v.world.biome())
-	var focus: float=PANORAMA_FOCUS.get(section,.52)
-	var distance:=maxf(0.,v.world.length()-v.scene_w)
 	var viewport:=Vector2(v.scene_w,v.scene_h)
-	var bounds:=panorama_rect(texture.get_size(),viewport,focus,v.camera_x,distance,animated)
-	v.draw_texture_rect(texture,bounds,false)
+	var portrait:=viewport.y>viewport.x
+	prepare_panorama(section,portrait)
+	var focus: float=PANORAMA_FOCUS.get(section,.50)
+	if portrait and section in TALL_PAINTINGS:focus=.59 if section=="shore" else .50
+	var distance:=maxf(0.,v.world.length()-v.scene_w)
+	var bounds:=panorama_rect(_panorama.get_size(),viewport,focus,v.camera_x,distance,animated)
+	v.draw_texture_rect(_panorama,bounds,false)
 	var slot: int=OVERHANG_SLOT.get(section,-1)
 	if slot>=0:
+		if _overhangs==null:_overhangs=load(OVERHANG_PATH)
 		var source:=Rect2(Vector2(slot%2,slot/2)*OVERHANG_CELL,OVERHANG_CELL)
-		v.draw_texture_rect_region(OVERHANGS,overhang_rect(viewport,v.camera_x,distance,animated),source,Color(1.,1.,1.,.8),false,true)
-
-static func background_texture(key: String,biome: int) -> Texture2D:
-	if _backgrounds.has(key):return _backgrounds[key]
-	var row: int=BRANCH_ROWS.get(key,-1)
-	var source: Image
-	var region: Rect2i
-	if row>=0:
-		source=RunnerSourcePixels.sheet(BRANCH_PANORAMA)
-		var strip:=source.get_height()/3
-		region=Rect2i(0,row*strip+2,source.get_width(),strip-4)
-	else:
-		source=RunnerSourcePixels.sheet(RunnerLandscapeView.SOURCE)
-		var panel: Array=RunnerLandscapeView.META.data.panels[biome]
-		region=Rect2i(panel[0],panel[1],panel[2],panel[3])
-	var image:=source.get_region(region)
-	var shade: Color=BACKDROP_SHADE.get(key,Color("293447"))
-	var mask:=Image.create(image.get_width(),image.get_height(),false,Image.FORMAT_RGBA8)
-	# Bake local depth into the panorama once. This avoids compositing another
-	# translucent full-viewport surface on every frame, especially on WebGL.
-	for y in image.get_height():
-		var height_ratio:=float(y)/(image.get_height()-1)
-		shade.a=lerpf(.043,.32,smoothstep(.20,.78,height_ratio))
-		mask.fill_rect(Rect2i(0,y,image.get_width(),1),shade)
-	image.blend_rect(mask,Rect2i(Vector2i.ZERO,image.get_size()),Vector2i.ZERO)
-	_backgrounds[key]=RunnerSourcePixels.render_texture(image)
-	return _backgrounds[key]
+		var right: bool=section in ["canopy","water","causeway","arena"]
+		v.draw_texture_rect_region(_overhangs,overhang_art_rect(viewport,v.camera_x,distance,animated,right),source,Color(1.,1.,1.,.82),false,true)
 
 static func draw(v) -> void:
 	var w=v.world
@@ -143,9 +130,9 @@ static func draw(v) -> void:
 			var shade_bottom: float=v.scene_h if ground_only else v.ground+12.
 			v.draw_rect(Rect2(z_left,shade_top,float(z.width),shade_bottom-shade_top),Color(0.04,0.03,0.08,0.34))
 			var lantern: Vector2=v.at(w.player+Vector2(0.,-36.))
-			if lantern.y>=shade_top:
-				v.draw_circle(lantern,110.,Color(1.0,0.84,0.56,0.10))
-				v.draw_arc(lantern,110.,0.,TAU,24,Color(1.0,0.84,0.56,0.18),2.)
+			if w.player.x>=float(z.x) and w.player.x<float(z.x)+float(z.width) and lantern.y>=shade_top:
+				var reflection: Vector2=v.at(w.player+Vector2(0.,-15.))
+				draw_zone_mark(v,LANTERN_POOL,Rect2(reflection-Vector2(93.,36.),Vector2(186.,72.)),.72)
 			continue
 		if z.kind=="current":
 			draw_current(v,z,animated)
@@ -159,16 +146,20 @@ static func draw(v) -> void:
 		var p: Vector2=v.at(Vector2(float(h.x),surface))
 		CampaignLockArt.trap(v,p,str(h.kind),float(h.phase),animated)
 
+static func draw_zone_mark(view, source: Rect2, destination: Rect2, opacity: float) -> void:
+	if _cues==null:_cues=load("res://assets/m1-environment-cues.png")
+	destination.position=destination.position.round()
+	view.draw_texture_rect_region(_cues,destination,source,Color(1.,1.,1.,opacity),false,true)
+
 static func draw_current(v,zone: Dictionary,animated: bool) -> void:
-	const SPACING := 52.
+	const SPACING := 83.
 	var zone_start: float=zone.x
 	var zone_end: float=zone_start+float(zone.width)
 	var start: float=maxf(v.camera_x,zone_start)
 	var end: float=minf(v.camera_x+v.scene_w,zone_end)
 	var speed: float=float(zone.get("speed",64.))
 	var phase: float=fposmod(v.world.time*speed*.55,SPACING) if animated else 0.
-	var flow := Color("99d4dc")
-	flow.a=.60 if speed>=100. else .38
+	var opacity:=.82 if speed>=100. else .65
 	for cell in range(floori((start-zone_start)/SPACING),ceili((end-zone_start)/SPACING)):
 		var anchor := zone_start+cell*SPACING
 		var left := maxf(start,anchor)
@@ -180,14 +171,13 @@ static func draw_current(v,zone: Dictionary,animated: bool) -> void:
 		var b: Vector2=v.at(Vector2(right,right_floor))
 		v.draw_colored_polygon(PackedVector2Array([a-Vector2(0,25),b-Vector2(0,25),b,a]),Color("3f879f",.16))
 		var x := anchor+phase
-		var length := minf(26.,zone_end-x)
-		if length<10. or x+length<start:continue
+		var span:=54.+posmod(cell*7,13)
+		var length:=minf(span,zone_end-x)
+		if length<8. or x+length<start:continue
 		var depth: float=v.world.floor_at(x)
-		var p: Vector2=v.at(Vector2(x,depth-14.-posmod(cell,3)*3.))
-		v.draw_rect(Rect2(p,Vector2(length-3.,2.)),flow)
-		v.draw_rect(Rect2(p+Vector2(length-7.,-2.),Vector2(4.,2.)),flow)
-		v.draw_rect(Rect2(p+Vector2(length-7.,2.),Vector2(4.,2.)),flow)
-		v.draw_rect(Rect2(p+Vector2(length-3.,0.),Vector2(3.,2.)),flow.lightened(.22))
+		var p: Vector2=v.at(Vector2(x,depth-17.-posmod(cell,3)*3.))
+		var crop:=Rect2(FOAM.position,Vector2(FOAM.size.x*length/span,FOAM.size.y))
+		draw_zone_mark(v,crop,Rect2(p,Vector2(length,15.)),opacity)
 
 static func draw_updraft(v,zone: Dictionary,left: float,surface: float,lifting: bool,animated: bool) -> void:
 	var height := surface-float(zone.get("ceiling",surface-175.))
@@ -195,13 +185,14 @@ static func draw_updraft(v,zone: Dictionary,left: float,surface: float,lifting: 
 	var floor_y: float=v.ground+surface
 	if height<=9.:return
 	v.draw_rect(Rect2(left,floor_y-height,width,height),Color("a8dab7",.075 if lifting else .027))
-	var colour := Color("cbead6",.40 if lifting else .17)
-	for dx in range(22,int(width)-10,70):
-		for lane in range(0,ceili(height/92.)):
-			var phase: float=v.world.time*65. if animated and lifting else 0.
-			var elevation := fposmod(phase+float(lane)*92.+dx*.6,height)
-			var tip := Vector2(left+dx,floor_y-elevation).round()
-			if elevation<24. or elevation>height-4. or tip.y<-26. or tip.y>v.scene_h+26.:continue
-			v.draw_rect(Rect2(tip,Vector2(2.,24.)),colour)
-			v.draw_rect(Rect2(tip+Vector2(-2.,2.),Vector2(6.,2.)),colour)
-			v.draw_rect(Rect2(tip+Vector2(-4.,4.),Vector2(10.,2.)),colour)
+	# Each leaf trail tapers upwards and still indicates lift with motion reduced.
+	for dx in range(28,int(width)-16,106):
+		for lane in range(0,ceili(height/112.)):
+			var phase: float=v.world.time*49. if animated and lifting else 0.
+			var elevation:=fposmod(phase+lane*112.+dx*.72,height)
+			if elevation<12. or elevation>height-34.:continue
+			var drift:=sin(phase*.023+dx)*5. if animated and lifting else 0.
+			var size:=Vector2(25.,37.) if lifting else Vector2(15.,22.)
+			var at:=Vector2(left+dx+drift,floor_y-elevation)-size*Vector2(.5,1.)
+			if at.y+size.y<0. or at.y>v.scene_h:continue
+			draw_zone_mark(v,LEAVES,Rect2(at,size),.93 if lifting else .57)
