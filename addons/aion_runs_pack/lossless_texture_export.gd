@@ -41,7 +41,7 @@ func selected(path: String) -> bool:
 		if path.begins_with(prefix): return true
 	return false
 
-func optimize_texture(source: PackedByteArray) -> PackedByteArray:
+static func optimize_texture(source: PackedByteArray) -> PackedByteArray:
 	# GST2 v1, a single embedded WebP, no mip chain or trailing data.
 	if source.size() < TEXTURE_HEADER or source.slice(0, 4).get_string_from_ascii() != "GST2":
 		return PackedByteArray()

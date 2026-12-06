@@ -49,6 +49,27 @@ func front_menu() -> void:
 func campaign_tour() -> void:
 	for hero in AionCampaignWorld.HEROES:
 		var game:=AionCampaignGame.new();game.language="en";game.selected_hero=hero;root.add_child(game);await settle(2)
+		game.world.begin(hero)
+		game.options.text_scale=1.
+		game.menu_kind="help"
+		for topic in 5:
+			game.help_step=topic;game.build_ui()
+			var example: CampaignPresentation
+			for child in game.column.get_children():
+				if child is CampaignPresentation:example=child
+			check(example!=null and example.topic_index==topic,"Controls displays the lesson for %s/%d"%[hero,topic])
+			if example==null:continue
+			var pose:=example.lesson_pose(.5)
+			check(pose.texture.get_width()>1 and pose.texture.get_height()>1,"Controls loads a visible pose without the Endless pack for %s/%d"%[hero,topic])
+			if DisplayServer.get_name()!="headless":
+				await RenderingServer.frame_post_draw
+				check(example.rendered_source==pose.source_key,"Controls draws the registered lesson sheet for %s/%d"%[hero,topic])
+			if hero=="eren" and topic==4:
+				for tick in 7:
+					var actual:=example.lesson_pose(tick/6.)
+					var canonical:=M1HeroArt.metrics(hero,"crouch_fire",tick%6)
+					check(actual.source_key==canonical.source_key and actual.source_row==canonical.source_row and actual.source_frame==canonical.source_frame,"Eren demonstrates the installed charged-jump pose at tick %d"%tick)
+		check(RunnerDeferredArt.early_reads.is_empty(),"Controls read no Endless sheet for "+hero+": "+str(RunnerDeferredArt.early_reads.keys()))
 		game.world.state="playing";game.menu_kind="";game.build_ui()
 		for id in ROUTE if hero=="aion" else ["shore"]:
 			game.world.run_seed=4242;game.world.load_section(id)
