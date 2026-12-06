@@ -20,6 +20,8 @@ static func load_checkpoint(host: AionCampaignGame) -> void:
 
 static func save_checkpoint(host: AionCampaignGame) -> void:
 	if host.workshop!=null:return
+	# Practice never writes a mission snapshot; only earned medals and strawberries.
+	if host.practice_section!="":CampaignPractice.save_profile(host);return
 	var data:=host.world.snapshot()
 	data.best_score=maxi(int(host.saved.get("best_score",0)),host.world.score if host.world.completed else 0)
 	var records: Dictionary=Dictionary(host.saved.get("performance",{})).duplicate(true)

@@ -88,7 +88,31 @@ const FIELD_TEXT := {
 	"boss_supply_taken":["Tabanca ikmali alındı","Pistol rounds refilled"]
 }
 
+## 0.75 section practice and result screen, in every shipped language
+## (GameText.LANGUAGES: Turkish, English).
+const PRACTICE_TEXT := {
+	"practice":["Bölüm provası","Section practice"],
+	"practice_note":["Ulaştığın bir bölümü standart donanımla yeniden oyna. Madalya ve çilekler sayılır; rekor, rütbe ve günlük seri değişmez.","Replay a section you have reached with the standard kit. Medals and strawberries count; best score, rank and daily streak stay as they are."],
+	"practice_none":["Önce görevde bir bölüme ulaş.","Reach a section in the mission first."],
+	"practice_boss":["Kök Motoru'yla yeniden dövüş","Rematch the Root Engine"],
+	"practice_berry":["Çilek","Strawberry"],
+	"practice_done":["Prova tamam","Practice cleared"],
+	"practice_retry":["Tekrar","Retry"],
+	"practice_other":["Başka bölüm","Other section"],
+	"practice_main":["Ana menü","Main menu"],
+	"practice_kills":["Yenilen %d","Defeated %d"],
+	"practice_medals":["Madalya: %s","Medals: %s"],
+	"practice_no_medal":["Bu sefer madalya yok","No medal this time"],
+	"practice_new":["%d yeni","%d new"],
+	"practice_medal_clean":["Darbesiz","No hits"],
+	"practice_medal_chain":["4'lü zincir","Chain of 4"],
+	"practice_medal_keepers":["Tüm bekçiler","All keepers"],
+	"rank_badge":["Rütbe","Rank"],
+	"new_best_short":["Yeni rekor!","New best!"]
+}
+
 static func word(locale: String,key: String) -> String:
+	if PRACTICE_TEXT.has(key):return str(PRACTICE_TEXT[key][0 if GameText.language_for_locale(locale)=="tr" else 1])
 	if FIELD_TEXT.has(key):return str(FIELD_TEXT[key][0 if GameText.language_for_locale(locale)=="tr" else 1])
 	if ARCADE_LIFE_TEXT.has(key):return str(ARCADE_LIFE_TEXT[key][0 if GameText.language_for_locale(locale)=="tr" else 1])
 	if HERO_SKILL_TEXT.has(key):return str(HERO_SKILL_TEXT[key][0 if GameText.language_for_locale(locale)=="tr" else 1])

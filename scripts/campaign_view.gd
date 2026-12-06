@@ -137,14 +137,21 @@ func follower_render_spec(index: int) -> Dictionary:
 
 func _draw() -> void:
 	if world==null: return
+	# Screen shake (CampaignFeel) shifts only what this pass draws: the camera
+	# and ground line are restored exactly afterwards, so at(), the reported
+	# camera, the node transform and pointer aim never see the offset.
+	var shake: Vector2=CampaignFeel.offset(host) if host is AionCampaignGame else Vector2.ZERO
+	var base_camera:=camera_x
+	camera_x-=shake.x
 	# The camera can move the foreground floor to the bottom of the viewport.
 	# Frame the panorama once for the full height so that it never opens a seam.
 	if world.workshop_mode:WorkshopArt.background(self)
 	else:CampaignEnvironmentView.background(self)
 	var base_ground:=ground
-	ground-=camera_y
+	ground+=shake.y-camera_y
 	draw_world()
 	ground=base_ground
+	camera_x=base_camera
 
 func draw_scenery() -> void:
 	terrain.draw_campaign_bank(self,world.biome(),world,camera_x)

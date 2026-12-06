@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.75.0 · Vuruş hissi, bölüm provası, rütbe rozeti
+
+Düşman yenilince, bomba patlayınca, hasar alınca ve Kök Motoru kırılınca oyun çok kısa durur, sahne sarsılır; titreşim ayarı açıksa kol ya da telefon titrer. Azaltılmış hareket bunları kapatır. Görev ekranındaki Bölüm provası, ulaştığın herhangi bir bölümü ya da Kök Motoru dövüşünü tek başına oynatır: madalya ve çilekler sayılır, rekor, rütbe ve günlük seri değişmez. Sonuç ekranında rütbe damgalanan büyük bir rozettir. Dokunmatik depar ipucu ilk depardan ya da 8 saniyeden sonra kaybolur. Zorluk değişmedi.
+
 ## 0.74.0 · Kod sağlığı ve test güveni
 
 Oyuncunun gördüğü hiçbir şey değişmez. Görev sahnesinin ana betiği 2100 satırdan 1152 satıra indi; ses, kayıt, menüler, girdi ve tarayıcı köprüsü ayrı dosyalarda durur. CI artık 300 karakteri aşan satırların artmasını engeller ve sıcak yolların kare süresini ölçer. Android duman testi yalnız emülatörün sistem süreci öldüğünde bir kez yeniden dener. Kurtarma tarayıcı testindeki nişan sapması düzeltildi.
