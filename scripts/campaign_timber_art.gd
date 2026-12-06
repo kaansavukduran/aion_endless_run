@@ -43,6 +43,12 @@ static func walkway(v,surface: Rect2) -> void:
 			elif dx>=23.:piece(v,BRACE_RIGHT,p+Vector2(dx-23,19))
 	# Cap row begins at precisely the physical one-way landing Y. End pieces
 	# are cropped, never rescaled, so short/long ledges share pixel density.
+	if v.world.section in ["quay","relay","causeway"]:
+		for x in range(0,width,128):
+			var length:=mini(128,width-x)
+			v.draw_texture_rect_region(CampaignProjectileArt.FIELD_ATLAS,Rect2(p+Vector2(x,0),Vector2(length,24)),
+				Rect2(0,96,length*3,72),Color.WHITE,false,true)
+		return
 	for x in range(0,width,32):
 		var length: int=mini(32,width-x)
 		var variant: int=posmod(int(surface.position.x/32.)+int(x/32.),3)

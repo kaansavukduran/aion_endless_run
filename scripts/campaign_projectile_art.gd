@@ -256,21 +256,10 @@ const FIELD_WAVES := [
 	],
 ]
 
-const FIELD_BEAM := [
-	"                                                    00           00000",
-	"                                     00         000022000    00002233100",
-	"               00            0000000022000000000222312200002222333322100",
-	"      0000000002200000000000022223222312222222222333222222223333333322110",
-	"    0022222222233222222222222333333333333333333333333333333333333332222210",
-	" 0002222333333333333333333333333333333333333333333333333333333333333322210",
-	"00222222222223333333333333333333333333333333333333333333333333333332222210",
-	" 000000000000022222222222222222222222222222222222222222222222233222222100",
-	"              00000000000000000000000011000000000001220000000022222100",
-	"                                     0000          00000      000000",
-]
+const FIELD_ATLAS = preload("res://assets/m1-pier-and-beam.png")
+const BEAM_RECT := Rect2(0.,0.,296.,26.)
 const WAVE_PALETTE := {"0":Color("463145"),"1":Color("9a4d56"),"2":Color("eb996b"),"3":Color("ffe3aa")}
 const ECHO_PALETTE := {"0":Color("2d354e"),"1":Color("506c92"),"2":Color("89d0d4"),"3":Color("e4fff8")}
-const BEAM_PALETTE := {"0":Color("3f354e"),"1":Color("8f765d"),"2":Color("f7cf80"),"3":Color("fff2c4")}
 static var wave_cels: Dictionary = {}
 static var beam_texture: Texture2D
 
@@ -291,18 +280,23 @@ static func draw_wave(view, shot: Dictionary, point: Vector2) -> void:
 
 static func beam_cel() -> Texture2D:
 	if beam_texture == null:
-		beam_texture = texture(FIELD_BEAM, BEAM_PALETTE)
+		var region:=AtlasTexture.new()
+		region.atlas=FIELD_ATLAS
+		region.region=BEAM_RECT
+		region.filter_clip=true
+		beam_texture=region
 	return beam_texture
 
 static func draw_beam(view, shot: Dictionary, point: Vector2) -> void:
 	# Expose the artwork from its nose, so a new shot cannot draw behind the muzzle.
 	var cel := beam_cel()
 	var velocity := Vector2(shot.v)
-	var size := cel.get_size()
-	var width := minf(floorf(velocity.length() * float(shot.age) * .5), size.x)
-	if width < 1.:return
-	view.draw_set_transform(point.round(), velocity.angle(), Vector2.ONE)
-	view.draw_texture_rect_region(cel, Rect2(Vector2(-width * 2. + 1., -floorf(size.y * .5)), Vector2(width * 2., size.y)), Rect2(Vector2(size.x - width, 0.), Vector2(width, size.y)))
+	var length:=minf(floorf(velocity.length()*float(shot.age)),148.)
+	if length<1.:return
+	var source_width:=length*2.
+	view.draw_set_transform(point.round(),velocity.angle(),Vector2.ONE)
+	view.draw_texture_rect_region(cel,Rect2(1.-length,-5.,length,10.),
+		Rect2(BEAM_RECT.size.x-source_width,0.,source_width,BEAM_RECT.size.y))
 	view.draw_set_transform(Vector2.ZERO)
 
 const EXHAUST := [

@@ -5,7 +5,7 @@ extends RefCounted
 ## cells share the same origin through warning, motion and rest.
 const SHEET=preload("res://assets/m1-locks-and-traps.png")
 const GATES=preload("res://assets/cohesion/gates.png")
-const ROOT_HATCH=preload("res://assets/m1-root-hatch.png")
+const ROOT_HATCH=preload("res://assets/m1-hatch-and-wave.png")
 const HAZARDS=preload("res://assets/m1-hazard-materials.png")
 const TRAPS := ["electric","vines","claw","sluice","gust","crystal"]
 const HAZARD_CELL := Vector2(128,144)
@@ -22,14 +22,12 @@ static func gate(v,p: Vector2,section: String,frame: int,growth:=1.) -> void:
 static func root_hatch(v,p: Vector2,width: float,post_height: float,opened: bool) -> void:
 	if opened:
 		# Broken hardware stays to the left of the opening's collision edge.
-		var damaged:=RunnerSourcePixels.render_cell(ROOT_HATCH.resource_path,Rect2i(64,0,44,29))
-		v.draw_texture_rect(damaged,Rect2(p+Vector2(-44.,-2.),Vector2(88.,58.)),false)
+		v.draw_texture_rect_region(ROOT_HATCH,Rect2(p+Vector2(-44.,-2.),Vector2(88.,58.)),Rect2(256,0,176,116))
 		return
 	var lip:=p+Vector2(0.,-4.)
-	var ledge:=RunnerSourcePixels.render_cell(ROOT_HATCH.resource_path,Rect2i(0,0,64,14))
 	for x in range(0,ceili(width),128):
 		var tile_width:=minf(128.,width-x)
-		v.draw_texture_rect_region(ledge,Rect2(lip+Vector2(x,0.),Vector2(tile_width,28.)),Rect2(0.,0.,tile_width*.5,14.))
+		v.draw_texture_rect_region(ROOT_HATCH,Rect2(lip+Vector2(x,0.),Vector2(tile_width,28.)),Rect2(0.,0.,tile_width*2.,56.))
 	var post:=p+Vector2(width-24.,-post_height)
 	MissionJunctionArt.draw_retaining_edge(v,post,Vector2(32.,post_height),MissionJunctionArt.RetainingMaterial.SERVICE)
 

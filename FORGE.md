@@ -1,3 +1,11 @@
+# 0.80.0 · Görev 1 sanat geçişi
+
+0.79.0 üzerindeki altı oynanabilir kahramanın 534 ayrı gövde karesi aynı oyun ölçeğinde iki kat çözünürlükle çizilir. Sanat onayındaki altı duruş doğrudan kullanılır. Hareketli karelerde aynı kostümün ışık ve gölge ayrıntıları eski poz üzerine kaydedildi. `assets/costumes/register.json` her kaynak satırını ve kesimi eşler. Doku kaplaması eski alfa, ayak ve el koordinatlarını korur. Aion'un alçak pozları, kendi dik duruşunun kayıtlı baş karesini kullanır.
+
+Sekiz meyvenin yeni paftası Görev 1, macera ve koşu modlarında ortaktır. On bir yatay manzara ile beş dikey kompozisyon oyuna bağlandı. Kök kapağı, dört diken profili, final dalgası, ışın, iskele kirişleri ve araç dış hatları yakın planda elden geçirildi. Atölyenin kâğıt arka planı ve sekiz bekçinin 0.79.0 yürüyüş/çanta çizimleri yeniden kullanılır.
+
+Web sürümü ilk görev girişinde bölge görsellerini ayrı bir doğrulanmış paketten açar. Çizimlerin yüklenmesi kesilirse aynı ekrandan yeniden denenebilir. Kaynak kapsamı `tests/test_mission_art.gd`, Aion'un baş kaydı `tests/test_m1_hero_art.gd`, parallax ve güvenli alan `tests/test_campaign_terrain_variety.gd` ve `tests/render_campaign_review.gd` ile doğrulanır.
+
 # 0.79.0 · Sekiz bekçinin kurtarılması
 
 Geliştirme tabanı 0.78.0. Bekçilerin yaklaşma ve ayrılma hareketleri aynı 12 yürüyüş karesini mesafeye göre kullanır. Sekiz ayrı etkileşim paftası kurtulma, doğrulma, teşekkür ve sekiz çanta pozunu yürüyüşün piksel yoğunluğunda tutar. Kaynak üretim sırası `packaging/pack_keeper_gaits.py`, ardından `packaging/pack_keeper_interactions.py`. Kök Motoru 202,5 canla başlar ve son isabet tamamlanmış Görev raporunu açar.

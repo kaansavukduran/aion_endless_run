@@ -57,6 +57,7 @@ static func pose(hero: String,action: String,frame: int=0) -> Dictionary:
 	var key: String=str(spec.atlas_key)
 	var id:=key+":"+str(spec.source_row)+":"+str(spec.source_frame)
 	if cache.has(id):return cache[id]
+	if cache.size()>=48:cache.erase(cache.keys()[0])
 	var atlas: Dictionary=DATA.data.atlases[key]
 	var sheet_image: Image=RunnerSourcePixels.sheet("res://"+str(atlas.path))
 	var f: Dictionary=atlas.rows[int(spec.source_row)][int(spec.source_frame)]
@@ -64,7 +65,7 @@ static func pose(hero: String,action: String,frame: int=0) -> Dictionary:
 	var crop:=Image.create_empty(int(rect[2])+4,int(rect[3])+4,false,Image.FORMAT_RGBA8)
 	for run in RunnerSourcePixels.runs(f):
 		crop.blit_rect(sheet_image,Rect2i(int(rect[0])+int(run[1]),int(rect[1])+int(run[0]),int(run[2]),1),Vector2i(int(run[1])+2,int(run[0])+2))
-	spec.texture=RunnerSourcePixels.render_texture(crop);cache[id]=spec
+	spec.texture=MissionCostumeArt.texture(hero,spec,crop);cache[id]=spec
 	return spec
 
 static func body_spec(w,throw_elapsed: float=-1.) -> Dictionary:

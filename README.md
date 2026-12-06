@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.80.0 · Fener Kıyısı’ndan Kök Motoru’na
+
+Altı kahramanın kıyafet ve kabuk ayrıntıları beklerken, hareket ederken ve ateş ederken aynı yoğunlukta görünür. Sekiz meyve, iskele kirişleri, kök kapağı ve final saldırıları yenilendi. Dikey telefonda Su Kanalı, Bahçe Terasları ve Kök Geçidi için ayrı manzaralar açılır. İlk görev girişinde tarayıcı bölüm çizimlerini indirir.
+
 ## 0.79.0 · Sekiz bekçinin yürüyüşü
 
 Kurtardığın bekçiler aynı kısa adımlarla yürüyerek uzaklaşır. Çantanın kapağı açılır, eşya elden çıkar ve bekçi çantayı kapatır. Kök Motoru’nun canı %25 azaldı. Son isabette skor, rütbe ve ödüller Görev raporunda hemen görünür.

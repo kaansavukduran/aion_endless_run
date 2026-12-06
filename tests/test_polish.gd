@@ -50,7 +50,7 @@ func run():
    check(absf(p.x-x)<.001 and is_equal_approx(sprite.scale.x,scale_value) and sprite.position==Vector2(288,500),"Anatomical horizontal registration and fixed actor "+clip+str(col))
    if clip=="runner-eren":check(absf(sprite.get_meta("foot_world").y-500)<.001,"Eren charge shoes plant on the road")
  for kind in bank.POLISH.data.pickup_order:
-  var p=bank.pickup_pose(kind);check(p.source_key=="polish-pickups" and p.texture.get_width()>4 and p.scale>0,"Actual distinct collectible is registered "+kind)
+  var p=bank.pickup_pose(kind);check(p.source_key==("m1-orchard" if bank.POLISH.data.pickup_order.find(kind)<8 else "polish-pickups") and p.texture.get_width()>4 and p.scale>0,"Actual distinct collectible is registered "+kind)
  for row in 6:
   for col in 3:
    var p=bank.pose("flora",row,col)
