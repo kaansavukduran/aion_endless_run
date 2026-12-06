@@ -51,6 +51,8 @@ func campaign_tour() -> void:
 		var game:=AionCampaignGame.new();game.language="en";game.selected_hero=hero;root.add_child(game);await settle(2)
 		game.world.begin(hero)
 		game.options.text_scale=1.
+		game.motion_enabled=true
+		game.options.reduced_motion=false
 		game.menu_kind="help"
 		for topic in 5:
 			game.help_step=topic;game.build_ui()
@@ -62,8 +64,12 @@ func campaign_tour() -> void:
 			var pose:=example.lesson_pose(.5)
 			check(pose.texture.get_width()>1 and pose.texture.get_height()>1,"Controls loads a visible pose without the Endless pack for %s/%d"%[hero,topic])
 			if DisplayServer.get_name()!="headless":
+				example.set_process(false)
+				example.clock=.5
+				example.queue_redraw()
+				await process_frame
 				await RenderingServer.frame_post_draw
-				check(example.rendered_source==pose.source_key,"Controls draws the registered lesson sheet for %s/%d"%[hero,topic])
+				check(example.rendered_source==pose.source_key and example.rendered_frame==pose.source_frame,"Controls draws the registered lesson frame for %s/%d"%[hero,topic])
 			if hero=="eren" and topic==4:
 				for tick in 7:
 					var actual:=example.lesson_pose(tick/6.)
