@@ -18,17 +18,25 @@ const ROPE_BANDS := [
 	Rect2(-21,-37,44,8), Rect2(-22,-39,45,8),
 	Rect2(-18,-36,43,8), Rect2(-21,-39,46,8),
 ]
-const WALK_STEP := 13.
+const WALK_FRAMES := [6,7,8,9,10,11,12,13,14,15,16,17]
+const JOG_FRAMES := [18,19,20,21,22,23,24,25,26,27,28,29]
+const WALK_CYCLE_DISTANCE := 56.
+const JOG_CYCLE_DISTANCE := 60.
+const BALANCED_FRAME := 9
+const WALK_SPEED := 62.
+const JOG_SPEED := 84.
+const DEPART_AT := 1.7
+const DEPART_END := 4.8
 const PRESENT_GIFT := .45
 const DROP_GIFT := .90
 ## Explicit NPC animation/state contract for runtime & Sol 6.2 art handoff.
 const NPC_ANIM_SPEC := {
 	"idle_bound":{"phase":"bound","frames":[0,1],"loop":true,"foot":[0,0],"body":[0,-40],"event":"cut_or_shot"},
 	"rescue_react":{"phase":"free","frames":[2],"loop":false,"until":0.18,"foot":[0,0],"body":[0,-40],"event":"rescue"},
-	"free_roam":{"phase":"free","frames":[6,7,8,9,10,11],"loop":true,"foot":[0,0],"body":[0,-40],"event":"npc_contact"},
+	"free_roam":{"phase":"free","frames":WALK_FRAMES,"loop":true,"foot":[0,0],"body":[0,-40],"event":"npc_contact"},
 	"salute_thanks":{"phase":"thanks","frames":[4],"loop":false,"until":PRESENT_GIFT,"foot":[0,0],"body":[0,-40],"event":"npc_contact"},
-	"drop_gift":{"phase":"thanks","frames":[5],"loop":false,"from":PRESENT_GIFT,"until":1.7,"foot":[0,0],"body":[0,-40],"event":"gift_drop"},
-	"depart_run":{"phase":"departed","frames":[6,7,8,9,10,11],"loop":true,"until":4.8,"foot":[0,0],"body":[0,-40],"event":"courier_cover"}
+	"drop_gift":{"phase":"thanks","frames":[5],"loop":false,"from":PRESENT_GIFT,"until":DEPART_AT,"foot":[0,0],"body":[0,-40],"event":"gift_drop"},
+	"depart_run":{"phase":"departed","frames":JOG_FRAMES,"loop":true,"until":DEPART_END,"foot":[0,0],"body":[0,-40],"event":"courier_cover"}
 }
 
 static func clip_name(n: Dictionary) -> String:
@@ -185,12 +193,18 @@ static func crosses_rect(from: Vector2,to: Vector2,rect: Rect2) -> bool:
 		if Geometry2D.segment_intersects_segment(from,to,corners[i],corners[(i+1)%4])!=null:return true
 	return false
 
-static func has_support(w,n: Dictionary,x: float) -> bool:
-	if str(n.get("secret","")).is_empty():return CampaignGround.has_floor(w.floor_at(x))
+static func supported_height(w,n: Dictionary,x: float) -> float:
+	var y:=float(n.y)
+	if str(n.get("secret","")).is_empty():
+		var floor_y: float=w.floor_at(x,y)
+		# Follow grades on this level. A discrete drop to another floor is a ledge.
+		if CampaignGround.has_floor(floor_y) and absf(floor_y-y)<=absf(x-float(n.x))+1.:
+			return floor_y
 	for platform in w.platforms:
 		if w.disabled_platforms.has(platform.position.x):continue
-		if absf(platform.position.y-float(n.y))<.1 and x>=platform.position.x+4. and x<=platform.end.x-4.:return true
-	return false
+		if absf(platform.position.y-y)<.1 and x>=platform.position.x+4. and x<=platform.end.x-4.:
+			return platform.position.y
+	return CampaignGround.VOID_HEIGHT
 
 static func handover(w,n: Dictionary) -> void:
 	var id: String=str(n.id)
@@ -204,10 +218,11 @@ static func handover(w,n: Dictionary) -> void:
 
 static func gift_landing(w,n: Dictionary) -> Vector2:
 	var direction: int=int(n.get("facing",-1))
-	var x: float=float(n.x)+direction*100.
-	if not has_support(w,n,x):x=float(n.x)+direction*75.
-	if not has_support(w,n,x):x=float(n.x)
-	return Vector2(x,(w.floor_at(x) if str(n.get("secret","")).is_empty() else float(n.y))-25.)
+	for reach in [100.,75.]:
+		var x:=float(n.x)+direction*float(reach)
+		var floor_y:=supported_height(w,n,x)
+		if CampaignGround.has_floor(floor_y):return Vector2(x,floor_y-25.)
+	return Vector2(float(n.x),float(n.y)-25.)
 
 static func gift_arc(bag: Vector2,landing: Vector2,progress: float) -> Vector2:
 	var t:=clampf(progress,0.,1.)
@@ -244,14 +259,28 @@ static func gift_gesture(age: float, animated: bool) -> int:
 	return 4
 
 static func walk_frame(n: Dictionary, animated: bool) -> int:
-	# Cadence follows physical distance, so a blocked foot never runs in place.
-	return 6+posmod(floori(float(n.get("stride_distance",0.))/WALK_STEP),6) if animated else 6
+	if not animated or bool(n.get("gait_stopped",false)):return BALANCED_FRAME
+	var jogging:=str(n.get("phase","free"))=="departed"
+	var frames:=JOG_FRAMES if jogging else WALK_FRAMES
+	var cycle:=JOG_CYCLE_DISTANCE if jogging else WALK_CYCLE_DISTANCE
+	var travel:=float(n.get("stride_distance",0.))-float(n.get("stride_origin",0.))
+	var fraction:=fposmod(travel,cycle)/cycle
+	return frames[mini(floori(fraction*frames.size()),frames.size()-1)]
 
-static func walk_to(w,n: Dictionary,x: float,facing: int) -> void:
-	n.stride_distance=float(n.get("stride_distance",0.))+absf(x-float(n.x))
+static func plant_feet(n: Dictionary,stopped: bool) -> void:
+	n.stride_origin=float(n.get("stride_distance",0.))
+	n.gait_stopped=stopped
+
+static func walk_to(w,n: Dictionary,x: float,facing: int) -> bool:
+	var y:=supported_height(w,n,x)
+	if not CampaignGround.has_floor(y):return false
+	var travel:=Vector2(x-float(n.x),y-float(n.y)).length()
+	n.stride_distance=float(n.get("stride_distance",0.))+travel
 	n.x=x
+	n.y=y
 	n.facing=facing
-	if str(n.get("secret","")).is_empty():n.y=w.floor_at(x)
+	n.gait_stopped=false
+	return true
 
 static func step(w,dt: float) -> void:
 	if w.rescue_time>0.:
@@ -269,25 +298,32 @@ static func step(w,dt: float) -> void:
 		var phase: String=str(n.get("phase","free"))
 		if phase=="free":
 			if float(n.free_age)<.18:continue
-			n.roam_clock=float(n.get("roam_clock",0.))+dt
+			var walk_dt:=minf(dt,float(n.free_age)-.18)
+			n.roam_clock=float(n.get("roam_clock",0.))+walk_dt
 			var facing: int=int(n.get("facing",-1))
-			var next: float=float(n.x)+float(facing)*62.*dt
+			var step_x:=facing*WALK_SPEED*walk_dt
+			var next:=float(n.x)+step_x
 			var limit: bool=absf(next-float(n.get("home_x",n.x)))>90. or next<35. or next>w.length()-90.
-			if limit or not has_support(w,n,next) or float(n.roam_clock)>1.5+float(int(n.variant)%3)*.25:
-				n.facing=-facing;n.roam_clock=0.
-			else:
-				walk_to(w,n,next,facing)
+			if limit or float(n.roam_clock)>1.5+float(int(n.variant)%3)*.25 or not walk_to(w,n,next,facing):
+				var can_turn:=CampaignGround.has_floor(supported_height(w,n,float(n.x)-step_x))
+				if can_turn:n.facing=-facing
+				plant_feet(n,not can_turn)
+				n.roam_clock=0.
 			if w.state=="playing" and float(n.free_age)>.2 and w.touches_npc(n):
 				n.phase="thanks";n.thank_age=0.;n.facing=1 if w.player.x>float(n.x) else -1
+				plant_feet(n,true)
 				w.greeted[str(n.id)]=true;w.pending_events.append("npc_contact")
 		elif phase in ["thanks","departed"]:
 			n.thank_age=float(n.get("thank_age",0.))+dt
 			if phase=="thanks" and float(n.thank_age)>=DROP_GIFT:handover(w,n)
-			if phase=="thanks" and float(n.thank_age)>1.7:n.phase="departed"
-			if str(n.phase)=="departed" and float(n.thank_age)<4.8:
-				var next: float=float(n.x)-84.*dt
-				if has_support(w,n,next):
-					walk_to(w,n,next,-1)
+			if phase=="thanks" and float(n.thank_age)>=DEPART_AT:
+				n.phase="departed"
+				n.facing=-1
+				plant_feet(n,false)
+			if str(n.phase)=="departed" and float(n.thank_age)-dt<DEPART_END:
+				var jog_dt:=minf(float(n.thank_age),DEPART_END)-maxf(float(n.thank_age)-dt,DEPART_AT)
+				if jog_dt>0. and not walk_to(w,n,float(n.x)-JOG_SPEED*jog_dt,-1):
+					plant_feet(n,true)
 			if n.role=="courier" and w.awarded.has(str(n.id)+":gift") and float(n.thank_age)>1.3 and float(n.thank_age)<4.2:
 				if int(float(n.thank_age)*2.)!=int((float(n.thank_age)-dt)*2.):
 					var origin:=Vector2(float(n.x),float(n.y)-40.)

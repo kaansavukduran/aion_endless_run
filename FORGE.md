@@ -1,3 +1,9 @@
+# 0.78.0 · Kurtarılan bekçilerin yürüyüşü
+
+Başlangıç kaydı `6e22af7`. Mission 1'deki sekiz bekçinin her biri için 12 yürüyüş ve 12 hafif koşu pozu hazırlandı. Adım döngüsü eğimler dahil zeminde kat edilen mesafeyi izler. Bekçi bir kenarda durduğunda dengede kalır. Kurtarılan bekçi yürür, oyuncuya hediyesini verdikten sonra hafif koşuyla uzaklaşır. Hareket azaltma tercihinde iki hareket de sabit bir temas pozuyla gösterilir. [Oyun içi hareket kayıtları](docs/evidence-v078)
+
+Her bekçinin 24 pozu aynı 224 × 224 hücreye, ayak tabanının referansı (112, 204) olacak biçimde yerleştirildi. Renkli kaynaklar ve ayak temasları `docs/art-source/keeper-gaits/` içinde. On altı oyun paftasını yeniden üretmek için depo kökünde `python3 packaging/pack_keeper_gaits.py` çalıştırılır. [Pafta kaydı](assets/KEEPER-GAITS.json)
+
 # 0.77.0 · Fener Kıyısı topu ve saha arayüzü
 
 Başlangıç kaydı `855f4eb`. Kıyı topunun gövdesi ve kaidesi, sağlam, hasarlı ve enkaz görünümlerinde aynı malzeme ve ışık yönünü kullanır. Rota tabelaları, enerji darbeleri ve dokunmatik kontrollerin küçük ekranda okunması için çizimler yenilendi. Eylem tuşları ve menü çerçeveleri `assets/interface/` altında. Mermi sayısı silah adının yanında ayrı gösterilir. Röle roketatarı ile fişek kesesi kendi çizimlerini kullanır. Pompa açıldığında kanalın taş örgüsü ve boruları görünür. Teknisyen kafesinde öndeki parmaklıklar aynı kafes çiziminden gelir. [Oyun içi karşılaştırmalar](docs/evidence-v077)

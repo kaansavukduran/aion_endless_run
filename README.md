@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.78.0 · Bekçilerin yürüyüşü ve koşusu
+
+Mission 1'de kurtardığın sekiz bekçinin her biri kısa adımlarla yürür. Yanına gittiğinde sana hediyesini verir ve hafif koşuyla uzaklaşır. Her bekçinin yürüyüş ve koşu için ayrı ayrı 12 pozu vardır. Adımlar kat edilen mesafeyi izler. [Önce ve sonra](docs/evidence-v078/pembe-bekci-once-sonra.mp4) · [Sekiz bekçinin hareketleri](docs/evidence-v078/sekiz-bekci-yuruyus-kosu.mp4)
+
 ## 0.77.0 · Fener Kıyısı’nda top ve kontroller
 
 Kıyı topunda namlunun yönü, ateşten sonraki geri tepme ve yerde kalan enkaz ayrı çizimlerle görülür. Dikey telefonda **Ateş et**, **Zıpla** düğmesinin üzerinde. Bomba düğmesine basılı tutunca nişangâh görünür. Kalan mermi sayısı üst şeritte silahın yanında okunur.

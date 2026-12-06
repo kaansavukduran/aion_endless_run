@@ -1,5 +1,9 @@
 # Third-party notices
 
+## 0.78 Mission 1 keeper animation
+
+The walk and jog sequences use the project's existing eight keeper designs. The new poses combine an AI-assisted character illustration, articulated costume pieces, and newly painted boots and joints. The original-color sheets and anatomical landmarks are archived with the project. [Keeper animation sources](docs/art-source/keeper-gaits/)
+
 ## 0.76 Mission 1 artwork
 
 The workshop drawings, landscapes, closed vehicles, field materials and boss key poses in this release were made for this project with AI-assisted illustration, source registration and pixel rendering. Existing project artwork supplies the character models, hive reference and regional enemy poses. The original vehicle plates and key drawings are retained in the repository. [Art register](docs/ART_BIBLE.md) · [In-engine comparisons](docs/evidence-art-076/README.md)

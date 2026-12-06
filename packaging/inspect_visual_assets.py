@@ -156,6 +156,15 @@ def inspect_registered_art(assets: Path, raster: dict) -> list:
         width, height = size
         return [[i % columns * width, i // columns * height, width, height] for i in range(count)]
 
+    gaits = json.loads((assets / "KEEPER-GAITS.json").read_text())
+    keeper_cells = grid([gaits["cell"]] * 2, gaits["columns"], gaits["frames_per_gait"])
+    for index, keeper in enumerate(gaits["variants"]):
+        display = [round(gaits["cell"] * keeper["scale"], 2)] * 2
+        for gait in ("walk", "jog"):
+            strip = keeper[gait]
+            record(strip["path"].removeprefix("assets/"), f"keeper {index} {gait}",
+                   keeper_cells, display, strip["sha256"], native=True, samples=2, clear_corners=True)
+
     boss = json.loads((assets / "m1-root-engine-body-PROVENANCE.json").read_text())
     record("m1-root-engine-body.png", "root engine poses",
            grid(boss["source_cell"], boss["columns"], boss["distinct_frames"]),
