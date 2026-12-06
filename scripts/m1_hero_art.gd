@@ -57,6 +57,7 @@ func pose(hero: String, action: String, frame: int=0) -> Dictionary:
 	frame=clampi(frame,0,5)
 	var id:=key+":"+str(row)+":"+str(frame)
 	if cache.has(id):return cache[id]
+	if cache.size()>=48:cache.erase(cache.keys()[0])
 	var atlas: Dictionary=DATA.data.atlases[key]
 	var sheet_image: Image=RunnerSourcePixels.sheet("res://"+str(atlas.path))
 	var f: Dictionary=atlas.frames[row][frame];var b: Array=f.bounds
@@ -64,6 +65,6 @@ func pose(hero: String, action: String, frame: int=0) -> Dictionary:
 	for run in RunnerSourcePixels.runs(f):
 		image.blit_rect(sheet_image,Rect2i(int(f.rect[0])+int(run[1]),int(f.rect[1])+int(run[0]),int(run[2]),1),Vector2i(int(run[1])-int(b[0])+2,int(run[0])-int(b[1])+2))
 	var result: Dictionary=metrics(hero,action,frame)
-	result.texture=RunnerSourcePixels.render_texture(image)
+	result.texture=MissionCostumeArt.texture(hero,result,image,int(f.get("canonical_head_frame",-1)))
 	cache[id]=result
 	return cache[id]

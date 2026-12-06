@@ -168,7 +168,7 @@ def inspect_registered_art(assets: Path, raster: dict) -> list:
     record("m1-root-engine-body.png", "root engine poses",
            grid(boss["source_cell"], boss["columns"], boss["distinct_frames"]),
            boss["draw_cell"], boss["sha256"], native=True, samples=1, clear_corners=True)
-    record("m1-root-eruption.png", "emerging and retreating roots", grid([60, 128], 8, 32),
+    record("m1-root-eruption.png", "emerging and retreating roots", grid([120, 256], 8, 32),
            [60, 128], native=True, samples=1)
     vehicles = json.loads((assets / "M1-VEHICLE-CABINS.json").read_text())
     scale = vehicles["target_height"] / vehicles["source_height"]

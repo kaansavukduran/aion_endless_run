@@ -122,13 +122,19 @@ static var known_sections: Dictionary = {}
 ## Hero art is drawn every frame, so it stays resident without warm-up.
 static func hero_sheet(path: String) -> bool:
 	var file: String=path.get_file()
-	return file.begins_with("m1-redraw-") or file.begins_with("m1-body-") or file.begins_with("m1-actions-") or file in ["polish-aion.png","polish-sheep.png"]
+	return path.begins_with("res://assets/costumes/") or file.begins_with("m1-redraw-") or file.begins_with("m1-body-") or file.begins_with("m1-actions-") or file in ["polish-aion.png","polish-sheep.png"]
 
 ## Called while a section loads behind the travel fade: decode the world sheets
 ## the section is known to draw (generated list) plus any it used earlier in
 ## this session, so the first appearance of an enemy or prop does not hitch.
 static func enter_section(id: String) -> void:
 	current_section=id
+	# Hero paint has already been composited into the prewarmed pose textures.
+	# Release those temporary decoding buffers before reserving scenery memory.
+	for path in recent.duplicate():
+		if path.begins_with("res://assets/costumes/"):
+			sheets.erase(path)
+			recent.erase(path)
 	if known_sections.is_empty() and ResourceLoader.exists(SECTION_SHEETS):
 		var data=load(SECTION_SHEETS).data
 		if data is Dictionary and data.get("sections") is Dictionary:known_sections=data.sections

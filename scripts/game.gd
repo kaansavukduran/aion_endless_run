@@ -8,7 +8,7 @@ var title_font: FontFile=FONT.duplicate()
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const ADVENTURE_DATA = preload("res://assets/ADVENTURE-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.79.0"
+const GAME_VERSION = "0.80.0"
 const EVOLUTION_DATA = preload("res://assets/EVOLUTION-PROVENANCE.json")
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
@@ -128,6 +128,7 @@ var ui_layout_ready := false
 var layout_generation := 0
 var front := preload("res://scripts/front_presentation.gd").new()
 var pending_run := Callable()
+var art_pack: Script=RunnerDeferredArt
 var run_art_shown := ""
 var run_art_bar: ProgressBar
 var help_step := 0
@@ -571,9 +572,9 @@ func build_page() -> void:
 			entry.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			actions.add_child(entry)
 	elif page == "run_art":
-		run_art_shown=RunnerDeferredArt.state
+		run_art_shown=art_pack.state
 		var failed: bool=run_art_shown=="failed"
-		column.add_child(wrap_label(text("run_art_failed" if failed else "run_art_loading"),22 if failed else 25,"f8db96"))
+		column.add_child(wrap_label(text(art_word("failed" if failed else "loading")),22 if failed else 25,"f8db96"))
 		if failed:
 			first=button(text("try_again"),retry_run_art,true)
 			first.name="RunArtRetry"
@@ -581,10 +582,10 @@ func build_page() -> void:
 		else:
 			run_art_bar=ProgressBar.new()
 			run_art_bar.name="RunArtProgress"
-			run_art_bar.accessibility_name=text("run_art_loading")
+			run_art_bar.accessibility_name=text(art_word("loading"))
 			run_art_bar.custom_minimum_size.y=ui_size(30)
-			run_art_bar.indeterminate=RunnerDeferredArt.progress<0.
-			run_art_bar.value=maxf(0.,RunnerDeferredArt.progress)*100.
+			run_art_bar.indeterminate=art_pack.progress<0.
+			run_art_bar.value=maxf(0.,art_pack.progress)*100.
 			column.add_child(run_art_bar)
 		var back_entry:=button(text("menu"),cancel_run_art,first==null)
 		back_entry.name="RunArtBack"
@@ -799,6 +800,7 @@ func start_run() -> void:
 
 func start_campaign(resume: bool=false) -> void:
 	if campaign_started:return
+	if not run_art_ready(start_campaign.bind(resume),MissionArtPack):return
 	campaign_started=true
 	front.skip_intro();front.stop_demo()
 	clear_held_controls()
@@ -815,18 +817,19 @@ func start_campaign(resume: bool=false) -> void:
 
 ## Web builds download the endless-run art on first use (RunnerDeferredArt).
 ## Until it is mounted the run waits on a progress page with retry and back.
-func run_art_ready(action: Callable) -> bool:
-	if RunnerDeferredArt.available():return true
+func run_art_ready(action: Callable, pack: Script=RunnerDeferredArt) -> bool:
+	art_pack=pack
+	if art_pack.available():return true
 	pending_run=action
 	clear_held_controls()
-	RunnerDeferredArt.request()
+	art_pack.request()
 	show_page("run_art")
 	poll_run_art()
 	return false
 
 func poll_run_art() -> void:
 	if page!="run_art":return
-	var status:=RunnerDeferredArt.poll()
+	var status: String=art_pack.poll()
 	if status=="ready":
 		var action:=pending_run
 		pending_run=Callable()
@@ -834,8 +837,8 @@ func poll_run_art() -> void:
 		return
 	if status!=run_art_shown:rebuild();return
 	if is_instance_valid(run_art_bar):
-		run_art_bar.indeterminate=RunnerDeferredArt.progress<0.
-		run_art_bar.value=maxf(0.,RunnerDeferredArt.progress)*100.
+		run_art_bar.indeterminate=art_pack.progress<0.
+		run_art_bar.value=maxf(0.,art_pack.progress)*100.
 
 func deferred_sheets_loaded() -> int:
 	var loaded:=0
@@ -843,15 +846,18 @@ func deferred_sheets_loaded() -> int:
 		if RunnerSourcePixels.image(path).get_width()>1:loaded+=1
 	return loaded
 
+func art_word(status: String) -> String:
+	return ("mission_art_" if art_pack==MissionArtPack else "run_art_")+status
+
 func retry_run_art() -> void:
-	RunnerDeferredArt.state="idle"
-	RunnerDeferredArt.request()
+	art_pack.state="idle"
+	art_pack.request()
 	rebuild()
 	poll_run_art()
 
 func cancel_run_art() -> void:
 	pending_run=Callable()
-	show_page("main")
+	show_page("characters" if art_pack==MissionArtPack else "main")
 
 func pause_run() -> void:
 	if world.state == "running":
@@ -1432,7 +1438,7 @@ func canvas_accessibility_label() -> String:
 	return "Aion Endless Run. "+text("hint")+". "+text("score")+" "+str(world.score)
 
 func run_art_stamp() -> String:
-	return "%s:%d" % [RunnerDeferredArt.state, roundi(RunnerDeferredArt.progress*100.)]
+	return "%s:%d" % [art_pack.state, roundi(art_pack.progress*100.)]
 
 func publish_web_essentials() -> void:
 	# Screen-reader summary, language and page state at most 10 times a second,

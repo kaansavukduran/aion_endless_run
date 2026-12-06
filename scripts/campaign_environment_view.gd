@@ -6,7 +6,7 @@ const PANORAMA_FOCUS := {
 	"shore":.61, "quay":.69, "fork_one":.67, "canopy":.27, "fork_two":.48,
 	"causeway":.72, "water":.46, "terrace":.54, "roots":.52, "relay":.53, "arena":.50,
 }
-const TALL_PAINTINGS := ["shore", "arena"]
+const TALL_PAINTINGS := ["shore", "water", "terrace", "roots", "arena"]
 const PANORAMA_RATE := .065
 const OVERHANG_RATE := .155
 const OVERHANG_PATH := "res://assets/m1-panorama-overhangs.png"

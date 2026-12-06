@@ -52,11 +52,13 @@ static func pose(hero: String,action: String,frame: int=0) -> Dictionary:
  var row: int=_source_row(key,action);frame=clampi(frame,0,5)
  var id:=hero+':'+action+':'+str(frame)
  if cache.has(id):return cache[id]
+ # One hero's 72 registered contact, tunnel and reaction frames fit through a whole section.
+ if cache.size()>=72:cache.erase(cache.keys()[0])
  var atlas: Dictionary=DATA.data.atlases[key]
  var sheet_image: Image=RunnerSourcePixels.sheet('res://'+str(atlas.path))
  var f: Dictionary=atlas.frames[row][frame];var b: Array=f.bounds
  var cel:=Image.create_empty(int(b[2])-int(b[0])+4,int(b[3])-int(b[1])+4,false,Image.FORMAT_RGBA8)
  for run in RunnerSourcePixels.runs(f):
   cel.blit_rect(sheet_image,Rect2i(int(f.rect[0])+int(run[1]),int(f.rect[1])+int(run[0]),int(run[2]),1),Vector2i(int(run[1])-int(b[0])+2,int(run[0])-int(b[1])+2))
- var result:=metrics(hero,action,frame);result.texture=RunnerSourcePixels.render_texture(cel);cache[id]=result
+ var result:=metrics(hero,action,frame);result.texture=MissionCostumeArt.texture(hero,result,cel,int(f.get("canonical_head_frame",-1)));cache[id]=result
  return result

@@ -31,6 +31,7 @@ const PHASE_POSES := [[0,4,5,6],[16,8,9,23],[17,10,11,12]]
 const DASH_STRIDE := [11,18,19,20]
 const ROOT_PATH := "res://assets/m1-root-eruption.png"
 const ROOT_CELL := Vector2(60.,128.)
+const ROOT_DENSITY := 2.
 const ROOT_FLOOR := Vector2(30.,119.)
 # Center shoots are highest. Each silhouette is drawn on the same pixel grid
 # as the arena floor; the repeated outer roots have different branches.
@@ -150,7 +151,7 @@ static func draw_root_contacts(view,pivot: Vector2,tint: Color) -> void:
 		var depth := clampi(ceili((gap-4.)/6.),0,7)
 		var cell := Rect2(Vector2(depth,4)*ROOT_CELL,ROOT_CELL)
 		view.draw_set_transform(view.at(Vector2(x,floor_y)),0.,Vector2(float(facing),1.))
-		view.draw_texture_rect_region(root_atlas,Rect2(-ROOT_FLOOR,ROOT_CELL),cell,tint)
+		view.draw_texture_rect_region(root_atlas,Rect2(-ROOT_FLOOR,ROOT_CELL),Rect2(cell.position*ROOT_DENSITY,cell.size*ROOT_DENSITY),tint)
 		view.draw_set_transform(Vector2.ZERO)
 
 static func draw_venting(view,pivot: Vector2,moving: bool) -> void:
@@ -396,10 +397,12 @@ static func draw_lane(view,start: float,finish: float,direction: float,signal_id
 static func draw_wave(view,shot: Dictionary,point: Vector2) -> void:
 	var direction:=signf(float(shot.v.x))
 	var echo:=bool(shot.get("echo",false))
-	var signal_id:=Cue.ECHO if echo else Cue.WAVE
+	var cel:=Rect2(128 if echo else 0,128,128,64)
 	# The leading crest stays on the actual projectile center. The two echo
 	# ripples have a separate silhouette even when colors look alike.
-	draw_signal(view,point+Vector2(0.,-1.),signal_id,Vector2(direction*1.35,1.15))
+	view.draw_set_transform(point.round(),0.,Vector2(direction,1.))
+	view.draw_texture_rect_region(CampaignLockArt.ROOT_HATCH,Rect2(-22.,-13.,44.,25.),cel)
+	view.draw_set_transform(Vector2.ZERO)
 	if motion_enabled(view):
 		var frame:=posmod(int(float(shot.age)*20.),4)
 		for i in 3:
@@ -437,13 +440,13 @@ static func draw_eruption(view,warning: float,eruption: float,residue: float=0.)
 			var edge_frame := 2 if eruption>0. else (1 if progress>.5 else 0)
 			var edge_source := Rect2(Vector2(edge_frame,5)*ROOT_CELL,ROOT_CELL)
 			view.draw_set_transform(edge,0.,Vector2(float(side),1.))
-			view.draw_texture_rect_region(root_atlas,Rect2(-ROOT_FLOOR,ROOT_CELL),edge_source)
+			view.draw_texture_rect_region(root_atlas,Rect2(-ROOT_FLOOR,ROOT_CELL),Rect2(edge_source.position*ROOT_DENSITY,edge_source.size*ROOT_DENSITY))
 			view.draw_set_transform(Vector2.ZERO)
 	for index in ROOT_PROFILES.size():
 		var root_x := x + float(index-3)*(radius-15.)/3.
 		var floor: Vector2=view.at(Vector2(root_x,view.world.floor_at(root_x)))
 		var source := Rect2(Vector2(frame,ROOT_PROFILES[index])*ROOT_CELL,ROOT_CELL)
-		view.draw_texture_rect_region(root_atlas,Rect2(floor-ROOT_FLOOR,ROOT_CELL),source)
+		view.draw_texture_rect_region(root_atlas,Rect2(floor-ROOT_FLOOR,ROOT_CELL),Rect2(source.position*ROOT_DENSITY,source.size*ROOT_DENSITY))
 
 static func draw_service_path(view) -> void:
 	var w=view.world

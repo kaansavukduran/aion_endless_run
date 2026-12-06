@@ -84,6 +84,10 @@ func progress(key: String,row: int,phase: float) -> int:
 	return clampi(int(clampf(phase,0.0,1.0)*count(key,row)),0,count(key,row)-1)
 
 func pose(key: String, row: int, column: int, original_source: bool=false) -> Dictionary:
+	if key=="pickups" and not original_source:
+		column=clampi(column,0,count(key,row)-1)
+		var fruit:=row*6+column
+		if fruit in range(8):return MissionOrchardArt.pose(fruit)
 	var mouth_hero: String=""
 	if (key in ["gun-run","gun-fire"] and row==3) or (key=="runner-wolf" and row==6):mouth_hero="wolf"
 	elif (key=="runner-owl" and row in [2,6]) or key=="owl-flap":mouth_hero="owl"

@@ -67,6 +67,9 @@ func refresh() -> void:
 	queue_redraw()
 func start_demo(index: int=0) -> void:
 	if intro_active or host.page!="main":return
+	if not MissionArtPack.available():
+		if MissionArtPack.state=="idle":MissionArtPack.request()
+		if MissionArtPack.poll()!="ready":return
 	stop_demo();demo_index=posmod(index,DEMOS.size());demo_time=0.;last_jump=0.
 	demo_world=AionCampaignWorld.new();demo_world.prewarm_art=false;demo_world.begin(DEMOS[demo_index][0]);demo_world.load_section(DEMOS[demo_index][1])
 	if demo_world.section=="arena":M1FinaleForgeArt.prewarm()
