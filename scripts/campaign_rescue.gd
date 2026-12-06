@@ -19,12 +19,10 @@ const ROPE_BANDS := [
 	Rect2(-18,-36,43,8), Rect2(-21,-39,46,8),
 ]
 const WALK_FRAMES := [6,7,8,9,10,11,12,13,14,15,16,17]
-const JOG_FRAMES := [18,19,20,21,22,23,24,25,26,27,28,29]
 const WALK_CYCLE_DISTANCE := 56.
-const JOG_CYCLE_DISTANCE := 60.
 const BALANCED_FRAME := 9
 const WALK_SPEED := 62.
-const JOG_SPEED := 84.
+const WALK_START_TIME := .16
 const DEPART_AT := 1.7
 const DEPART_END := 4.8
 const PRESENT_GIFT := .45
@@ -36,7 +34,7 @@ const NPC_ANIM_SPEC := {
 	"free_roam":{"phase":"free","frames":WALK_FRAMES,"loop":true,"foot":[0,0],"body":[0,-40],"event":"npc_contact"},
 	"salute_thanks":{"phase":"thanks","frames":[4],"loop":false,"until":PRESENT_GIFT,"foot":[0,0],"body":[0,-40],"event":"npc_contact"},
 	"drop_gift":{"phase":"thanks","frames":[5],"loop":false,"from":PRESENT_GIFT,"until":DEPART_AT,"foot":[0,0],"body":[0,-40],"event":"gift_drop"},
-	"depart_run":{"phase":"departed","frames":JOG_FRAMES,"loop":true,"until":DEPART_END,"foot":[0,0],"body":[0,-40],"event":"courier_cover"}
+	"depart_walk":{"phase":"departed","frames":WALK_FRAMES,"loop":true,"until":DEPART_END,"foot":[0,0],"body":[0,-40],"event":"courier_cover"}
 }
 
 static func clip_name(n: Dictionary) -> String:
@@ -44,7 +42,7 @@ static func clip_name(n: Dictionary) -> String:
 	if phase=="bound":return "idle_bound"
 	if phase=="free":return "rescue_react" if float(n.get("free_age",0.))<.18 else "free_roam"
 	if phase=="thanks":return "salute_thanks" if float(n.get("thank_age",0.))<PRESENT_GIFT else "drop_gift"
-	return "depart_run"
+	return "depart_walk"
 
 static func populate(w) -> void:
 	for i in int(COUNTS.get(w.section,0)):
@@ -252,20 +250,28 @@ static func valid_gift(kind: String) -> bool:
 static func gift_gesture(age: float, animated: bool) -> int:
 	if not animated:return -1 if age<PRESENT_GIFT else 2
 	if age<PRESENT_GIFT-.18:return -1
-	if age<PRESENT_GIFT-.09:return 0
-	if age<PRESENT_GIFT:return 1
+	if age<PRESENT_GIFT-.13:return 0
+	if age<PRESENT_GIFT-.09:return 5
+	if age<PRESENT_GIFT-.045:return 1
+	if age<PRESENT_GIFT:return 6
 	if age<PRESENT_GIFT+.12:return 2
-	if age<DROP_GIFT:return 3
+	if age<DROP_GIFT-.15:return 3
+	if age<DROP_GIFT:return 7
+	if age>DEPART_AT-.18:return -1
 	return 4
 
 static func walk_frame(n: Dictionary, animated: bool) -> int:
 	if not animated or bool(n.get("gait_stopped",false)):return BALANCED_FRAME
-	var jogging:=str(n.get("phase","free"))=="departed"
-	var frames:=JOG_FRAMES if jogging else WALK_FRAMES
-	var cycle:=JOG_CYCLE_DISTANCE if jogging else WALK_CYCLE_DISTANCE
 	var travel:=float(n.get("stride_distance",0.))-float(n.get("stride_origin",0.))
-	var fraction:=fposmod(travel,cycle)/cycle
-	return frames[mini(floori(fraction*frames.size()),frames.size()-1)]
+	var fraction:=fposmod(travel,WALK_CYCLE_DISTANCE)/WALK_CYCLE_DISTANCE
+	return WALK_FRAMES[floori(fraction*WALK_FRAMES.size())]
+
+
+## Integral of a linear start, so touch and desktop cover the same distance.
+static func departure_distance(age: float) -> float:
+	var t:=clampf(age-DEPART_AT,0.,DEPART_END-DEPART_AT)
+	if t<WALK_START_TIME:return WALK_SPEED*t*t/(2.*WALK_START_TIME)
+	return WALK_SPEED*(t-WALK_START_TIME*.5)
 
 static func plant_feet(n: Dictionary,stopped: bool) -> void:
 	n.stride_origin=float(n.get("stride_distance",0.))
@@ -301,7 +307,11 @@ static func step(w,dt: float) -> void:
 			var walk_dt:=minf(dt,float(n.free_age)-.18)
 			n.roam_clock=float(n.get("roam_clock",0.))+walk_dt
 			var facing: int=int(n.get("facing",-1))
-			var step_x:=facing*WALK_SPEED*walk_dt
+			var approach:=1.
+			var gap: float=(w.player.x-float(n.x))*facing
+			if gap>0. and absf(w.player.y-float(n.y))<30.:
+				approach=lerpf(.7,1.,clampf((gap-48.)/32.,0.,1.))
+			var step_x:=facing*WALK_SPEED*walk_dt*approach
 			var next:=float(n.x)+step_x
 			var limit: bool=absf(next-float(n.get("home_x",n.x)))>90. or next<35. or next>w.length()-90.
 			if limit or float(n.roam_clock)>1.5+float(int(n.variant)%3)*.25 or not walk_to(w,n,next,facing):
@@ -310,6 +320,8 @@ static func step(w,dt: float) -> void:
 				plant_feet(n,not can_turn)
 				n.roam_clock=0.
 			if w.state=="playing" and float(n.free_age)>.2 and w.touches_npc(n):
+				n.contact_frame=walk_frame(n,true)
+				n.contact_facing=n.facing
 				n.phase="thanks";n.thank_age=0.;n.facing=1 if w.player.x>float(n.x) else -1
 				plant_feet(n,true)
 				w.greeted[str(n.id)]=true;w.pending_events.append("npc_contact")
@@ -321,8 +333,8 @@ static func step(w,dt: float) -> void:
 				n.facing=-1
 				plant_feet(n,false)
 			if str(n.phase)=="departed" and float(n.thank_age)-dt<DEPART_END:
-				var jog_dt:=minf(float(n.thank_age),DEPART_END)-maxf(float(n.thank_age)-dt,DEPART_AT)
-				if jog_dt>0. and not walk_to(w,n,float(n.x)-JOG_SPEED*jog_dt,-1):
+				var distance:=departure_distance(float(n.thank_age))-departure_distance(float(n.thank_age)-dt)
+				if distance>0. and not walk_to(w,n,float(n.x)-distance,-1):
 					plant_feet(n,true)
 			if n.role=="courier" and w.awarded.has(str(n.id)+":gift") and float(n.thank_age)>1.3 and float(n.thank_age)<4.2:
 				if int(float(n.thank_age)*2.)!=int((float(n.thank_age)-dt)*2.):

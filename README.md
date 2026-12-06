@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.79.0 · Sekiz bekçinin yürüyüşü
+
+Kurtardığın bekçiler aynı kısa adımlarla yürüyerek uzaklaşır. Çantanın kapağı açılır, eşya elden çıkar ve bekçi çantayı kapatır. Kök Motoru’nun canı %25 azaldı. Son isabette skor, rütbe ve ödüller Görev raporunda hemen görünür.
+
 ## 0.78.0 · Bekçilerin yürüyüşü ve koşusu
 
 Mission 1'de kurtardığın sekiz bekçinin her biri kısa adımlarla yürür. Yanına gittiğinde sana hediyesini verir ve hafif koşuyla uzaklaşır. Her bekçinin yürüyüş ve koşu için ayrı ayrı 12 pozu vardır. Adımlar kat edilen mesafeyi izler. [Önce ve sonra](docs/evidence-v078/pembe-bekci-once-sonra.mp4) · [Sekiz bekçinin hareketleri](docs/evidence-v078/sekiz-bekci-yuruyus-kosu.mp4)

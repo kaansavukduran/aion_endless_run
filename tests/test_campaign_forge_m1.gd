@@ -13,6 +13,27 @@ func clean(hero: String="aion") -> AionCampaignWorld:
 
 func _initialize() -> void:call_deferred("run")
 
+func check_winning_impact() -> void:
+	for kind in ["pistol","rocket","nova"]:
+		var w:=clean()
+		w.boss=CampaignBossPressure.initial_state(600.);w.boss.merge({"active":true,"engaged":true,"hp":.5,"phase":3},true)
+		var near: Dictionary={"id":"winning-keeper","x":620.,"y":0.,"freed":false,"secret":""}
+		var late: Dictionary={"id":"late-keeper","x":1140.,"y":0.,"freed":false,"secret":""}
+		w.npcs.assign([near,late])
+		var shot: Dictionary={"p":Vector2(520.,-90.),"v":Vector2(760.,0.),"owner":"hero","kind":kind,"damage":1,
+			"pierce":0,"age":.98 if kind=="nova" else 0.,"life":1.,"hit":[],"colour":"d7c7a8"}
+		var queued: Dictionary={"p":Vector2(1100.,-80.),"v":Vector2(760.,0.),"owner":"hero","kind":"pistol",
+			"damage":1,"pierce":0,"age":0.,"life":1.,"hit":[]}
+		w.bullets.assign([shot,queued]);w.step_bullets(.05)
+		var splash: bool=kind!="pistol"
+		var total:=AionCampaignWorld.CLEAR_BONUS+(300+AionCampaignWorld.KEEPER_BONUS if splash else 0)
+		check(w.completed and w.boss.hp==0. and w.pending_events.count("complete")==1,"Final %s settles exactly one victory" % kind)
+		check(bool(near.freed)==splash and w.life_rescues()==int(splash) and w.score==total,"Winning %s retains its own splash and counts any rescue in the clear bonus" % kind)
+		check(not bool(late.freed) and queued.age==0. and w.bullets.is_empty(),"The later projectile cannot cut the distant rope on the winning %s tick" % kind)
+		if splash:check(w.blasts.size()==1,"Winning %s keeps its single impact effect" % kind)
+		for frame in 80:w.step(.05)
+		check(w.state=="complete" and w.score==total and not bool(late.freed),"Cosmetic victory leaves the %s report score and rescues fixed" % kind)
+
 func run() -> void:
 	# 1. Compressed leaf routes & authored LEAF_PLANS
 	for leaf in ["water","terrace","roots"]:
@@ -55,7 +76,7 @@ func run() -> void:
 	check(float(l.get("recover",0.))>0.,"Enemy attack enters an explicit recovery punish window")
 
 	# 4. Kok Motoru phase shift, Phase 3 post-dash recovery, and victory cleanup
-	w=clean();w.load_section("arena");w.boss.active=true;w.boss.engaged=true;w.boss.clock=1.0;w.boss.hp=165;w.boss.phase=1;w.boss.beam_warning=0.8
+	w=clean();w.load_section("arena");w.boss.active=true;w.boss.engaged=true;w.boss.clock=1.0;w.boss.hp=CampaignBossPressure.PHASE_TWO_HP-1.;w.boss.phase=1;w.boss.beam_warning=0.8
 	w.step_boss(.05)
 	check(int(w.boss.phase)==2 and float(w.boss.get("shift_pause",0.))>0. and float(w.boss.beam_warning)==0.,"Boss phase shift triggers shift_pause and clears stale beam warning")
 
@@ -98,7 +119,7 @@ func run() -> void:
 	check(CampaignBossPressure.core_exposed(w) and CampaignBossPressure.core_damage(w,{"damage":1},exposed_point-Vector2(60.,0.),exposed_point+Vector2(60.,0.))==3,"An accurately aimed pistol shot earns triple damage after the final charge")
 	var away:=exposed_point+Vector2(0.,54.)
 	check(CampaignBossPressure.core_damage(w,{"damage":1},away-Vector2(60.,0.),away+Vector2(60.,0.))==1,"An off-core shot earns only normal damage during the opening")
-	var hp_before:=int(w.boss.hp)
+	var hp_before:=float(w.boss.hp)
 	w.bullets=[{"p":exposed_point-Vector2(190.,0.),"v":Vector2(760.,0.),"owner":"hero","kind":"pistol","damage":1,"pierce":0,"age":0.,"life":1.,"hit":[]}]
 	for frame in 25:w.step_bullets(1./120.)
 	check(w.boss.hp==hp_before-3 and w.bullets.is_empty(),"A real bullet hitting the hull across short frames keeps its exposed-core aim bonus")
@@ -114,6 +135,7 @@ func run() -> void:
 	w.boss.echo_wait=.3
 	w.damage_boss(50)
 	check(w.state=="victory" and w.completed and w.hazards.is_empty() and w.bullets.is_empty() and w.enemies[0].defeated and float(w.boss.echo_wait)==0.,"Boss defeat clears enemy bullets, hazards, pending waves and drones cleanly")
+	check_winning_impact()
 
 	w=clean();w.load_section("arena");w.boss.engaged=true;w.weapon="pistol";w.ammunition=0
 	w.player=CampaignBossPressure.supply_point(w)+Vector2(-130.,0.)

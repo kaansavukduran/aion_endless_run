@@ -1,10 +1,11 @@
 class_name CampaignBossPressure
 extends RefCounted
 
-const MAX_HP := 270
-const LEGACY_MAX_HP := 90
-const PHASE_TWO_HP := 180
-const PHASE_THREE_HP := 90
+const MAX_HP := 202.5
+const PREVIOUS_MAX_HP := 270.
+const LEGACY_MAX_HP := 90.
+const PHASE_TWO_HP := 135.
+const PHASE_THREE_HP := 67.5
 const BODY_SCALE := 1.5
 const ART_REGISTRATION = preload("res://assets/m1-root-engine-body-PROVENANCE.json")
 const HULL_AXES := Vector2(106.,77.)*BODY_SCALE
@@ -51,14 +52,15 @@ static func initial_state(x: float) -> Dictionary:
 		"supply_cooldown":0., "strips_left":0, "root_open":0.
 	}
 
-static func phase_for(hp: int) -> int:
+static func phase_for(hp: float) -> int:
 	return 1+int(hp<PHASE_TWO_HP)+int(hp<PHASE_THREE_HP)
 
 static func migrate_saved_state(boss: Dictionary) -> void:
-	if boss.get("max_hp")==LEGACY_MAX_HP and boss.get("hp") is int:
-		boss.hp=roundi(clampf(float(boss.hp)/LEGACY_MAX_HP,0.,1.)*MAX_HP)
+	var saved_max:=float(boss.get("max_hp",0.))
+	if saved_max in [LEGACY_MAX_HP,PREVIOUS_MAX_HP] and typeof(boss.get("hp")) in [TYPE_INT,TYPE_FLOAT]:
+		boss.hp=clampf(float(boss.hp),0.,saved_max)*MAX_HP/saved_max
 		boss.max_hp=MAX_HP
-		boss.phase=phase_for(int(boss.hp))
+		boss.phase=phase_for(float(boss.hp))
 	if int(boss.get("phase",1))==2 and not boss.has("strips_left"):
 		# Let an old in-flight warning finish at its saved position. It was the
 		# only strip in that cadence and now leads to the same punish window.
@@ -103,7 +105,7 @@ static func step(w,dt: float) -> void:
 	if not bool(boss.active) or not bool(boss.engaged):return
 	step_supply(w,dt)
 	boss.clock=float(boss.clock)+dt
-	var phase:=phase_for(int(boss.hp))
+	var phase:=phase_for(float(boss.hp))
 	if phase>int(boss.phase) and float(boss.clock)>.05:on_phase_change(w,int(boss.phase),phase)
 	boss.phase=phase
 	boss.port_open=maxf(0.,float(boss.get("port_open",0.))-dt)
@@ -314,15 +316,15 @@ static func impact_path_end(w, from: Vector2, to: Vector2) -> Vector2:
 	if not hull_contact(w,from,to):return to
 	return to+(to-from).normalized()*HULL_AXES.x*2.
 
-static func damage_allowed(w,amount: int) -> int:
+static func damage_allowed(w,amount: int) -> float:
 	var boss: Dictionary=w.boss
 	if not vulnerable(w):
 		if amount>0:shield_deflect(w,w.player.x)
-		return 0
+		return 0.
 	# A single bomb or fast burst may reach the next phase. The remaining
 	# force of that same hit cannot bypass its new attack and recovery rhythm.
-	var threshold:=PHASE_TWO_HP-1 if int(boss.phase)==1 else (PHASE_THREE_HP-1 if int(boss.phase)==2 else 0)
-	return clampi(amount,0,maxi(0,int(boss.hp)-threshold))
+	var threshold:=PHASE_TWO_HP-1. if int(boss.phase)==1 else (PHASE_THREE_HP-1. if int(boss.phase)==2 else 0.)
+	return clampf(float(amount),0.,maxf(0.,float(boss.hp)-threshold))
 
 static func on_phase_change(w,old_phase: int,new_phase: int) -> void:
 	if new_phase<=old_phase:return

@@ -120,7 +120,9 @@ static func step(w,dt: float) -> void:
  if dt<=0. or w.state not in ['playing','continue_offer']:return
  # Existing bombs get this entire tick; a newly released one gets only the
  # portion after release. A coarse update cannot advance its fuse too early.
- for bomb in w.bombs.duplicate():_advance_bomb(w,bomb,dt)
+ for bomb in w.bombs.duplicate():
+  if w.completed:break
+  _advance_bomb(w,bomb,dt)
  if not w.bombs.is_empty():w.bombs=w.bombs.filter(func(b):return not bool(b.get('exploded',false)))
  if w.state!='playing':cancel(w);return
  if not w.grenade_throw.is_empty() and MissionHeroAbilities.compact(w):cancel(w)

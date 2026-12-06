@@ -133,9 +133,9 @@ func check_attack_timing() -> void:
 	world.bullets.clear()
 	world.damage_boss(92)
 	check(world.boss.phase==2 and world.boss.ports==[0,0],"A burst cannot skip Phase 2 and the two attack sockets fail visibly")
-	var plate_health:=int(world.boss.hp)
+	var plate_health:=float(world.boss.hp)
 	world.damage_boss(8)
-	check(int(world.boss.hp)==plate_health and world.boss.shield_side==-1. and "armour_hit" in world.pending_events,"A protected plate deflects the blast and flashes on the incoming side")
+	check(float(world.boss.hp)==plate_health and world.boss.shield_side==-1. and "armour_hit" in world.pending_events,"A protected plate deflects the blast and flashes on the incoming side")
 	world.boss.shift_pause=0.;world.boss.wait=0.
 	world.player=Vector2(2240.,world.floor_at(2240.));world.invulnerable=0.;world.shield_charge=0.
 	world.step_boss(.01)
@@ -211,8 +211,8 @@ func check_attack_timing() -> void:
 		if world.pending_events.has("boss_lantern"):relights+=1
 		for event in world.pending_events:
 			if event in ["armour_hit","boss_core_open","blast"]:collapse_order.append(event)
-		if i==46:check(world.state=="victory","The report cannot interrupt the three-second world collapse")
-	check(collapse_order==["armour_hit","boss_core_open","blast"] and relights==3 and world.state=="complete","Armour, lens and hull fall separately, then the lanterns finish before the report")
+		if i==46:check(world.state=="victory","The three-second cosmetic collapse is still playing")
+	check(collapse_order==["armour_hit","boss_core_open","blast"] and relights==3 and world.state=="complete","Armour, lens and hull fall separately, then the lanterns finish behind the report")
 	var graded_x:=1930.
 	var seat:=M1FinaleForgeArt.support_height(world,graded_x,23.)
 	check(is_equal_approx(seat,world.floor_at(graded_x+23.)) and seat<world.floor_at(graded_x),"A wreck on the rising grade seats at its higher edge")
@@ -263,14 +263,12 @@ func run_arena_input(hero: String, empty_final: bool) -> void:
 	var observed_opening:=false
 	var observed_eruption:=false
 	var observed_echo:=false
-	var observed_lanterns:=false
 	var resupplies:=0
 	var seeking_ammo:=false
 	var previous_supply:=0.
 	for frame in 30000:
 		var world:=game.world
 		if game.presentation_stage=="boss_reveal":observed_reveal=true
-		if world.state=="victory" and world.victory_time>=CampaignBossPressure.LANTERN_BEATS.back():observed_lanterns=true
 		if world.state=="playing" and bool(world.boss.engaged):
 			phases[int(world.boss.phase)]=true
 			observed_opening=observed_opening or (int(world.boss.phase)==1 and CampaignBossPressure.core_exposed(world))
@@ -324,7 +322,7 @@ func run_arena_input(hero: String, empty_final: bool) -> void:
 			game._input(confirm)
 			confirm.pressed=false
 			game._input(confirm)
-		if game.menu_kind in ["outro","complete","dead"]:break
+		if game.menu_kind in ["complete","dead"]:break
 		if frame%12==0:await process_frame
 	check(observed_reveal,"Actual arena scene starts its world reveal")
 	if empty_final:
@@ -335,13 +333,13 @@ func run_arena_input(hero: String, empty_final: bool) -> void:
 	check(observed_final_core,"Normal movement and firing reach the exposed final core")
 	check(resupplies>0 and game.world.weapons_used==["pistol"],"Normal movement collects a bounded arena refill and the fixture uses the starting pistol")
 	check(game.world.completed and game.world.awarded.has("mission:1"),"The starter gun wins the local arena fixture through actual input")
-	check(observed_lanterns,"World lanterns ignite before the normal results UI")
-	print("Arena input fixture: %s, phases %s, boss HP %d, losses %d, shots %d, resupplies %d"%[hero,phases,int(game.world.boss.hp),game.world.losses,game.world.shots,resupplies])
+	check(game.menu_kind=="complete" and game.presentation_stage=="" and game.world.victory_time<CampaignBossPressure.COLLAPSE_BEATS.front(),"Actual input opens the report immediately on the winning hit")
+	print("Arena input fixture: %s, phases %s, boss HP %s, losses %d, shots %d, resupplies %d"%[hero,phases,game.world.boss.hp,game.world.losses,game.world.shots,resupplies])
 	var final_score:=game.world.score
-	for page in 8:
-		if game.menu_kind!="outro":break
-		game.buttons.front().pressed.emit()
-		await process_frame
+	var cleared_time:=game.world.time
+	var report_generation:=game.ui_generation
+	for frame in 65:game._process(.05)
+	check(game.world.state=="complete" and game.world.score==final_score and game.world.time==cleared_time and game.ui_generation==report_generation,"Collapse leaves the original clear time, payout and report intact")
 	var replay:=game.ui.find_child("CampaignReplay",true,false) as Button
 	check(game.menu_kind=="complete" and replay!=null and replay.is_visible_in_tree(),"The actual result offers a visible replay action")
 	if replay!=null:

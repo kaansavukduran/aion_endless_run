@@ -152,8 +152,8 @@ static func blast(w,p: Vector2,radius: float,damage: int,colour: String,kind: St
 	for e in w.enemies:
 		if not bool(e.defeated) and p.distance_to(Vector2(float(e.x),float(e.y)-30.))<radius:w.damage_enemy(e,damage)
 	CampaignContent.blast_turrets(w,p,radius,damage)
-	if affect_boss and bool(w.boss.active) and p.distance_to(CampaignBossPressure.body_point(w))<radius+35.:w.damage_boss(damage)
 	CampaignRescue.blast_ropes(w,p,radius)
+	if affect_boss and bool(w.boss.active) and p.distance_to(CampaignBossPressure.body_point(w))<radius+35.:w.damage_boss(damage)
 	w.pending_events.append("rocket_impact" if kind=="rocket" else "blast")
 
 static func rocket_impact(w,b: Dictionary,point: Vector2,affect_boss: bool=true) -> bool:

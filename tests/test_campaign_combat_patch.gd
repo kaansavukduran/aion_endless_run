@@ -50,7 +50,7 @@ func run() -> void:
  w.bullets=[{'p':Vector2(600,-60),'v':Vector2(760,0),'owner':'hero','age':3.1,'kind':'seeker','damage':1,'pierce':0,'hit':[],'life':3.3,'target':''}]
  w.step_bullets(.02);check(w.npcs[0].freed,'Longer-lived projectile still cuts ropes after the former three-second cutoff')
  var bank:=CampaignCatalog.new();var scale: float=-1.
- for frame in range(CampaignCatalog.WALK_START,CampaignCatalog.JOG_START):
+ for frame in range(CampaignCatalog.WALK_START,CampaignCatalog.WALK_START+CampaignCatalog.GAIT_LENGTH):
   var pose:=bank.pose('rescue-npcs',7,frame)
   check(pose.texture.get_width()>0 and pose.texture.get_height()>0,'All twelve pirate walk cels are actually loaded')
   var ratio: float=pose.size.x/pose.texture.get_width()

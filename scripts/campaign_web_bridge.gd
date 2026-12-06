@@ -137,9 +137,8 @@ static func accessible_update(host: AionCampaignGame) -> void:
 	if host.menu_kind=="" and host.presentation_stage=="":
 		summary+=" · "+(CampaignFieldUI.objective(host) if host.workshop==null else host.workshop_word(host.workshop.hint_key(host.world)))
 	if host.menu_kind=="continue_offer":summary+=" · %d · "%ceili(host.world.continue_remaining)+host.old("name_"+host.world.continue_hero)
-	if host.menu_kind=="" and host.world.section=="arena" and bool(host.world.boss.active):summary+=" · "+host.t("arena")+" %d/%d"%[host.world.boss.hp,host.world.boss.max_hp]+" · "+host.t("phase")+" "+str(host.world.boss.phase)
+	if host.menu_kind=="" and host.world.section=="arena" and bool(host.world.boss.active):summary+=" · "+host.boss_health_caption()+" · "+host.t("phase")+" "+str(host.world.boss.phase)
 	if host.presentation_stage=="boss_reveal":summary=host.t("arena")
-	elif host.presentation_stage=="victory":summary=host.t("won")+" · "+host.t("lights_restored")
 	var payload:=JSON.stringify({"items":entries,"language":host.language,"page":host.menu_kind,"summary":summary})
 	if payload==host.accessibility_stamp:return
 	host.accessibility_stamp=payload

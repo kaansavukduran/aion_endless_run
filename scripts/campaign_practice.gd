@@ -69,8 +69,8 @@ static func start(host: AionCampaignGame,section: String) -> void:
 	host.world=w;host.view.world=w
 	host.menu_kind="";host.presentation_stage="";host.presentation_time=0.
 	host.fade=-1.;host.fade_loaded=false;host.impact_hold=0.
-	host.help_step=0;host.help_return="";host.outro_step=0;host.boss_announced=false
-	host.complete_presented=false;host.new_best=false;host.style_news=[]
+	host.help_step=0;host.help_return="";host.boss_announced=false
+	host.new_best=false;host.style_news=[]
 	host.hud_goal_context="";host.walk_assist_needs_step=false;host.checkpoint_invalid=false
 	host.view.camera_x=0.;host.view.camera_y=0.;host.camera_pan_x=0.
 	host.update_campaign_camera(0.,true)
@@ -148,6 +148,7 @@ static func finish(host: AionCampaignGame,section_exit: bool) -> void:
 		if is_instance_valid(host.fade_panel):host.fade_panel.color.a=0.
 		w.state="paused"
 	w.stop_inputs()
+	CampaignInput.capture_report_inputs(host)
 	host.release_all()
 	host.menu_kind="practice_result"
 	host.sound("complete")

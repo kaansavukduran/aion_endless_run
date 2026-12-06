@@ -183,14 +183,11 @@ var ui_ready := false
 var leaving_scene := false
 var pad_menu_wait := 0.0
 var help_step := 0
-var outro_step := 0
 var hud_panel: CampaignHUD
 var hud_items := ForgeItemBank.new()
 var presentation_stage := ""
 var presentation_time := 0.0
-var presentation: CampaignPresentation
 var presentation_skip: Button
-var complete_presented := false
 var result_elapsed:=2.
 var result_score: Label
 var result_tick:=-1
@@ -232,6 +229,8 @@ var offered_second := -1
 var picker_preview: RunnerHeroPreview
 var picker_info: Label
 var confirm_buttons_down: Dictionary={}
+var report_touches_down: Dictionary={}
+var report_mouse_down := false
 const HeroPreview=preload("res://scripts/hero_preview.gd")
 
 func _ready() -> void:
@@ -269,7 +268,7 @@ func _ready() -> void:
 		JavaScriptBridge.eval("if(!window.aionPageHideInstalled){window.aionPageHideInstalled=true;window.addEventListener('pagehide',()=>window.aionPageHidden?.())}")
 		JavaScriptBridge.eval("(()=>{const c=document.getElementById('canvas');if(!c)return;['data-state','data-page','data-ui-ready','data-ui'].forEach(k=>c.removeAttribute(k));c.dataset.mode='campaign'})()")
 	get_viewport().size_changed.connect(resize)
-	Input.joy_connection_changed.connect(func(_id,_connected):release_all())
+	Input.joy_connection_changed.connect(on_pad_connection)
 	resize(false)
 	if workshop_on_ready:begin_workshop()
 	elif launch_on_ready:begin_new()
@@ -283,6 +282,7 @@ func _exit_tree() -> void:
 		JavaScriptBridge.eval("(()=>{const c=document.getElementById('canvas');c?.removeAttribute('data-campaign');c?.removeAttribute('data-mode');window.aionAccessibleAction=null;window.aionPageHidden=null;window.aionPageVisible=null;window.aionSaveForUpdate=null;window.aionCancelTouches=null})()")
 
 func cancel_web_touch(_arguments: Array) -> void:
+	if menu_kind in CampaignInput.REPORT_MENUS:CampaignInput.clear_report_pointers(self)
 	for index in touch_actions:
 		set_action(str(touch_actions[index]),"touch"+str(index),false,true)
 	touch_actions.clear()
@@ -294,6 +294,7 @@ func on_web_page_hidden(_arguments: Array) -> void:
 	if not is_inside_tree():return
 	application_active=false
 	cancel_unspent_actions();release_all()
+	forget_report_inputs()
 	if is_instance_valid(ui):
 		if world.state=="playing":toggle_pause()
 		elif world.state in CampaignLives.TRANSITIONS or world.state=="travel":save_checkpoint()
@@ -349,7 +350,7 @@ func menu_title() -> String:
 		return CampaignFieldUI.text(self,["map","passages","exploration"][clampi(int(get_meta("field_page",0)),0,2)])
 	if menu_kind=="equipment":return CampaignFieldUI.text(self,menu_kind)
 	if menu_kind in ["practice","practice_result"]:return t("practice" if menu_kind=="practice" else "practice_done")
-	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","result_details":"details","outro":"won","settings":"settings","style":"style_title"}.get(menu_kind,"title"))
+	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","result_details":"details","settings":"settings","style":"style_title"}.get(menu_kind,"title"))
 
 func safe_rect(raw: Vector2) -> Rect2:
 	if OS.has_feature("web"):
@@ -448,14 +449,14 @@ func build_ui() -> void:
 	objective_backing.content_margin_left=8.
 	objective_backing.content_margin_right=8.
 	subtitle.add_theme_stylebox_override("normal",objective_backing)
-	boss_health=ProgressBar.new();ui.add_child(boss_health);boss_health.show_percentage=false;boss_health.max_value=world.boss.max_hp
+	boss_health=ProgressBar.new();ui.add_child(boss_health);boss_health.show_percentage=false;boss_health.step=0.;boss_health.max_value=world.boss.max_hp
 	boss_health.position=Vector2(12,band_height+6);boss_health.size=Vector2(minf(view_w-24.,340.),10.)
 	boss_health.add_theme_stylebox_override("background",options.style("surface","border",1));boss_health.add_theme_stylebox_override("fill",options.style("primary","accent",1))
 	if touch_mode: build_touch()
 	workshop_go=null;workshop_advanced=null;workshop_map=null;workshop_title=null;workshop_portrait=null
 	if workshop!=null and menu_kind.is_empty(): build_workshop_controls()
 	fade_panel=ColorRect.new();fade_panel.color=Color(0.06,.06,.09,0);fade_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;fade_panel.size=Vector2(view_w,view_h);ui.add_child(fade_panel)
-	presentation=null;presentation_skip=null
+	presentation_skip=null
 	if presentation_stage!="":build_presentation()
 	if menu_kind!="": CampaignMenus.build_menu(self)
 	update_hud()
@@ -591,26 +592,21 @@ func finish_help() -> void:
 	close_menu()
 
 func build_presentation() -> void:
-	if presentation_stage!="boss_reveal":
-		presentation=CampaignPresentation.new();presentation.host=self;presentation.clock=presentation_time;presentation.mouse_filter=Control.MOUSE_FILTER_IGNORE;presentation.size=Vector2(view_w,view_h);ui.add_child(presentation)
 	presentation_skip=Button.new();presentation_skip.name="CampaignSkipPresentation";presentation_skip.text=old("story_skip");presentation_skip.add_theme_font_size_override("font_size",font_size(18));ui.add_child(presentation_skip)
 	var skip_minimum:=presentation_skip.get_combined_minimum_size()
-	var skip_width:=minf(maxf(176.,skip_minimum.x+16.),view_w-32.) if presentation_stage=="boss_reveal" else view_w-32.
+	var skip_width:=minf(maxf(176.,skip_minimum.x+16.),view_w-32.)
 	var skip_height:=maxf(58.,skip_minimum.y+4.)
 	presentation_skip.position=Vector2(view_w-skip_width-16.,view_h-skip_height-18.);presentation_skip.size=Vector2(skip_width,skip_height);presentation_skip.pressed.connect(skip_presentation)
 	buttons.append(presentation_skip)
 
 func start_presentation(stage: String) -> void:
-	release_all();presentation_stage=stage;presentation_time=0.;menu_kind="";world.state="complete" if stage=="victory" else "story"
-	sound("boss_attack" if stage=="boss_reveal" else "victory");build_ui()
+	release_all();presentation_stage=stage;presentation_time=0.;menu_kind="";world.state="story"
+	sound("boss_attack");build_ui()
 
 func skip_presentation() -> void:
-	var stage:=presentation_stage
-	if stage=="":return
+	if presentation_stage!="boss_reveal":return
 	presentation_stage="";presentation_time=0.;release_all()
-	if stage=="boss_reveal":
-		world.boss.engaged=true;world.state="playing";save_checkpoint()
-	else:menu_kind="outro";outro_step=0;save_checkpoint()
+	world.boss.engaged=true;world.state="playing";save_checkpoint()
 	build_ui()
 
 func workshop_word(key: String) -> String:
@@ -778,14 +774,15 @@ func layout_workshop_controls() -> void:
 
 func begin_new(daily_key: String="") -> void:
 	release_all()
+	CampaignInput.clear_report_pointers(self)
 	hud_goal_context=""
 	walk_assist_needs_step=false
 	var hero: String=CampaignProgress.daily_hero(daily_key) if daily_key!="" else selected_hero
 	checkpoint_invalid=false;world.begin(hero,false,daily_key);world.state="playing";menu_kind="";style_news=[]
 	CampaignStory.opening(world)
 	presentation_stage="";presentation_time=0.
-	help_step=0;help_return="";outro_step=0;boss_announced=false
-	view.camera_x=0.;view.camera_y=0.;camera_pan_x=0.;complete_presented=false;new_best=false
+	help_step=0;help_return="";boss_announced=false
+	view.camera_x=0.;view.camera_y=0.;camera_pan_x=0.;new_best=false
 	CampaignFeel.reset(self);CampaignFeel.reset_hint(self)
 	save_checkpoint();sound("mission_start");build_ui()
 
@@ -863,11 +860,22 @@ func _notification(what: int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT or what==NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		application_active=false
 		cancel_unspent_actions();release_all()
+		forget_report_inputs()
 		if is_instance_valid(ui):
 			if world.state=="playing":toggle_pause()
 			elif world.state in CampaignLives.TRANSITIONS:save_checkpoint()
 	elif what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(ui) and menu_kind!="briefing":save_checkpoint()
 	elif what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_WM_WINDOW_FOCUS_IN:application_active=true
+
+func forget_report_inputs() -> void:
+	if menu_kind not in CampaignInput.REPORT_MENUS:return
+	CampaignInput.clear_report_pointers(self)
+	confirm_buttons_down.clear()
+
+func on_pad_connection(id: int,_connected: bool) -> void:
+	for source: Vector2i in confirm_buttons_down.keys():
+		if source.x==id:confirm_buttons_down.erase(source)
+	release_all()
 
 func _input(event: InputEvent) -> void: CampaignInput.handle_input(self,event)
 
@@ -977,8 +985,7 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(view):return
 	if presentation_stage!="" and application_active:
 		presentation_time+=clampf(dt,0.,.05)
-		var duration:=1.65 if presentation_stage=="boss_reveal" else 1.8
-		if presentation_time>=duration:skip_presentation()
+		if presentation_time>=1.65:skip_presentation()
 	update_ambient()
 	update_result_score(dt)
 	pad_menu_wait=maxf(0.,pad_menu_wait-dt)
@@ -1033,13 +1040,17 @@ func _process(dt: float) -> void:
 	advance_travel(dt)
 	if fade<0. and world.section=="arena" and not boss_announced and world.state=="playing" and absf(world.player.x-float(world.boss.x))<reference_scene_w*.40:
 		boss_announced=true;world.stop_inputs();start_presentation("boss_reveal")
-	if (menu_kind=="" or (menu_kind=="continue_offer" and world.state=="dead")) and presentation_stage=="" and world.state in ["continue_offer","dead","complete"]:
+	var opened_report:=false
+	if world.completed and world.state in ["victory","complete"] and menu_kind in ["","continue_offer"] and not CampaignPractice.active(self):
+		# The collapse can play underneath an already usable report.
+		CampaignInput.capture_report_inputs(self)
+		release_all()
+		menu_kind="complete";result_elapsed=CampaignMenus.RESULT_REVEAL_TIME;result_tick=-1
+		save_checkpoint();build_ui()
+		opened_report=true
+	elif (menu_kind=="" or (menu_kind=="continue_offer" and world.state=="dead")) and presentation_stage=="" and world.state in ["continue_offer","dead"]:
 		menu_kind=world.state;release_all()
-		if world.state=="complete" and not complete_presented:
-			complete_presented=true;save_checkpoint();start_presentation("victory")
-		else:
-			if world.state=="complete":menu_kind="outro";save_checkpoint()
-			build_ui()
+		build_ui()
 	if workshop==null and menu_kind=="" and fade<0.:CampaignStory.step(world)
 	var checkpoint_dirty:=false
 	for event in world.pending_events:
@@ -1047,7 +1058,7 @@ func _process(dt: float) -> void:
 			checkpoint_dirty=true
 		CampaignAudio.dispatch(self,event)
 	CampaignFeel.react(self,world.pending_events,boss_phase_before,step_dt)
-	if checkpoint_dirty and menu_kind!="briefing":save_checkpoint()
+	if checkpoint_dirty and menu_kind!="briefing" and not opened_report:save_checkpoint()
 	world.pending_events.clear()
 	CampaignFeel.update_hint(self,dt,step_dt)
 	# Camera movement follows physics, never an atlas bounding box or ear tip.
@@ -1060,6 +1071,11 @@ func _process(dt: float) -> void:
 	telemetry_clock+=dt
 	if telemetry_clock>.1:telemetry_clock=0.;metadata()
 	last_state=world.state
+
+func boss_health_caption() -> String:
+	var values: String="%s/%s" % [String.num(float(world.boss.hp),2),String.num(float(world.boss.max_hp),2)]
+	if language=="tr":values=values.replace(".",",")
+	return t("arena")+" "+values
 
 func update_hud() -> void:
 	if not is_instance_valid(hud_panel):return
@@ -1091,6 +1107,9 @@ func update_hud() -> void:
 	boss_health.visible=world.section=="arena" and bool(world.boss.active) and menu_kind=="" and presentation_stage==""
 	boss_health.value=world.boss.hp
 	if boss_health.visible:
+		var integrity:=boss_health_caption()
+		if boss_health.accessibility_name!=integrity:
+			boss_health.accessibility_name=integrity;boss_health.tooltip_text=integrity
 		var cue:=CampaignBossPressure.hud_cue(world)
 		var boss_cue:= "" if cue.is_empty() else " · "+t(cue)
 		objective=t("arena")+" · "+t("phase")+" "+str(world.boss.phase)+boss_cue

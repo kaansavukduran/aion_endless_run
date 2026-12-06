@@ -1,4 +1,4 @@
-"""Register original, left-facing keeper walk and jog cels for Mission 1."""
+"""Register original, left-facing keeper walking cels for Mission 1."""
 import argparse
 import hashlib
 import json
@@ -12,11 +12,11 @@ CELL = 224
 COLUMNS = 4
 FRAMES = 12
 PIVOT = (112, 204)
-GAITS = ("walk", "jog")
+GAITS = ("walk",)
 
 
 def registered_variant(source: Path, row: int, standing_height: float, colors: int) -> dict:
-    """All 24 poses share a material palette, body scale and physical origin."""
+    """All walking poses share a material palette, body scale and physical origin."""
     source_dir = source / f"{row:02d}"
     master_path = source / f"{row:02d}.webp"
     master = None
@@ -53,8 +53,8 @@ def registered_variant(source: Path, row: int, standing_height: float, colors: i
                 raise ValueError(f"{path}: missing silhouette or transparent sampling gutter")
             cels[gait].append(cel)
 
-    samples = Image.new("RGB", (CELL * COLUMNS, CELL * 6))
-    for i, cel in enumerate(cels["walk"] + cels["jog"]):
+    samples = Image.new("RGB", (CELL * COLUMNS, CELL * (FRAMES // COLUMNS)))
+    for i, cel in enumerate(cels["walk"]):
         samples.paste(cel.convert("RGB"), (i % COLUMNS * CELL, i // COLUMNS * CELL))
     palette = samples.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     reference = cels["walk"][0].getchannel("A").getbbox()

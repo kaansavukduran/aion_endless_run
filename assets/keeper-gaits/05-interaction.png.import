@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dji1f36vhttje"
-path="res://.godot/imported/02-jog.png-8c8ffc025412b5e15fe1dd6e4d4bcf6b.ctex"
+uid="uid://cp7aouw66os00"
+path="res://.godot/imported/05-interaction.png-dd6d49ebc217c9ba3f0a67254e095ed9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/keeper-gaits/02-jog.png"
-dest_files=["res://.godot/imported/02-jog.png-8c8ffc025412b5e15fe1dd6e4d4bcf6b.ctex"]
+source_file="res://assets/keeper-gaits/05-interaction.png"
+dest_files=["res://.godot/imported/05-interaction.png-dd6d49ebc217c9ba3f0a67254e095ed9.ctex"]
 
 [params]
 
@@ -31,7 +31,7 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=false
+process/fix_alpha_border=true
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false

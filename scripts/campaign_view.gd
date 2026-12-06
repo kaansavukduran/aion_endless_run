@@ -689,25 +689,32 @@ func draw_npcs(mounted_front: bool) -> void:
 		var animated: bool=host.motion_enabled and not host.options.reduced_motion
 		var frame: int=posmod(int(world.time*2.),2) if animated else 0
 		if phase in ["free","departed"]:
-			frame=2 if CampaignRescue.clip_name(npc)=="rescue_react" else CampaignRescue.walk_frame(npc,animated)
-		elif phase=="thanks":frame=4
+			frame=CampaignRescue.walk_frame(npc,animated)
+			if CampaignRescue.clip_name(npc)=="rescue_react":
+				frame=3 if animated and float(npc.free_age)>=.11 else 2
+		elif phase=="thanks":frame=3 if age>CampaignRescue.DEPART_AT-.12 else 4
+		var landing_step:=phase=="thanks" and animated and age<.09 and npc.has("contact_frame")
+		if landing_step:frame=int(npc.contact_frame)
 		var gift_beat: int=CampaignRescue.gift_gesture(age,animated) if phase=="thanks" else -1
 		var npc_pose: Dictionary=catalogue.gift_pose(int(npc.variant),gift_beat) if gift_beat>=0 else catalogue.pose("rescue-npcs",int(npc.variant),frame)
 		var growth: float=npc_growth(int(npc.variant))
 		if str(npc.gift)=="relay_part":growth*=TECHNICIAN_HEIGHT_RATIO/NPC_HEIGHT_RATIO
 		var npc_direction: int=npc_draw_direction(int(npc.get("facing",-1))) if phase!="bound" else 1
+		if landing_step:npc_direction=npc_draw_direction(int(npc.contact_facing))
 		draw_pose(npc_pose,Vector2(float(npc.x),float(npc.y)),npc_direction,growth)
-		if phase=="thanks" and animated and age>=CampaignRescue.PRESENT_GIFT and age<CampaignRescue.DROP_GIFT:
+		if phase=="thanks" and animated and age>=CampaignRescue.PRESENT_GIFT-.09 and age<CampaignRescue.DROP_GIFT:
 			var row:=int(npc.variant)
 			var atlas: Dictionary=CampaignCatalog.DATA.data.atlases["rescue-npcs"]
 			var coords: Array=atlas.frames[row][5].origin
 			var socket: Vector2=(NPC_SATCHELS[row]-Vector2(coords[0],coords[1]))*float(atlas.scales[row])*growth
 			var bag_at:=Vector2(float(npc.x),float(npc.y))+socket*Vector2(npc_direction,1.)
 			var progress:=inverse_lerp(CampaignRescue.PRESENT_GIFT,CampaignRescue.DROP_GIFT,age)
-			var gift:=CampaignRescue.gift_arc(bag_at,CampaignRescue.gift_landing(world,npc),progress)
+			var gift:=CampaignRescue.gift_arc(bag_at,CampaignRescue.gift_landing(world,npc),maxf(0.,progress))
+			var held_scale:=clampf((age-CampaignRescue.PRESENT_GIFT+.09)/.09,0.,1.)
+			gift.y+=8.*(1.-held_scale)
 			# Keep the technician’s coupler registered to the same anchor in hand and on the ground.
 			if str(npc.gift)=="relay_part":CampaignRoutes.draw_part(self,gift)
-			else:draw_pose(item_bank.pose(str(npc.gift)),gift,1,lerpf(.6,1.,progress))
+			else:draw_pose(item_bank.pose(str(npc.gift)),gift,1,lerpf(.6,1.,maxf(0.,progress))*held_scale)
 		var p := at(Vector2(float(npc.x),float(npc.y)))
 		var label_top: float=maxf(46.,p.y+minf(-90.,float(npc_pose.offset.y)*growth-12.))
 		if phase=="thanks" and age<2.4:

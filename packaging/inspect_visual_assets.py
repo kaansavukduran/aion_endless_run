@@ -160,10 +160,9 @@ def inspect_registered_art(assets: Path, raster: dict) -> list:
     keeper_cells = grid([gaits["cell"]] * 2, gaits["columns"], gaits["frames_per_gait"])
     for index, keeper in enumerate(gaits["variants"]):
         display = [round(gaits["cell"] * keeper["scale"], 2)] * 2
-        for gait in ("walk", "jog"):
-            strip = keeper[gait]
-            record(strip["path"].removeprefix("assets/"), f"keeper {index} {gait}",
-                   keeper_cells, display, strip["sha256"], native=True, samples=2, clear_corners=True)
+        strip = keeper["walk"]
+        record(strip["path"].removeprefix("assets/"), f"keeper {index} walk",
+               keeper_cells, display, strip["sha256"], native=True, samples=2, clear_corners=True)
 
     boss = json.loads((assets / "m1-root-engine-body-PROVENANCE.json").read_text())
     record("m1-root-engine-body.png", "root engine poses",
@@ -190,13 +189,13 @@ def inspect_registered_art(assets: Path, raster: dict) -> list:
     for x, length in [(0, 24), (32, 64), (104, 124), (240, 188), (440, 240)]:
         record(effects, f"Light tongue {length}", [[x, y, length, 32] for y in (224, 256)],
                [length, 32], native=True, samples=1)
-    rescue = json.loads((assets / "CAMPAIGN-EXPANSION-PROVENANCE.json").read_text())["atlases"]["rescue-npcs"]
-    for keeper, frames in enumerate(rescue["frames"]):
-        left, top, right, bottom = frames[5]["bounds"]
-        width, height = right - left + 4, bottom - top + 4
-        world = [round(size * rescue["scales"][keeper], 2) for size in (width, height)]
-        record("cohesion/keeper-gifts.png", f"keeper handoff {keeper}",
-               [[beat * 176, keeper * 184, width, height] for beat in range(5)], world, native=True, samples=1)
+    interactions = json.loads((assets / "KEEPER-INTERACTIONS.json").read_text())
+    for row, actor in enumerate(interactions):
+        for index, frame in enumerate(actor["poses"]):
+            rect = frame["rect"]
+            display = [round(v * actor["scale"], 2) for v in rect[2:]]
+            record(actor["path"].removeprefix("assets/"), f"keeper {row} gesture {index}",
+                   [rect], display, native=True, samples=1)
     for path in sorted((assets / "cohesion").glob("ground-*.png")):
         name = path.relative_to(assets).as_posix()
         record(name, f"{path.stem} floor", [[0, 0, 1408, 256]], [704, 128], native=True)
