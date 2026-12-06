@@ -296,16 +296,19 @@ func run() -> void:
 	for deck in CampaignGround.ARENA_WALKWAYS:w.platforms.erase(deck)
 	var earlier_arena:=w.snapshot();earlier_arena.ground_revision=1
 	restored=AionCampaignWorld.new()
-	check(restored.restore(earlier_arena) and restored.boss.max_hp==270 and restored.boss.hp==129 and restored.boss.phase==2 and restored.boss.engaged,"Arena refinement keeps an already engaged boss and scales old health without changing its phase")
+	check(restored.restore(earlier_arena) and restored.boss.max_hp==202.5 and restored.boss.hp==96.75 and restored.boss.phase==2 and restored.boss.engaged,"The original 90-HP arena save keeps its exact health percentage and phase")
 	check(restored.player.y==-40. and float(restored.boss.y)==-26. and restored.platforms.has(CampaignGround.ARENA_WALKWAYS[1]),"The old arena save gains the actual hero, boss and support elevations")
 	restored.boss.wait=0.
 	restored.step_boss(.025)
 	check(float(restored.boss.beam_warning)>0. and int(restored.boss.strips_left)==2 and not restored.platform_timers.has(2020.),"Phase two marks two independent floor strips without removing the escape platform")
-	restored.boss.phase=3;restored.boss.hp=72;restored.boss.lane_direction=-1.
+	restored.boss.phase=3;restored.boss.hp=54;restored.boss.lane_direction=-1.
 	CampaignBossPressure.fire_wave(restored)
 	restored.step_bullets(.06)
 	for wave in restored.bullets:
 		if wave.kind=="wave":check(is_equal_approx(float(wave.p.y),restored.floor_at(float(wave.p.x))-16.),"The root wave remains near the actual ground")
+	for prior in [[180.,135.,1],[179.,134.25,2],[90.,67.5,2],[89.,66.75,3],[1.,.75,3]]:
+		w.boss.max_hp=270;w.boss.hp=prior[0];w.boss.phase=prior[2]
+		check(restored.restore(w.snapshot()) and restored.boss.max_hp==202.5 and restored.boss.hp==prior[1] and restored.boss.phase==prior[2],"The 270-HP save migrates without crossing a phase boundary at %s HP" % [prior[0]])
 	terrain_regressions()
 	relay_travel()
 	authored_branch_routes()

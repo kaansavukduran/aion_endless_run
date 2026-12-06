@@ -8,6 +8,7 @@ extends RefCounted
 ## Rank stamp timing inside the 1.85 s score count (seconds).
 const STAMP_AT := 1.3
 const STAMP_TIME := .4
+const RESULT_REVEAL_TIME := 1.85
 
 static func build_menu(host: AionCampaignGame) -> void:
 	host.release_all()
@@ -177,16 +178,6 @@ static func build_menu(host: AionCampaignGame) -> void:
 				host.column.move_child(row,details.get_index())
 		"result_details":build_report_details(host)
 		"settings":build_settings(host)
-		"outro":
-			var pages: Array[String]=[host.t("won_text"),host.t("to_be_continued")]
-			var last_page:=host.outro_step>=pages.size()-1
-			host.column.add_child(host.paragraph(pages[mini(host.outro_step,pages.size()-1)],26 if last_page else 20))
-			host.action(host.t("report" if last_page else "next"),func():
-				host.outro_step+=1
-				if host.outro_step>=pages.size():
-					host.menu_kind="complete";host.result_elapsed=0.;host.result_tick=-1
-				host.build_ui(),true)
-			host.action(host.t("back"),host.return_main)
 	if not host.save_ok:
 		host.save_message=host.paragraph(host.t("save_failed"),16);host.column.add_child(host.save_message)
 		host.action(host.t("save_retry"),func():host.save_checkpoint();host.build_ui())
@@ -195,8 +186,8 @@ static func build_menu(host: AionCampaignGame) -> void:
 static func update_result_score(host: AionCampaignGame,dt: float) -> void:
 	if host.menu_kind!="complete" or not is_instance_valid(host.result_score):return
 	var motion: bool=host.motion_enabled and not host.options.reduced_motion
-	host.result_elapsed=minf(1.85,host.result_elapsed+dt) if motion else 1.85
-	var ratio:=clampf(host.result_elapsed/1.85,0.,1.)
+	host.result_elapsed=minf(RESULT_REVEAL_TIME,host.result_elapsed+dt) if motion else RESULT_REVEAL_TIME
+	var ratio:=clampf(host.result_elapsed/RESULT_REVEAL_TIME,0.,1.)
 	var value:=roundi(float(host.world.score)*smoothstep(0.,1.,ratio))
 	var caption:=host.old("score")+" %05d"%value
 	if host.result_score.text!=caption:host.result_score.text=caption
@@ -209,7 +200,7 @@ static func update_result_score(host: AionCampaignGame,dt: float) -> void:
 		host.result_badge.set_reveal(inverse_lerp(STAMP_AT,STAMP_AT+STAMP_TIME,host.result_elapsed))
 		if dt>0. and before<=0. and host.result_badge.reveal>0.:host.sound("victory")
 	if is_instance_valid(host.result_new_best):
-		host.result_new_best.modulate.a=clampf(inverse_lerp(STAMP_AT+STAMP_TIME,1.85,host.result_elapsed),0.,1.) if host.result_elapsed<1.85 else 1.
+		host.result_new_best.modulate.a=clampf(inverse_lerp(STAMP_AT+STAMP_TIME,RESULT_REVEAL_TIME,host.result_elapsed),0.,1.)
 
 ## 0.75 result head: a large stamped rank badge beside the counting score,
 ## the rank caption and a "new best" highlight.

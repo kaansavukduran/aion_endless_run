@@ -605,11 +605,11 @@ func damage_enemy(e: Dictionary, amount: int, style: String="") -> void:
 
 func damage_boss(amount: int) -> void:
 	if not bool(boss.active) or not bool(boss.get("engaged",false)): return
-	amount=CampaignBossPressure.damage_allowed(self,amount)
-	if amount<=0:return
-	boss.hp = maxi(0,int(boss.hp)-amount)
+	var damage:=CampaignBossPressure.damage_allowed(self,amount)
+	if damage<=0.:return
+	boss.hp = maxf(0.,float(boss.hp)-damage)
 	boss.hurt_at=float(boss.clock)
-	if int(boss.hp) == 0:
+	if float(boss.hp) == 0.:
 		boss.active = false; boss.beam_warning = 0.; boss.windup = 0.; completed = true; state = "victory"; victory_time = 0.; checkpoint_ready = false
 		boss.echo_wait=0.;boss.dash=0.;boss.recover=0.
 		bullets = bullets.filter(func(b): return str(b.owner) != "enemy")
@@ -620,7 +620,7 @@ func damage_boss(amount: int) -> void:
 		CampaignProgress.finish_section(self)
 		award("mission:1",CLEAR_BONUS+life_rescues()*KEEPER_BONUS); stop_inputs(); pending_events.append("complete")
 	else:
-		var phase:=CampaignBossPressure.phase_for(int(boss.hp))
+		var phase:=CampaignBossPressure.phase_for(float(boss.hp))
 		if phase>int(boss.phase):
 			CampaignBossPressure.on_phase_change(self,int(boss.phase),phase)
 			boss.phase=phase
@@ -927,7 +927,6 @@ func step(dt: float,input_dt: float=-1.) -> void:
 		return
 	if state=="victory":
 		dt=clampf(dt,0.,.05)
-		CampaignRescue.step(self,dt)
 		step_enemies(dt)
 		age_blasts(dt)
 		CampaignBossPressure.step_victory(self,dt)
@@ -1035,7 +1034,7 @@ func step(dt: float,input_dt: float=-1.) -> void:
 	# Age existing effects first: a new blast must retain its ignition cel.
 	age_blasts(dt)
 	CampaignGrenade.step(self,dt)
-	if CampaignVehicles.stunned(self):return
+	if state!="playing" or CampaignVehicles.stunned(self):return
 	CampaignWeapons.step_spider_parade(self)
 	for item in pickups:
 		item.age=float(item.get("age",0.))+dt

@@ -27,7 +27,7 @@ static func summon(w,kind: String) -> void:
 
 static func find_target(w,id: String) -> Dictionary:
 	if id=="boss":
-		if bool(w.boss.active) and bool(w.boss.get("engaged",false)) and int(w.boss.hp)>0:
+		if bool(w.boss.active) and bool(w.boss.get("engaged",false)) and float(w.boss.hp)>0.:
 			return {"id":"boss","x":w.boss.x,"y":w.boss.get("y",0.)}
 		return {}
 	for e in w.enemies:

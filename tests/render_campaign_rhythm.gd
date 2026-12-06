@@ -49,9 +49,9 @@ func run() -> void:
 	w.boss.y=w.floor_at(float(w.boss.x));w.boss.ports=[3,3];w.ammunition=8
 	await snap("boss-ports")
 	w.player=Vector2(2150.,w.floor_at(2150.));game.view.camera_x=1850.
-	w.boss.phase=2;w.boss.hp=165;w.boss.windup=0.;w.boss.root_open=1.5
+	w.boss.phase=2;w.boss.hp=120.;w.boss.windup=0.;w.boss.root_open=1.5
 	await snap("boss-core")
-	w.boss.phase=3;w.boss.hp=87;w.boss.attack=2;w.boss.windup=.7
+	w.boss.phase=3;w.boss.hp=60.;w.boss.attack=2;w.boss.windup=.7
 	await snap("boss-charge-warning")
 	root.size=Vector2i(393,873);await process_frame
 	w.begin("frog");w.state="playing";w.player=Vector2(900.,0.);game.view.camera_x=600.

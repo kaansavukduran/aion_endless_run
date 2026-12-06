@@ -80,9 +80,9 @@ func run() -> void:
  # Damage is still the existing single World.explode result, independently of drawing.
  w=fresh();w.boss=CampaignBossPressure.initial_state(600.);w.boss.active=true;w.boss.engaged=true
  b=bomb_at(w,Vector2(600,-70),Vector2.ZERO);b.age=1.14;CampaignGrenade.step(w,.02)
- check(int(w.boss.hp)==CampaignBossPressure.MAX_HP-8 and w.blasts.size()==1 and w.blasts[0].kind=='grenade','Detonation preserves exactly the existing eight boss damage and tags one effect')
+ check(w.boss.hp==CampaignBossPressure.MAX_HP-8 and w.blasts.size()==1 and w.blasts[0].kind=='grenade','Detonation preserves exactly the existing eight boss damage and tags one effect')
  CampaignGrenade.step(w,.3)
- check(int(w.boss.hp)==CampaignBossPressure.MAX_HP-8 and event_count(w,'grenade_blast')==1,'Subsequent simulation cannot damage the target twice')
+ check(w.boss.hp==CampaignBossPressure.MAX_HP-8 and event_count(w,'grenade_blast')==1,'Subsequent simulation cannot damage the target twice')
  w=fresh();w.throw_grenade();advance(w,.08);w.invulnerable=0.;w.damage_player()
  check(w.hp==0 and w.grenades==5 and w.grenade_throw.is_empty(),'A lethal hit interrupts an unspent throw without losing ammo')
  w=fresh();w.throw_grenade();advance(w,.2);w.invulnerable=0.;w.damage_player();advance(w,1.2);CampaignLives.start_entry(w,Rect2(0,-420,1152,500));advance(w,1.8)

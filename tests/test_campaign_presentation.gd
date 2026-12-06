@@ -24,11 +24,15 @@ func run() -> void:
 	game._input(joy(JOY_BUTTON_A))
 	check(game.presentation_stage=="" and game.world.state=="playing" and game.world.boss.engaged,"Gamepad confirmation skips into the active boss encounter")
 	for locale in ["tr","en"]:
-		game.language=locale;game.menu_kind="outro";game.outro_step=0;game.build_ui()
-		game.buttons.front().pressed.emit()
+		game.language=locale;game.begin_new();game.world.load_section("arena");game.boss_announced=true
+		game.world.boss.active=true;game.world.boss.engaged=true;game.world.boss.hp=.5;game.world.boss.phase=3
+		game.build_ui()
+		var amount: String="0,5/202,5" if locale=="tr" else "0.5/202.5"
+		check(game.boss_health.value==.5 and game.boss_health.max_value==202.5 and game.boss_health.accessibility_name.contains(amount),"Native health preserves the displayed half point for "+locale)
+		game.world.damage_boss(1);game._process(.01)
 		var ending: String="Devam edecek…" if locale=="tr" else "To be continued…"
-		check(game.menu_kind=="outro" and game.buttons.front().text==game.t("report") and game.menu.find_children("*","Label",true,false).any(func(label):return label.text==ending),"Final story page ends in the localized continuation card")
-		game.buttons.front().pressed.emit()
+		check(game.menu_kind=="complete" and game.presentation_stage=="" and game.world.victory_time<.1,"The report opens on the first post-hit update for "+locale)
+		check(game.result_score.text==game.old("score")+" %05d"%game.world.score and game.result_badge.reveal==1.,"The first rendered report state already shows the final score and full rank for "+locale)
 		check(game.menu_kind=="complete" and game.menu.find_children("*","Label",true,false).any(func(label):return label.text==ending),"Mission report retains the continuation line for "+locale)
 	game.begin_new();check(game.menu_kind=="" and game.presentation_stage=="" and game.world.section=="shore","Restart goes directly to the first encounter")
 	game.world.weapon="heavy";game.world.ammunition=7;game.world.attempts_remaining=2;game.world.rescued.append("shore:keeper")
@@ -112,11 +116,12 @@ func run() -> void:
 	for index in pages:
 		game.detail_page=index;game.build_ui();await process_frame;await process_frame
 		check(Rect2(Vector2.ZERO,Vector2(game.view_w,game.view_h)).encloses(game.menu.get_global_rect()),"Full weapon inventory page fits large English text: "+str(index))
-	game.options.text_scale=1.;game.language="en";game.menu_kind="";game.presentation_stage="";game.world.completed=true;game.world.boss.active=false;game.world.state="victory";game.world.victory_time=CampaignBossPressure.VICTORY_SECONDS-.01
+	game.options.text_scale=1.;game.language="en";game.menu_kind="";game.presentation_stage="";game.world.completed=true;game.world.boss.active=false;game.world.state="victory";game.world.victory_time=0.
 	game._process(.05)
-	check(game.presentation_stage=="victory" and game.world.state=="complete","Victory presentation begins only after the real boss death interval")
-	game._input(joy(JOY_BUTTON_START))
-	check(game.presentation_stage=="" and game.menu_kind=="outro","Start skips victory into the genuine mission conclusion")
+	check(game.presentation_stage=="" and game.menu_kind=="complete" and game.world.state=="victory","Mission report stays available while the existing world collapse plays behind it")
+	var report_generation:=game.ui_generation
+	for frame in 66:game._process(.05)
+	check(game.menu_kind=="complete" and game.world.state=="complete" and game.ui_generation==report_generation,"Cosmetic completion never reopens the report or changes its focus")
 	game.world.weapons_used.assign(["heavy"]);game.world.vehicles_used.assign(["shell"]);game.world.losses=2;game.world.kills=17;game.world.time=91.;game.world.rescue_roles={"shore:keeper":"keeper"}
 	var lines:=game.report_lines()
 	check(" ".join(lines).contains("17") and " ".join(lines).contains("01:31"),"Report reads actual kill count and active completion time")

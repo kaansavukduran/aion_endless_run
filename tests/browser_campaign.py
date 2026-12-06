@@ -584,15 +584,10 @@ with sync_playwright() as pw:
             if section=='arena' and d.get('boss_engaged') and d['boss_phase'] not in arena_phases:
                 arena_phases.add(d['boss_phase'])
                 page.screenshot(path=str(a.evidence/('boss-phase-'+str(d['boss_phase'])+'.png')))
-            if state=='complete':
+            if d['completed']:
                 keys([])
-                # The boss death and new short celebration must finish before
-                # the ordinary outro/report actions are reachable.
-                page.wait_for_function('()=>{const d=JSON.parse(document.querySelector("canvas").dataset.campaign);return !(d.presentation || d.presentation_stage) && ["outro","complete"].includes(d.menu)}',timeout=15000)
+                check(d['menu']=='complete' and not d.get('presentation'),'A final hit opens the report without an intervening screen')
                 completed=True
-                while data()['menu']=='outro':
-                    report_ready=any(b[4]=='Görev raporu' for b in data()['buttons'].values())
-                    button(text='Görev raporu' if report_ready else 'Devam')
                 page.screenshot(path=str(a.evidence/'mission-complete.png'));break
             if d['menu']:
                 keys([])

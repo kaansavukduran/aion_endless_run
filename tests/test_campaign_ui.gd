@@ -22,7 +22,7 @@ func run() -> void:
 			game.options.text_scale=scale;game.ui.theme=game.options.theme(game.FONT)
 			for language in GameText.LANGUAGES:
 				game.language=language;game.resize()
-				for kind in ["briefing","help","paused","dead","outro","complete"]:
+				for kind in ["briefing","help","paused","dead","complete"]:
 					if kind=="help":game.help_step=0
 					game.menu_kind=kind;game.build_ui();await process_frame;await process_frame
 					var view:=Rect2(0,0,game.view_w,game.view_h)
@@ -69,9 +69,19 @@ func run() -> void:
 	check(game.menu_kind=="paused" and game.world.state=="paused","Controller Start pauses actual mission")
 	game._input(event(JOY_BUTTON_A));await process_frame
 	check(game.menu_kind=="" and game.world.state=="playing","Controller confirm really resumes actual mission")
-	game.menu_kind="outro";game.outro_step=0;game.world.state="complete";game.build_ui();await process_frame;await process_frame
-	game._input(event(JOY_BUTTON_A));await process_frame;check(game.outro_step==1,"Victory continuation activates its actual first button")
-	game.close_menu()
+	game.world.load_section("arena");game.boss_announced=true;game.world.boss.engaged=true;game.world.boss.hp=.5;game.world.boss.phase=3
+	game.world.damage_boss(1);game._process(.016);await process_frame;await process_frame
+	check(game.menu_kind=="complete" and game.menu_title()==game.t("report"),"The winning update shows the actual mission report")
+	var details:=game.ui.find_child("CampaignReportDetails",true,false) as Button
+	check(details!=null,"The report opens with the existing Details action")
+	if details!=null:
+		details.grab_focus()
+		game._input(event(JOY_BUTTON_A));await process_frame
+		check(game.menu_kind=="complete","A repeated still-held confirmation cannot activate the focused report action")
+		var released:=event(JOY_BUTTON_A);released.pressed=false;game._input(released)
+		game._input(event(JOY_BUTTON_A));await process_frame
+		check(game.menu_kind=="result_details","A fresh confirmation after release opens the selected report action")
+	game.begin_new()
 	# The old Route_* buttons intentionally no longer exist. Entering a real
 	# junction keeps simulation active, and only physical exit contact selects.
 	game.presentation_stage="";game.fade=-1.

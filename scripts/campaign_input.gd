@@ -19,6 +19,22 @@ static func release_all(host: AionCampaignGame) -> void:
 	if keep_paused_aim:host.world.aim_direction=frozen_aim
 	if is_instance_valid(host.stick):host.stick.axis=Vector2.ZERO;host.stick.active=false;host.stick.queue_redraw()
 
+static func capture_report_inputs(host: AionCampaignGame) -> void:
+	host.report_touches_down=host.touch_actions.duplicate()
+	if host.stick_touch>=0:host.report_touches_down[host.stick_touch]=true
+	var attack: Dictionary=host.held.get("attack",{})
+	host.report_mouse_down=Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or attack.has("mouse") or attack.has("mouse-touch")
+
+static func consume_report_pointer(host: AionCampaignGame,event: InputEvent) -> bool:
+	if event is InputEventScreenTouch and host.report_touches_down.has(event.index):
+		if not event.pressed or event.canceled:host.report_touches_down.erase(event.index)
+		return true
+	if event is InputEventScreenDrag:return host.report_touches_down.has(event.index)
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and host.report_mouse_down:
+		if not event.pressed:host.report_mouse_down=false
+		return true
+	return false
+
 static func set_action(host: AionCampaignGame,key: String,source: String,down: bool,canceled: bool=false) -> void:
 	# A press during the section fade must not remain latched when the next
 	# section opens. Releases remain safe even for an already hidden control.
@@ -109,14 +125,18 @@ static func handle_input(host: AionCampaignGame,event: InputEvent) -> void:
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:host.active_input="touch";host.mouse_aim=false
 	elif event is InputEventJoypadButton or event is InputEventJoypadMotion:host.active_input="gamepad";host.mouse_aim=false
 	elif event is InputEventKey or (event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION):host.active_input="keyboard"
-	if event is InputEventKey and host.menu_kind in ["continue_offer","dead"] and event.echo and (event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or event.is_action("ui_accept")):
+	var result_menu: bool=host.menu_kind in ["complete","result_details","practice_result"]
+	var guarded_confirm: bool=result_menu or host.menu_kind in ["continue_offer","dead"]
+	if result_menu and consume_report_pointer(host,event):
+		host.get_viewport().set_input_as_handled();return
+	if event is InputEventKey and guarded_confirm and event.echo and (event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or event.is_action("ui_accept")):
 		host.get_viewport().set_input_as_handled();return
 	if event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_X,JOY_BUTTON_START]:
 		var identity:=Vector2i(event.device,event.button_index)
 		var was_down:=host.confirm_buttons_down.has(identity)
 		if event.pressed:host.confirm_buttons_down[identity]=true
 		else:host.confirm_buttons_down.erase(identity)
-		if event.pressed and was_down and host.menu_kind in ["continue_offer","dead"]:
+		if event.pressed and was_down and guarded_confirm:
 			host.get_viewport().set_input_as_handled();return
 	if host.fade>=0. or host.world.state=="travel":
 		host.release_all();host.get_viewport().set_input_as_handled();return
