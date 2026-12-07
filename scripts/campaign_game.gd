@@ -194,7 +194,6 @@ var result_score: Label
 var help_return := ""
 var settings_page := 0
 var menu_previous := "paused"
-var result_records: Dictionary = {}
 var new_best := false
 var resume_on_ready := false
 var application_active := true

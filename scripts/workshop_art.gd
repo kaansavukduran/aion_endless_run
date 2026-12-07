@@ -19,7 +19,6 @@ const ELDER_FLOOR := 250
 const ELDER_ANCHOR := Vector2(231, 0)
 const CHALK := Color("433a32")
 const FRAME := Color("766452")
-const GRAPHITE := Color("6e5944", .69)
 const GOLD := Color("994719")
 const INK := Color("3a302a")
 const PANELS := [

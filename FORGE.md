@@ -1,3 +1,7 @@
+# 0.82.0 · Daha hafif kare
+
+Başlangıç `main` commit'i `e6c83aa`. Zemin çizim parçaları bölüm başına önbelleğe alınır; görüntü ve çarpışma aynıdır. Geliştirme makinesinde zemin çizimi 1100–1700 µs'den 110–510 µs'ye, dünya çizimi 2000–3600 µs'den 760–2000 µs'ye indi (844×390, başsız ölçüm). Kare bütçesi testi önbelleği korur.
+
 # 0.81.2 · Kök Geçidi’nde adımlar
 
 Kazıcı dört ayağıyla yürür, adımlar katettiği mesafeyi izler. Azaltılmış harekette kazıcı ve kurdun dört temas pozu görünür. Karga dalışını kanatlarını toplayarak haber verir. İki kısa tüy izi yönü, yüzeydeki gölge hedefi gösterir.
