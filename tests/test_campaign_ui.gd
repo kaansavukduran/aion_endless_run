@@ -72,30 +72,22 @@ func run() -> void:
 	game.world.load_section("arena");game.boss_announced=true;game.world.boss.engaged=true;game.world.boss.hp=.5;game.world.boss.phase=3
 	game.world.damage_boss(1);game._process(.016);await process_frame;await process_frame
 	check(game.menu_kind=="complete" and game.menu_title()==game.t("report"),"The winning update shows the actual mission report")
-	var details:=game.ui.find_child("CampaignReportDetails",true,false) as Button
-	check(details!=null,"The report opens with the existing Details action")
-	if details!=null:
-		details.grab_focus()
+	var exit_button:=game.ui.find_child("CampaignReportMain",true,false) as Button
+	check(exit_button!=null and game.buttons.size()==1,"The result has one exit")
+	if exit_button!=null:
+		exit_button.grab_focus()
 		game._input(event(JOY_BUTTON_A));await process_frame
-		check(game.menu_kind=="complete","A repeated still-held confirmation cannot activate the focused report action")
+		check(not game.leaving_scene,"Held confirmation on the killing frame cannot dismiss the result")
 		var released:=event(JOY_BUTTON_A);released.pressed=false;game._input(released)
-		game._input(event(JOY_BUTTON_A));await process_frame
-		check(game.menu_kind=="result_details","A fresh confirmation after release opens the selected report action")
-		game.menu_back();await process_frame;await process_frame
-		game.report_mouse_down=true
-		game.cancel_web_touch([])
-		check(not game.report_mouse_down,"Touch cancellation clears an emulated mouse guard even without a tracked finger")
+		game.report_mouse_down=true;game.cancel_web_touch([])
+		check(not game.report_mouse_down,"Touch cancellation clears a held report action")
 		game.report_mouse_down=true;game.report_touches_down[0]=true
 		game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 		game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
-		check(not game.report_mouse_down and game.report_touches_down.is_empty() and game.confirm_buttons_down.is_empty(),"Focus loss clears report guards when the original releases cannot arrive")
-		var reconnected:=event(JOY_BUTTON_A);reconnected.device=7
+		check(not game.report_mouse_down and game.report_touches_down.is_empty() and game.confirm_buttons_down.is_empty(),"Focus changes clear stale report inputs")
 		game.confirm_buttons_down[Vector2i(7,JOY_BUTTON_A)]=true
 		game.on_pad_connection(7,false);game.on_pad_connection(7,true)
-		var fresh_details:=game.ui.find_child("CampaignReportDetails",true,false) as Button
-		if fresh_details!=null:fresh_details.grab_focus()
-		game._input(reconnected);await process_frame
-		check(game.menu_kind=="result_details","A reconnected controller's first press can open the report action")
+		check(not game.confirm_buttons_down.has(Vector2i(7,JOY_BUTTON_A)),"Reconnected controllers start with a fresh confirm")
 	game.begin_new()
 	# The old Route_* buttons intentionally no longer exist. Entering a real
 	# junction keeps simulation active, and only physical exit contact selects.
@@ -217,15 +209,9 @@ func run() -> void:
 	game.world.rescued.assign(["a","b","c","d","e","f"]);game.world.rescue_life_start=0
 	game.world.awarded["mission:1"]=true
 	game.motion_enabled=true;game.options.reduced_motion=false
-	game.options.text_scale=2.;game.menu_kind="complete";game.result_elapsed=0.;game.resize()
+	game.options.text_scale=2.;game.menu_kind="complete";game.resize()
 	await process_frame;await process_frame
-	check(game.result_score.text.ends_with("00000"),"Tally starts at zero on the real result label")
-	game.update_result_score(.8)
-	check(not game.result_score.text.ends_with("00000") and not game.result_score.text.ends_with("12345"),"Tally has a visible intermediate value")
-	game.update_result_score(1.1)
-	check(game.result_score.text.ends_with("12345"),"Tally ends on the exact recorded score")
-	check(Rect2(0,0,game.view_w,game.view_h).encloses(game.menu.get_global_rect()),"Large text fits the real result with bonus and rating")
-	game.options.reduced_motion=true;game.result_elapsed=0.;game.update_result_score(0.)
-	check(game.result_score.text.ends_with("12345"),"Reduced motion reveals the same result immediately")
+	check(game.result_score.text.ends_with("12345"),"Final score is visible at once")
+	check(Rect2(0,0,game.view_w,game.view_h).encloses(game.menu.get_global_rect()),"Large text fits the result")
 	game.queue_free();await process_frame
 	print("RESULT: %d campaign UI checks, %d failures" % [checks,failures]);quit(1 if failures else 0)

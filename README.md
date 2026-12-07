@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.81.1 · Görev sonu
+
+Kök Motoru yenildiğinde rütbe ve toplam puan hemen görünür. Ana menüye tek düğmeyle dönülür.
+
 ## 0.81.0 · Fener Kıyısı’nın müziği
 
 Göreve başlarken kısa süreyle **GÖREV 1 BAŞLA** görünür. Ömer aynı yükseklikte uçar. Melun yürürken ve dururken aynı baş çizimini kullanır. İki yardımcının 46 karesi 512 × 512 pikseldir. Atölye, kıyı rotaları, arena, Kök Motoru, menü ve sonsuz koşu için özgün müzikler eklendi.

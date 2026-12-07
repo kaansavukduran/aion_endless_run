@@ -287,16 +287,10 @@ func check_phone(game: AionCampaignGame) -> void:
 			var w:=AionCampaignWorld.new();w.prewarm_art=false;w.begin("eren",false,CampaignProgress.daily_key());w.load_section("arena")
 			w.completed=true;w.state="complete";w.score=12345;w.run_medals={"shore:clean":true};w.run_berries={"quay:berry":true}
 			game.world=w;game.view.world=w;game.saved=profile.duplicate(true);game.style_news=[]
-			game.menu_kind="complete";game.result_elapsed=2.;game.build_ui()
+			game.menu_kind="complete";game.build_ui()
 			await check_menu_layout(game,"Results "+tag)
-			var line: Label=game.find_child("CampaignResultDaily",true,false)
-			check(line!=null and line.text.contains(game.t("streak_days")%31),"Daily results show the streak in %s"%tag)
-			var share: Button=game.find_child("CampaignShare",true,false)
-			check(share!=null and share.text==game.t("share"),"Results offer Share in %s"%tag)
-			if share:
-				share.pressed.emit();await process_frame
-				check(share.text==game.t("share_copied") and game.share_last.contains(CampaignShare.game_name()),"Share copies the line and says so in %s: %s"%[tag,share.text])
-				if DisplayServer.get_name()!="headless":check(DisplayServer.clipboard_get()==game.share_last,"The clipboard holds the share line")
+			check(game.result_score.text.ends_with("12345") and game.result_badge.grade==CampaignRank.grade(w),"Daily results show final values in %s"%tag)
+			check(game.buttons.size()==1 and game.buttons[0].name=="CampaignReportMain","Daily result keeps the same single exit in %s"%tag)
 
 func check_locales() -> void:
 	var data: Dictionary=preload("res://assets/locales/campaign_rhythm.json").data

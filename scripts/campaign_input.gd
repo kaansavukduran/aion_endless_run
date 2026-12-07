@@ -4,7 +4,7 @@ extends RefCounted
 ## action sources, grenade aim drags, stick and pointer aim and the walk
 ## assist. Input state stays on the AionCampaignGame host.
 
-const REPORT_MENUS := ["complete","result_details","practice_result"]
+const REPORT_MENUS := ["complete","practice_result"]
 
 static func release_all(host: AionCampaignGame) -> void:
 	# Pause clears input sources but retains the frozen visible aim. Menu and

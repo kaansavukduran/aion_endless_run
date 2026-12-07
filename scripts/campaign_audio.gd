@@ -114,7 +114,6 @@ static func sound(host: AionCampaignGame,event: String) -> void:
 			elif event=="armour_hit":pitch=1140.
 			elif event=="scout_shot":pitch=410.;count=1400
 			elif event=="lob_throw":pitch=155.;count=2800
-			elif event=="tally_tick":pitch=990.;count=850
 			elif event=="shield_hit":pitch=875.;count=2600
 			bytes.resize(count*2)
 			for i in count:

@@ -190,11 +190,8 @@ var hud_items := ForgeItemBank.new()
 var presentation_stage := ""
 var presentation_time := 0.0
 var presentation_skip: Button
-var result_elapsed:=2.
 var result_score: Label
-var result_tick:=-1
 var help_return := ""
-var detail_page := 0
 var settings_page := 0
 var menu_previous := "paused"
 var result_records: Dictionary = {}
@@ -208,13 +205,11 @@ var settings_ok := true
 ## styles unlocked since they were last announced.
 var cosmetic := CampaignCosmetics.DEFAULT
 var style_news: Array = []
-var share_last := ""
 ## 0.75: the section a practice run plays ("" in a mission) and its result;
 ## the stamped rank badge and new-best highlight of the mission result.
 var practice_section := ""
 var practice_result: Dictionary = {}
 var result_badge: CampaignRankBadge
-var result_new_best: Label
 
 # The large data-campaign QA mirror is for browser automation or ?aion-qa only.
 var web_qa := false
@@ -355,7 +350,7 @@ func menu_title() -> String:
 		return CampaignFieldUI.text(self,["map","passages","exploration"][clampi(int(get_meta("field_page",0)),0,2)])
 	if menu_kind=="equipment":return CampaignFieldUI.text(self,menu_kind)
 	if menu_kind in ["practice","practice_result"]:return t("practice" if menu_kind=="practice" else "practice_done")
-	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","result_details":"details","settings":"settings","style":"style_title"}.get(menu_kind,"title"))
+	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","settings":"settings","style":"style_title"}.get(menu_kind,"title"))
 
 func safe_rect(raw: Vector2) -> Rect2:
 	if OS.has_feature("web"):
@@ -535,12 +530,9 @@ func build_touch() -> void:
 	boost_hint=hint;CampaignFeel.apply_hint(self)
 
 ## Per-frame result hooks: the score count and rank stamp, and the end of a practice section.
-func update_result_score(dt: float) -> void:
-	CampaignMenus.update_result_score(self,dt)
-	CampaignPractice.step(self,dt)
-
 func fit_menu(target: PanelContainer) -> void:
-	if menu_kind in ["complete","paused","map","equipment","settings","confirm_restart","style","briefing","practice","practice_result"]:await get_tree().process_frame
+	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style","briefing","practice"] or (menu_kind=="practice_result" and practice_section!="arena"):
+		await get_tree().process_frame
 	if not is_instance_valid(target) or not target.is_inside_tree() or not target.is_visible_in_tree(): return
 	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style","practice"] and target.get_combined_minimum_size().y>view_h-16.:
 		var scroll:=ScrollContainer.new()
@@ -576,7 +568,6 @@ func menu_back() -> bool:
 		"style":menu_kind="briefing";build_ui();return true
 		"practice":CampaignPractice.stop(self);menu_kind="briefing";build_ui();return true
 		"practice_result":CampaignPractice.choose_other(self);return true
-		"result_details":menu_kind="complete";build_ui();return true
 		"help":finish_help();return true
 		"briefing":return_main();return true
 	return false
@@ -830,7 +821,9 @@ func return_main() -> void:
 	if leaving_scene:return
 	release_all()
 	if menu_kind!="briefing" and (world.checkpoint_ready or world.completed):save_checkpoint()
-	if not save_ok: menu_kind="paused";build_ui();return
+	if not save_ok:
+		if menu_kind not in ["complete","practice_result"]:menu_kind="paused"
+		build_ui();return
 	leaving_scene=true
 	# The emitting Button must remain in-tree until its input event finishes.
 	get_tree().call_deferred("change_scene_to_file","res://main.tscn")
@@ -843,18 +836,6 @@ func persist_profile() -> bool: return CampaignSave.persist_profile(self)
 
 func restore_cosmetic() -> void:
 	cosmetic=CampaignCosmetics.resolve(saved,saved.get("cosmetic",""))
-
-func share_result() -> void:
-	share_last=CampaignShare.line(self,CampaignProgress.daily_key())
-	var how:=CampaignShare.send(share_last)
-	var button: Button=find_child("CampaignShare",true,false)
-	if button==null:return
-	button.text=t("share_opened" if how=="share" else "share_copied")
-	button.accessibility_name=button.text
-	var generation:=ui_generation
-	get_tree().create_timer(2.).timeout.connect(func():
-		if is_instance_valid(button) and generation==ui_generation:
-			button.text=t("share");button.accessibility_name=button.text)
 
 func release_all() -> void: CampaignInput.release_all(self)
 
@@ -1007,7 +988,7 @@ func _process(dt: float) -> void:
 		presentation_time+=clampf(dt,0.,.05)
 		if presentation_time>=1.65:skip_presentation()
 	update_ambient()
-	update_result_score(dt)
+	CampaignPractice.step(self,dt)
 	pad_menu_wait=maxf(0.,pad_menu_wait-dt)
 	CampaignInput.poll_pad(self)
 	# Hit-stop holds whole world steps on real time. Inputs keep landing on the
@@ -1066,11 +1047,12 @@ func _process(dt: float) -> void:
 	if fade<0. and world.section=="arena" and not boss_announced and world.state=="playing" and absf(world.player.x-float(world.boss.x))<reference_scene_w*.40:
 		boss_announced=true;world.stop_inputs();start_presentation("boss_reveal")
 	var opened_report:=false
+	if world.completed and practice_section=="arena" and menu_kind=="":CampaignPractice.step(self,dt)
 	if world.completed and world.state in ["victory","complete"] and menu_kind in ["","continue_offer"] and not CampaignPractice.active(self):
 		# The collapse can play underneath an already usable report.
 		CampaignInput.capture_report_inputs(self)
 		release_all()
-		menu_kind="complete";result_elapsed=CampaignMenus.RESULT_REVEAL_TIME;result_tick=-1
+		menu_kind="complete"
 		save_checkpoint();build_ui()
 		opened_report=true
 	elif (menu_kind=="" or (menu_kind=="continue_offer" and world.state=="dead")) and presentation_stage=="" and world.state in ["continue_offer","dead"]:

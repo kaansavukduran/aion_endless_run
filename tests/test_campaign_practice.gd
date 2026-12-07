@@ -172,7 +172,8 @@ func check_boss(game: AionCampaignGame) -> void:
 	w.damage_boss(1)
 	check(w.completed and CampaignRank.grade(w)=="S","The rematch win would be an S clear in a mission")
 	var frames:=run_frames(game,func():return game.menu_kind=="practice_result")
-	check(frames>=0 and game.presentation_stage=="","The rematch ends with the practice result, not the mission ending")
+	check(frames>=0 and game.presentation_stage=="","The rematch ends with the practice result")
+	check(game.result_badge.grade=="S" and game.result_score.text.ends_with(str(w.score)) and game.buttons.size()==1,"Rematch shows the final grade and points immediately")
 	run_frames(game,func():return w.state=="complete",120)
 	game._process(.05)
 	check(game.menu_kind=="practice_result","The finished arena stays on the practice result")
@@ -339,12 +340,12 @@ func check_phone(game: AionCampaignGame) -> void:
 				# Mission result with the badge and a new best.
 				var r:=AionCampaignWorld.new();r.prewarm_art=false;r.begin("eren");r.load_section("arena")
 				r.completed=true;r.state="complete";r.score=23456;r.awarded["mission:1"]=true;r.rescued.assign(["a","b","c","d","e","f"])
-				game.world=r;game.view.world=r;game.new_best=true;game.menu_kind="complete";game.result_elapsed=2.;game.build_ui()
+				game.world=r;game.view.world=r;game.new_best=true;game.menu_kind="complete";game.build_ui()
 				await check_layout(game,"Mission result "+tag)
 				var badge: Control=game.find_child("CampaignRankBadge",true,false)
 				check(badge!=null and badge.get_global_rect().size.x*css_unit(game)>=48.,"The rank badge is large in %s (%s)"%[tag,str(badge.get_global_rect().size if badge else "missing")])
 				if badge:check(game.menu.get_global_rect().encloses(badge.get_global_rect()),"The rank badge sits inside the result in %s"%tag)
-				check(game.find_child("CampaignNewBest",true,false)!=null,"The new best highlight shows in %s"%tag)
+				check(game.find_child("CampaignNewBest",true,false)==null,"No extra callout on a record clear in %s"%tag)
 				game.new_best=false
 	game.options.text_scale=1.;game.touch_mode=false
 

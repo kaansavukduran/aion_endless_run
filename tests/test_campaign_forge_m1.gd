@@ -231,8 +231,6 @@ func run() -> void:
 	var g2:=AionCampaignGame.new();g2.language="tr";root.add_child(g2);await process_frame;g2.set_process(false)
 	g2.menu_previous="paused";g2.menu_kind="settings";g2.build_ui()
 	check(g2.menu_back() and g2.menu_kind=="paused","Back from settings returns to paused menu")
-	g2.menu_kind="result_details";g2.build_ui()
-	check(g2.menu_back() and g2.menu_kind=="complete","Back from result_details returns to complete summary")
 	g2.queue_free();await process_frame
 
 	print("RESULT: %d forge M1 checks, %d failures"%[checks,failures]);quit(1 if failures else 0)

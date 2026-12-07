@@ -30,10 +30,9 @@ func run() -> void:
 		var amount: String="0,5/202,5" if locale=="tr" else "0.5/202.5"
 		check(game.boss_health.value==.5 and game.boss_health.max_value==202.5 and game.boss_health.accessibility_name.contains(amount),"Native health preserves the displayed half point for "+locale)
 		game.world.damage_boss(1);game._process(.01)
-		var ending: String="Devam edecek…" if locale=="tr" else "To be continued…"
 		check(game.menu_kind=="complete" and game.presentation_stage=="" and game.world.victory_time<.1,"The report opens on the first post-hit update for "+locale)
-		check(game.result_score.text==game.old("score")+" %05d"%game.world.score and game.result_badge.reveal==1.,"The first rendered report state already shows the final score and full rank for "+locale)
-		check(game.menu_kind=="complete" and game.menu.find_children("*","Label",true,false).any(func(label):return label.text==ending),"Mission report retains the continuation line for "+locale)
+		check(game.result_score.text==game.old("score")+" %05d"%game.world.score and game.result_badge.grade==CampaignRank.grade(game.world),"The first rendered report state already shows the final score and full rank for "+locale)
+		check(game.menu.find_children("*","Label",true,false)==[game.result_score] and game.buttons.size()==1,"Only the grade, score and exit appear for "+locale)
 	game.begin_new();check(game.menu_kind=="" and game.presentation_stage=="" and game.world.section=="shore","Restart goes directly to the first encounter")
 	game.world.weapon="heavy";game.world.ammunition=7;game.world.attempts_remaining=2;game.world.rescued.append("shore:keeper")
 	game.update_hud()
@@ -52,7 +51,7 @@ func run() -> void:
 			game.options.text_scale=text_scale
 			for locale in GameText.LANGUAGES:
 				game.language=locale;game.resize();game.world.state="paused"
-				for kind in ["paused","settings","complete","result_details","help","continue_offer","dead"]:
+				for kind in ["paused","settings","complete","help","continue_offer","dead"]:
 					game.menu_kind=kind;game.build_ui();await process_frame;await process_frame
 					var area:=Rect2(Vector2.ZERO,Vector2(game.view_w,game.view_h))
 					check(area.encloses(game.menu.get_global_rect()),"Complete menu fits: "+str(viewport)+" "+str(text_scale)+" "+locale+" "+kind)
@@ -72,26 +71,16 @@ func run() -> void:
 			game.language=locale;game.build_ui();await process_frame;await process_frame;await process_frame
 			var area:=Rect2(Vector2.ZERO,Vector2(game.view_w,game.view_h))
 			check(area.encloses(game.menu.get_global_rect()),"Full clear fits at 200% in a near-square viewport: "+locale+" / "+report_font.get_font_name())
-			check(game.report_lines().has(game.result_breakdown()),"Compact summary still exposes the full score breakdown in Details")
 			for button in game.buttons:check(area.encloses(button.get_global_rect()),"Final action fits without scroll: "+button.text)
 			# 0.75: the rank is the centre of the result: a stamped badge and a new-best highlight.
 			var badge: CampaignRankBadge=game.menu.find_child("CampaignRankBadge",true,false)
 			check(badge!=null and game.menu.get_global_rect().encloses(badge.get_global_rect()) and badge.grade==CampaignRank.grade(game.world),"The rank badge fits the near-square 200% result: "+locale)
 			check(badge!=null and badge.size.x>=game.font_size(28) and is_equal_approx(badge.size.x,badge.size.y),"The rank badge is a large square: "+(str(badge.size) if badge else "missing"))
-			var best: Label=game.menu.find_child("CampaignNewBest",true,false)
-			check(best!=null and area.encloses(best.get_global_rect()) and best.text==game.t("new_best_short"),"The new best highlight fits beside the rank: "+locale)
-			var rank_caption: Label=game.menu.find_child("CampaignRank",true,false)
-			check(rank_caption!=null and rank_caption.text.begins_with(game.t("rank_label")%CampaignRank.grade(game.world)),"The rank caption stays under the score: "+locale)
+			check(badge.accessibility_name==game.t("rank_label")%badge.grade,"Grade is accessible in "+locale)
 	game.ui.theme.default_font=system_font
-	# The stamp follows the count; reduced motion shows the final state at once.
-	game.motion_enabled=true;game.options.reduced_motion=false;game.result_elapsed=0.;game.result_tick=-1;game.build_ui();await process_frame;await process_frame
-	check(game.result_badge!=null and is_zero_approx(game.result_badge.reveal) and is_zero_approx(game.result_new_best.modulate.a),"The rank waits for the score count")
-	game.update_result_score(CampaignMenus.STAMP_AT+CampaignMenus.STAMP_TIME*.5)
-	check(game.result_badge.reveal>0. and game.result_badge.reveal<1. and not game.result_score.text.ends_with("99999"),"The rank stamps in during the count: %.2f"%game.result_badge.reveal)
-	game.update_result_score(1.)
-	check(is_equal_approx(game.result_badge.reveal,1.) and is_equal_approx(game.result_new_best.modulate.a,1.) and game.result_score.text.ends_with("99999"),"The count ends on the stamped rank and the new best")
-	game.options.reduced_motion=true;game.result_elapsed=0.;game.build_ui();await process_frame
-	check(is_equal_approx(game.result_badge.reveal,1.) and is_equal_approx(game.result_new_best.modulate.a,1.) and game.result_score.text.ends_with("99999"),"Reduced motion shows the badge, score and new best at once")
+	for reduced in [true,false]:
+		game.options.reduced_motion=reduced;game.build_ui()
+		check(game.result_score.text.ends_with("99999") and game.result_badge.grade==CampaignRank.grade(game.world),"Final values appear immediately for either motion setting")
 	game.options.reduced_motion=false
 	root.size=Vector2i(393,873);await process_frame
 	game.options.text_scale=1.;game.touch_mode=true;game.resize();await process_frame;await process_frame
@@ -100,22 +89,14 @@ func run() -> void:
 	# 0.72: glyphs rasterise at the real on-screen scale, also below 1:1.
 	check(ui_font!=null and is_equal_approx(ui_font.oversampling,clampf(ui_transform.x.length(),.25,8.)),"Portrait campaign raster matches the composed UI scale")
 	check(game.actions.attack.font==ui_font,"Portrait touch labels reuse the scaled menu font")
-	var tally: Control=game.menu.find_child("CampaignResultTally",true,false)
-	check(tally!=null and tally.find_children("*","Label",true,false).size()==6 and String(tally.get_child(0).get_child(0).get_child(1).text)==str(game.result_tally().field_points),"The result shows a separate value and caption for each earned score component")
-	check(Rect2(Vector2.ZERO,Vector2(game.view_w,game.view_h)).encloses(game.menu.get_global_rect()),"The score components and all portrait report controls fit together")
+	check(game.menu.find_children("*","Button",true,false).size()==1 and game.buttons[0].name=="CampaignReportMain","One exit on portrait")
+	check(Rect2(Vector2.ZERO,Vector2(game.view_w,game.view_h)).encloses(game.menu.get_global_rect()),"Portrait result fits")
 	game.world.completed=false;game.world.rescued.clear();game.world.awarded.clear();game.new_best=false
 	# Junctions share the real HUD rather than presenting a choice dialog.
 	for section in CampaignRoutes.FORKS:
 		game.world.load_section(section);game.menu_kind="";game.presentation_stage="";game.build_ui();await process_frame;await process_frame
 		check(game.menu==null and game.world.state=="playing","Physical junction has no blocking presentation: "+section)
 		check(game.ui.find_children("Route_*","Button",true,false).is_empty(),"Route labels cannot become gameplay choice buttons")
-	# A long real inventory must remain readable as separate report facts.
-	game.world.weapons_used.assign(CampaignWeapons.SPECIAL);game.world.vehicles_used.assign(["wind","shell","drill"])
-	game.options.text_scale=2.;game.language="en";root.size=Vector2i(873,393);await process_frame;game.resize();game.menu_kind="result_details"
-	var pages: int=game.report_lines().size()
-	for index in pages:
-		game.detail_page=index;game.build_ui();await process_frame;await process_frame
-		check(Rect2(Vector2.ZERO,Vector2(game.view_w,game.view_h)).encloses(game.menu.get_global_rect()),"Full weapon inventory page fits large English text: "+str(index))
 	game.options.text_scale=1.;game.language="en";game.menu_kind="";game.presentation_stage="";game.world.completed=true;game.world.boss.active=false;game.world.state="victory";game.world.victory_time=0.
 	game._process(.05)
 	check(game.presentation_stage=="" and game.menu_kind=="complete" and game.world.state=="victory","Mission report stays available while the existing world collapse plays behind it")
