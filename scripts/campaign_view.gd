@@ -304,7 +304,7 @@ func draw_world() -> void:
 			var scale_value:=ForgeVehicleArt.factor(hero_reference_height()*2.)
 			draw_set_transform(at(p),0.,Vector2(vehicle_draw_facing(),1.))
 			draw_texture_rect_region(ForgeVehicleArt.FLUTES,Rect2((Vector2(339,139)-ForgeVehicleArt.FOOT)*scale_value,Vector2(92,77)*scale_value),
-				Rect2(posmod(floori(world.time*12.),6)*92,0,92,77))
+				Rect2(posmod(floori(world.time*12.),6)*184,0,184,154))
 			draw_set_transform(Vector2.ZERO)
 		if phase != 3:
 			draw_vehicle_barrel(p,phase)

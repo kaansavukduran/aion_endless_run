@@ -175,24 +175,25 @@ def drill_flutes(body):
     # Move the helix along the axis of the cutter. The conical silhouette,
     # bearing and outer rim stay registered in all six overlays.
     origin = (339, 139)
-    cell = (92, 77)
+    density = 2
+    cell = (92*density, 77*density)
     sheet = Image.new("RGBA", (cell[0]*6, cell[1]))
     for frame in range(6):
         tile = Image.new("RGBA", cell)
         for x in range(cell[0]):
-            u = (x-5)/79
+            u = (x/density-5)/79
             if not 0 < u < 1:
                 continue
             radius = (1-u)*32
             center = 42 - 4*u
             for y in range(cell[1]):
-                v = (y-center)/radius
+                v = (y/density-center)/radius
                 if abs(v) >= .90:
                     continue
                 # A rifled ridge recedes to the tip and wraps once per beat.
                 phase = 6*math.log1p(1.5*u) + math.asin(v)/math.tau - frame/6
                 ridge = math.cos(phase*math.tau)
-                r,g,b,alpha = body.getpixel((origin[0]+x, origin[1]+y))
+                r,g,b,alpha = body.getpixel((origin[0]+x//density, origin[1]+y//density))
                 amount = (1-abs(v)**4)*min(1,u*18,(1-u)*15)
                 light = round((16*ridge-26*max(0,ridge)**3)*amount)
                 tile.putpixel((x,y),tuple(max(0,min(255,n+light)) for n in (r,g,b))+(alpha,))
