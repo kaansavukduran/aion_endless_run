@@ -5,11 +5,6 @@ extends RefCounted
 ## are built into the AionCampaignGame host's menu and column, using its
 ## label, paragraph and action helpers.
 
-## Rank stamp timing inside the 1.85 s score count (seconds).
-const STAMP_AT := 1.3
-const STAMP_TIME := .4
-const RESULT_REVEAL_TIME := 1.85
-
 static func build_menu(host: AionCampaignGame) -> void:
 	host.release_all()
 	if host.menu_kind=="continue_offer":
@@ -25,8 +20,11 @@ static func build_menu(host: AionCampaignGame) -> void:
 	if host.menu_kind in ["paused","map","equipment"] and host.options.text_scale>1.5 and host.view_h<760.:
 		host.column.add_theme_constant_override("separation",6)
 		host.menu.add_theme_stylebox_override("panel",host.options.frame(RunnerInterfaceOptions.Plate.PANEL,12))
-	var title:=host.label(host.menu_title(),26)
-	title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;host.column.add_child(title)
+	var rematch_result:=host.menu_kind=="practice_result" and host.practice_section=="arena"
+	if host.menu_kind!="complete" and not rematch_result:
+		var title:=host.label(host.menu_title(),26)
+		title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		host.column.add_child(title)
 	match host.menu_kind:
 		"workshop_map":
 			host.column.add_child(host.paragraph(host.workshop_word("map_here")))
@@ -136,113 +134,54 @@ static func build_menu(host: AionCampaignGame) -> void:
 		"style":CampaignCosmetics.build_page(host)
 		"dead" when CampaignPractice.active(host):CampaignPractice.build_dead(host)
 		"practice":CampaignPractice.build_chooser(host)
-		"practice_result":CampaignPractice.build_result(host)
+		"practice_result" when not rematch_result:CampaignPractice.build_result(host)
 		"dead":
 			host.column.add_child(host.paragraph(host.old("score")+" %05d · " % host.world.score+host.t(host.world.checkpoint),20))
 			host.action(host.t("restart"),host.begin_new,true).name="CampaignRestart"
 			host.action(host.t("back"),host.return_main)
-		"complete":
-			var compact: bool=host.options.text_scale>1.5 and host.view_h<760.
-			if compact:
-				host.column.add_theme_constant_override("separation",6)
-				host.menu.add_theme_stylebox_override("panel",host.options.frame(RunnerInterfaceOptions.Plate.PANEL,12))
-			var rescues:=host.world.life_rescues()
-			add_result_head(host,compact)
-			# At large text the unlock notice waits for the briefing, which has room.
-			if not compact:
-				CampaignSave.collect_style_news(host)
-				if not host.style_news.is_empty():add_style_news(host)
-			if not compact:
-				add_result_tally(host)
-				host.column.add_child(host.paragraph(host.t("life_rescues")+" %d · "%rescues+host.t("elapsed")+" "+elapsed_time(host.world.time)+" · "+host.t("continue_count")+" %d"%host.world.continues_used,18))
-			if not compact and host.world.daily!="":
-				var days:=CampaignProgress.streak(host.saved,CampaignProgress.daily_key())
-				var daily_line:=host.paragraph(host.t("daily_route")+" "+host.world.daily+" · "+host.t("daily_best")%int(Dictionary(host.saved.get("daily_best",{})).get(host.world.daily,host.world.score))+(" · "+host.t("streak_days")%days if days>0 else ""),17)
-				daily_line.name="CampaignResultDaily";host.column.add_child(daily_line)
-			# Portrait at large text needs this row for the wrapped action pair.
-			if not (compact and host.portrait):host.column.add_child(host.paragraph(host.t("to_be_continued"),20))
-			var replay:=host.action(host.t("restart"),host.begin_new,true);replay.name="CampaignReplay"
-			var share:=host.action(host.t("share"),host.share_result);share.name="CampaignShare"
-			var details:=host.action(host.t("details"),func():host.detail_page=0;host.menu_kind="result_details";host.build_ui());details.name="CampaignReportDetails"
-			var back:=host.action(host.t("back"),host.return_main);back.name="CampaignReportMain"
-			if (not host.portrait and host.view_w>=960.) or compact:
-				var controls:=HBoxContainer.new();controls.add_theme_constant_override("separation",8);host.column.add_child(controls)
-				for button in ([details,back] if host.portrait else [replay,share,details,back]):
-					button.reparent(controls);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-				if host.portrait:
-					CampaignFieldUI.pair(host,replay,share)
-					host.column.move_child(controls,-1)
-			else:
-				# Tall portrait: Share sits beside New mission instead of adding a row.
-				var row:=CampaignFieldUI.pair(host,replay,share)
-				host.column.move_child(row,details.get_index())
-		"result_details":build_report_details(host)
+		"complete","practice_result":
+			host.menu.custom_minimum_size.x=minf(host.view_w-32.,480.)
+			host.menu.size.x=host.menu.custom_minimum_size.x
+			add_result_head(host)
+			host.action(host.t("back"),host.return_main,true).name="CampaignReportMain"
 		"settings":build_settings(host)
 	if not host.save_ok:
 		host.save_message=host.paragraph(host.t("save_failed"),16);host.column.add_child(host.save_message)
 		host.action(host.t("save_retry"),func():host.save_checkpoint();host.build_ui())
-	host.fit_menu.call_deferred(host.menu)
+	if host.menu_kind=="complete" or rematch_result:
+		var center:=CenterContainer.new()
+		center.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		center.size=Vector2(host.view_w,host.view_h)
+		host.ui.add_child(center)
+		host.menu.reparent(center,false)
+		host.buttons[0].grab_focus()
+		host.focus_index=0
+	else:
+		host.fit_menu.call_deferred(host.menu)
 
-static func update_result_score(host: AionCampaignGame,dt: float) -> void:
-	if host.menu_kind!="complete" or not is_instance_valid(host.result_score):return
-	var motion: bool=host.motion_enabled and not host.options.reduced_motion
-	host.result_elapsed=minf(RESULT_REVEAL_TIME,host.result_elapsed+dt) if motion else RESULT_REVEAL_TIME
-	var ratio:=clampf(host.result_elapsed/RESULT_REVEAL_TIME,0.,1.)
-	var value:=roundi(float(host.world.score)*smoothstep(0.,1.,ratio))
-	var caption:=host.old("score")+" %05d"%value
-	if host.result_score.text!=caption:host.result_score.text=caption
-	var tick:=floori(host.result_elapsed/.135)
-	if dt>0. and ratio<1. and tick!=host.result_tick:host.sound("tally_tick")
-	host.result_tick=tick
-	# The rank stamps in as the count ends; the new-best highlight follows it.
-	if is_instance_valid(host.result_badge):
-		var before: float=host.result_badge.reveal
-		host.result_badge.set_reveal(inverse_lerp(STAMP_AT,STAMP_AT+STAMP_TIME,host.result_elapsed))
-		if dt>0. and before<=0. and host.result_badge.reveal>0.:host.sound("victory")
-	if is_instance_valid(host.result_new_best):
-		host.result_new_best.modulate.a=clampf(inverse_lerp(STAMP_AT+STAMP_TIME,RESULT_REVEAL_TIME,host.result_elapsed),0.,1.)
-
-## 0.75 result head: a large stamped rank badge beside the counting score,
-## the rank caption and a "new best" highlight.
-static func add_result_head(host: AionCampaignGame,compact: bool) -> void:
-	var head:=HBoxContainer.new();head.name="CampaignResultHead";head.add_theme_constant_override("separation",14 if compact else 18);host.column.add_child(head)
+static func add_result_head(host: AionCampaignGame) -> void:
+	var head:=HBoxContainer.new()
+	head.add_theme_constant_override("separation",16)
+	host.column.add_child(head)
 	var grade:=CampaignRank.grade(host.world)
-	var caption: String=host.t("rank_label")%grade+(" · "+host.t("rank_perfect") if grade=="S" else (" · "+host.t("rank_great") if grade=="A" else ""))
-	var badge:=CampaignRankBadge.new();badge.name="CampaignRankBadge"
-	badge.grade=grade;badge.font=host.ui.theme.default_font;badge.palette=host.options.colors.duplicate()
-	var side: float=roundf(host.font_size(30 if compact else 34)*((1.75 if host.portrait else 2.4) if compact else 2.3))
-	badge.custom_minimum_size=Vector2(side,side);badge.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-	badge.mouse_filter=Control.MOUSE_FILTER_IGNORE;badge.accessibility_name=caption
-	head.add_child(badge);host.result_badge=badge
-	var texts:=VBoxContainer.new();texts.add_theme_constant_override("separation",2 if compact else 4)
-	texts.size_flags_horizontal=Control.SIZE_EXPAND_FILL;texts.alignment=BoxContainer.ALIGNMENT_CENTER;head.add_child(texts)
-	host.result_score=host.headline("",28 if compact else 34)
+	var badge:=CampaignRankBadge.new()
+	badge.name="CampaignRankBadge"
+	badge.grade=grade
+	badge.font=host.ui.theme.default_font
+	badge.palette=host.options.colors.duplicate()
+	var side:=float(host.font_size(34))*1.9
+	badge.custom_minimum_size=Vector2(side,side)
+	badge.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	badge.accessibility_name=host.t("rank_label")%grade
+	head.add_child(badge)
+	host.result_badge=badge
+	host.result_score=host.headline(host.old("score")+" %05d"%host.world.score,30)
+	host.result_score.name="CampaignResultScore"
+	host.result_score.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	host.result_score.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	host.result_score.add_theme_color_override("font_color",host.options.color("accent"))
-	host.result_score.name="CampaignResultScore";texts.add_child(host.result_score)
-	# Short screens keep the caption to "Rank X": the badge colour carries the praise.
-	var rank:=host.headline(host.t("rank_label")%grade if compact else caption,22 if compact else 24)
-	rank.add_theme_color_override("font_color",badge.grade_ink() if grade!="C" else host.options.color("text"))
-	rank.name="CampaignRank";texts.add_child(rank)
-	host.result_new_best=null
-	if host.new_best:
-		var best:=host.label(host.t("new_best_short"),18 if compact else 20)
-		best.name="CampaignNewBest";best.accessibility_name=host.t("new_best")
-		var chip:=host.options.style("primary","accent",4 if compact else 6);chip.content_margin_left=10.;chip.content_margin_right=10.
-		best.add_theme_stylebox_override("normal",chip);best.add_theme_color_override("font_color",host.options.color("on_primary"))
-		if compact:
-			best.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;texts.add_child(best)
-		else:
-			# The highlight shares the rank row instead of adding one.
-			var row:=HBoxContainer.new();row.add_theme_constant_override("separation",10);texts.add_child(row)
-			rank.reparent(row,false);rank.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(best)
-			best.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-		host.result_new_best=best
-	# Beside the badge, the advice uses height the badge already takes.
-	if not compact:
-		var advice:=CampaignRank.advice(host.world)
-		var hint:=host.paragraph(host.t("rank_all") if advice.is_empty() else host.t("rank_next")%[str(advice.grade),host.t("rank_part_"+str(advice.part))],17)
-		hint.name="CampaignRankAdvice";texts.add_child(hint)
-	host.update_result_score(0.)
+	head.add_child(host.result_score)
 
 static func elapsed_time(seconds: float) -> String:
 	return "%02d:%02d"%[int(seconds)/60,int(seconds)%60]
@@ -258,27 +197,6 @@ static func result_breakdown(host: AionCampaignGame) -> String:
 	var values: Array[String]=[]
 	for key: String in tally:values.append(host.t(key)+" %d"%tally[key])
 	return " · ".join(values)
-
-static func add_result_tally(host: AionCampaignGame) -> void:
-	var tally:=host.result_tally()
-	if tally.is_empty():return
-	var panel:=PanelContainer.new()
-	panel.name="CampaignResultTally"
-	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel",host.options.style("raised","border",9))
-	host.column.add_child(panel)
-	var row:=HBoxContainer.new()
-	row.add_theme_constant_override("separation",12)
-	panel.add_child(row)
-	for key: String in tally:
-		var cell:=VBoxContainer.new()
-		cell.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		cell.add_theme_constant_override("separation",2)
-		row.add_child(cell)
-		var caption:=host.paragraph(host.t(key),16)
-		caption.add_theme_color_override("font_color",host.options.color("muted"))
-		cell.add_child(caption)
-		cell.add_child(host.label(str(tally[key]),23))
 
 static func report_lines(host: AionCampaignGame) -> Array[String]:
 	var gun_names: Array=[]
@@ -312,19 +230,6 @@ static func report_lines(host: AionCampaignGame) -> Array[String]:
 		else:
 			for entry in group[1]:values.append(host.t(group[0])+": "+str(entry))
 	return values
-
-static func build_report_details(host: AionCampaignGame) -> void:
-	var values:=host.report_lines()
-	# One or two complete facts per page preserve 200% text without clipping.
-	var count:=1 if host.options.text_scale>=1.5 else 2
-	var page_count:=ceili(float(values.size())/count)
-	host.detail_page=clampi(host.detail_page,0,page_count-1)
-	for index in range(host.detail_page*count,mini(values.size(),(host.detail_page+1)*count)):
-		host.column.add_child(host.paragraph(values[index],19))
-	host.column.add_child(host.label("%d / %d"%[host.detail_page+1,page_count],16))
-	if host.detail_page<page_count-1:host.action(host.t("next"),func():host.detail_page+=1;host.build_ui(),true).name="CampaignReportNext"
-	if host.detail_page>0:host.action(host.t("previous"),func():host.detail_page-=1;host.build_ui()).name="CampaignReportPrevious"
-	host.action(host.t("summary"),func():host.menu_kind="complete";host.build_ui()).name="CampaignReportBack"
 
 static func settings_change(host: AionCampaignGame,key: String) -> void:
 	match key:

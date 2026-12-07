@@ -45,8 +45,7 @@ func run() -> void:
 	root.size=Vector2i(1280,720)
 	var game:=AionCampaignGame.new();game.language="tr";root.add_child(game);await process_frame
 	game.world=r;r.completed=true;r.state="complete";game.menu_kind="complete";game.build_ui();await process_frame
-	var label: Label=game.find_child("CampaignRank",true,false)
-	check(label!=null and label.text.begins_with("Rütbe B"),"The result screen shows the rank: "+(label.text if label else "missing"))
+	check(game.result_badge.grade=="B" and game.result_badge.accessibility_name=="Rütbe B","The result shows the earned B rank in Turkish")
 	for language in ["tr","en"]:
 		game.language=language
 		for key in ["rank_label","rank_next","rank_all","rank_breakdown","rank_part_rescue","rank_part_damage","rank_part_secret","rank_part_chain","rank_part_continue","chain_badge"]:

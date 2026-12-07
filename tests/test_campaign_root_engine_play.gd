@@ -340,13 +340,11 @@ func run_arena_input(hero: String, empty_final: bool) -> void:
 	var report_generation:=game.ui_generation
 	for frame in 65:game._process(.05)
 	check(game.world.state=="complete" and game.world.score==final_score and game.world.time==cleared_time and game.ui_generation==report_generation,"Collapse leaves the original clear time, payout and report intact")
-	var replay:=game.ui.find_child("CampaignReplay",true,false) as Button
-	check(game.menu_kind=="complete" and replay!=null and replay.is_visible_in_tree(),"The actual result offers a visible replay action")
-	if replay!=null:
-		replay.pressed.emit()
-		await process_frame
-		check(game.world.section=="shore" and game.world.character==hero and game.world.attempts_remaining==3 and game.world.score==0,"Playing again starts a fresh Mission 1 with the selected hero and all lives")
-		check(int(game.saved.get("best_score",-1))>=final_score,"Replay preserves the finished run record")
+	var back:=game.ui.find_child("CampaignReportMain",true,false) as Button
+	check(game.menu_kind=="complete" and back!=null and back.is_visible_in_tree(),"The final score stays open until the player exits")
+	if back!=null:
+		back.pressed.emit()
+		check(game.leaving_scene and int(game.saved.get("best_score",-1))>=final_score,"The menu exit preserves the finished run")
 	game.queue_free();await process_frame
 
 func run() -> void:
