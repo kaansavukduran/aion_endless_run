@@ -7,7 +7,8 @@ var left := 0
 var frame := 0
 var held := {}
 var last_jump := -99
-var grenade_at := -1
+var grenades: Array = []
+var stats := {"frames":0,"walking":0,"air":0}
 func _initialize() -> void:call_deferred("run")
 func key(code: int,down: bool) -> void:
 	if bool(held.get(code,false))==down:return
@@ -26,47 +27,55 @@ func start(hero: String,section: String,x: float) -> void:
 	w.invulnerable=9999.
 	if x>0.:
 		w.player.x=x if x>1. else w.length()*x
-		w.player.y=w.floor_at(w.player.x)-60. if CampaignGround.has_floor(w.floor_at(w.player.x)) else -200.
+		w.player.y=w.floor_at(w.player.x) if CampaignGround.has_floor(w.floor_at(w.player.x)) else -200.
 	game.world=w;game.view.world=w
 	game.menu_kind="";game.presentation_stage="";game.presentation_time=0.;game.fade=-1.
 	game.help_step=0;game.boss_announced=false;game.practice_section="";game.start_banner_left=0.
 	game.view.camera_x=0.;game.view.camera_y=0.;game.camera_pan_x=0.
 	game.update_campaign_camera(0.,true)
 	game.build_ui()
-	last_jump=-99;grenade_at=frame+int(shots[shot].get("grenade",9999))
+	last_jump=-99;grenades=[]
+	for at in shots[shot].get("grenades",[]):grenades.append(frame+int(at))
 func bot() -> void:
 	var w: AionCampaignWorld=game.world
 	w.invulnerable=maxf(w.invulnerable,9000.)
 	if w.hp<1:w.hp=1
 	var x: float=w.player.x
 	var y: float=w.player.y
-	var near: Dictionary={}
-	var best:=1e9
+	# Nearest live enemy ahead; ground enemies block the lane, fliers are aimed at.
+	var ground_gap:=1e9
+	var flier_gap:=1e9
 	for e in w.enemies:
-		if bool(e.get("defeated",false)):continue
-		var d:=absf(float(e.x)-x)
-		if float(e.x)>x-40. and d<430. and d<best:best=d;near=e
-	var up:=false
-	var stop:=false
-	if not near.is_empty():
-		up=float(near.y)<y-55. and best<260.
-		stop=best<170. and float(near.y)>y-70.
-	if bool(w.boss.get("active",false)):
-		stop=absf(float(w.boss.x)-x)<330.
+		if bool(e.get("defeated",false)) or bool(e.get("practice",false)):continue
+		var d:=float(e.x)-x
+		if d<-30. or d>420.:continue
+		if float(e.y)<y-55.:flier_gap=minf(flier_gap,d)
+		else:ground_gap=minf(ground_gap,d)
+	var boss: bool=bool(w.boss.get("active",false))
+	var stop: bool=ground_gap<135. or (boss and absf(float(w.boss.x)-x)<360.)
 	key(KEY_D,not stop)
-	key(KEY_W,up)
+	key(KEY_W,flier_gap<230. and ground_gap>200.)
 	key(KEY_F,true)
+	key(KEY_SHIFT,bool(shots[shot].get("sprint",false)) and not stop and ground_gap>300.)
 	var gap:=false
 	for pit in w.pits:
-		if pit.x-x>0. and pit.x-x<130.:gap=true
-	if w.grounded() and frame-last_jump>50 and (gap or (not near.is_empty() and best<120.) or (frame%150==80)):
+		if pit.x-x>0. and pit.x-x<120.:gap=true
+	var dodge: bool=boss and float(w.boss.get("windup",0.))>0. and float(w.boss.get("windup",0.))<.25
+	if w.grounded() and frame-last_jump>70 and (gap or dodge):
 		key(KEY_SPACE,true);last_jump=frame
-	elif frame-last_jump>16:key(KEY_SPACE,false)
-	if frame==grenade_at:key(KEY_G,true)
-	if frame==grenade_at+38:key(KEY_G,false)
+	elif frame-last_jump>14:key(KEY_SPACE,false)
+	if bool(w.mount.get("available",false)) and not bool(w.mount.ridden) and absf(x-float(w.mount.x))<90. and w.mount_transition=="":w.interact()
+	for at in grenades:
+		if frame==at:key(KEY_G,true)
+		if frame==at+38:key(KEY_G,false)
+	stats.frames+=1
+	if w.grounded() and absf(w.velocity.x)>1.:stats.walking+=1
+	if not w.grounded():stats.air+=1
 func on_frame() -> void:
 	frame+=1
 	if left<=0:
+		if shot>=0:print("STATS shot %d walking %d%% air %d%% of %d"%[shot,stats.walking*100/maxi(1,stats.frames),stats.air*100/maxi(1,stats.frames),stats.frames])
+		stats={"frames":0,"walking":0,"air":0}
 		shot+=1
 		if shot>=shots.size():
 			release();quit(0);return

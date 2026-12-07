@@ -1,9 +1,9 @@
-[{"hero":"aion","section":"shore","frames":390,"x":300,"grenade":210},
-{"hero":"sheep","section":"quay","frames":300,"x":0.3},
+[{"hero":"aion","section":"shore","frames":390,"x":300,"grenades":[230]},
+{"hero":"sheep","section":"quay","frames":300,"x":0.3,"sprint":true},
 {"hero":"armadillo","section":"canopy","frames":300,"x":0.3},
-{"hero":"eren","section":"causeway","frames":300,"x":0.35},
-{"hero":"rabbit","section":"water","frames":300,"x":0.3},
+{"hero":"eren","section":"causeway","frames":300,"x":0.35,"grenades":[150]},
+{"hero":"rabbit","section":"water","frames":300,"x":0.3,"sprint":true},
 {"hero":"frog","section":"terrace","frames":300,"x":0.3},
-{"hero":"aion","section":"roots","frames":300,"x":0.3},
-{"hero":"sheep","section":"relay","frames":270,"x":0.3},
-{"hero":"frog","section":"arena","frames":540,"x":0.55,"grenade":240}]
+{"hero":"aion","section":"roots","frames":300,"x":0.3,"grenades":[160]},
+{"hero":"sheep","section":"relay","frames":270,"x":0.3,"sprint":true},
+{"hero":"frog","section":"arena","frames":540,"x":0.5,"grenades":[170,380]}]
