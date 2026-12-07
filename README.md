@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.81.2 · Kök Geçidi’nde adımlar
+
+Kazıcının dört ayağı yürüyüş mesafesine göre hareket eder. Melun ve kazıcının adımları azaltılmış harekette de seçilir. Karga, dalış yönünü kanatları ve iki tüy iziyle gösterir. İşaret siperin çatısında kesilir.
+
 ## 0.81.1 · Görev sonu
 
 Kök Motoru yenildiğinde rütbe ve toplam puan hemen görünür. Ana menüye tek düğmeyle dönülür.

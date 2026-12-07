@@ -14,7 +14,7 @@ static func owl_stone_origin(assist: Dictionary, frame: int) -> Vector2:
 	var offset:=Vector2((float(talon[0])-float(origin[0]))*int(assist.facing),float(talon[1])-float(origin[1]))
 	return Vector2(float(assist.x),float(assist.y))+offset*float(DATA.data.scale[1])
 
-static func pose(assist: Dictionary, animated: bool) -> Dictionary:
+static func pose(assist: Dictionary, animated: bool, reduced: bool = false) -> Dictionary:
 	var row:=4
 	var frame:=0
 	var phase: String=assist.phase
@@ -39,6 +39,12 @@ static func pose(assist: Dictionary, animated: bool) -> Dictionary:
 		frame=floori(cycle*int(DATA.data.counts[row]))
 	else:
 		frame=posmod(int(float(assist.age)*2.5),int(DATA.data.counts[row]))
+	if reduced and animated:
+		if row==2:frame-=frame%3
+		elif row==0 or row==5:row=0;frame=0
+		elif row==1:frame=CampaignAssists.DROP_RELEASE_FRAME
+		elif row==3:frame=2
+		else:frame=0
 	if not animated and row==5:row=0
 	if not animated:frame=CampaignAssists.DROP_RELEASE_FRAME if row==1 else (2 if row==3 else 0)
 	var key:=Vector2i(frame,row)

@@ -126,6 +126,80 @@ def drive(im, kind, frame):
     return out
 
 
+def drill_stride(body, frame):
+    """Pose four separately registered legs. Local sole travel cancels chassis travel
+    during stance (12 cels per 144 source pixels). The opposite diagonal swings."""
+    # Far rear/front, then near rear/front. Each polygon follows the painted
+    # contour down from its hip. The stationary bearing covers the upper seam.
+    # Shared mask edges partition the original four pads all the way down
+    # to their soles. A stray stationary edge would read like a fifth foot.
+    legs = [
+        ([(155,217),(205,217),(219,245),(238,294),(150,294),(153,265)], 218, 294, 6),
+        ([(325,217),(418,217),(418,294),(341,294),(335,267)], 218, 294, 0),
+        ([(54,217),(155,217),(153,265),(150,294),(180,295),(180,314),(54,314)], 218, 311, 0),
+        ([(257,217),(325,217),(335,267),(341,294),(369,295),(369,314),(257,314)], 218, 311, 6),
+    ]
+    hull = body.copy()
+    layers = []
+    for polygon, hip, sole, offset in legs:
+        part, mask = component(body, polygon)
+        hull.paste((0,0,0,0),(0,0),mask)
+        phase = (frame + offset) % 12
+        # Six intervals of load and six of clearance. The pads stay level.
+        if phase < 6:
+            advance, lift = 36 - phase*12, 0
+        else:
+            t = (phase-6)/6
+            advance = -36 + 72*(1-math.cos(math.pi*t))/2
+            lift = 34*math.sin(math.pi*t)
+        posed = Image.new("RGBA", CELL)
+        # Bend the shin towards the bearing as the pad lifts. Inverse mapping
+        # is continuous at the knee and the full foot keeps its original size.
+        for y in range(hip-12,sole+1):
+            ratio = max(0,min(1,(y-hip)/(sole-hip-20)))
+            dx = round(advance*ratio + lift*.34*math.sin(math.pi*ratio))
+            dy = round(lift*ratio)
+            strip = part.crop((0,y,CELL[0],y+1))
+            posed.alpha_composite(strip,(dx,y-dy))
+        layers.append(posed)
+    out = Image.new("RGBA", CELL)
+    for layer in layers[:2]:
+        out.alpha_composite(layer)
+    out.alpha_composite(hull)
+    for layer in layers[2:]:
+        out.alpha_composite(layer)
+    return out
+
+
+def drill_flutes(body):
+    # Move the helix along the axis of the cutter. The conical silhouette,
+    # bearing and outer rim stay registered in all six overlays.
+    origin = (339, 139)
+    cell = (92, 77)
+    sheet = Image.new("RGBA", (cell[0]*6, cell[1]))
+    for frame in range(6):
+        tile = Image.new("RGBA", cell)
+        for x in range(cell[0]):
+            u = (x-5)/79
+            if not 0 < u < 1:
+                continue
+            radius = (1-u)*32
+            center = 42 - 4*u
+            for y in range(cell[1]):
+                v = (y-center)/radius
+                if abs(v) >= .90:
+                    continue
+                # A rifled ridge recedes to the tip and wraps once per beat.
+                phase = 6*math.log1p(1.5*u) + math.asin(v)/math.tau - frame/6
+                ridge = math.cos(phase*math.tau)
+                r,g,b,alpha = body.getpixel((origin[0]+x, origin[1]+y))
+                amount = (1-abs(v)**4)*min(1,u*18,(1-u)*15)
+                light = round((16*ridge-26*max(0,ridge)**3)*amount)
+                tile.putpixel((x,y),tuple(max(0,min(255,n+light)) for n in (r,g,b))+(alpha,))
+        sheet.paste(tile,(frame*cell[0],0))
+    return sheet
+
+
 def hatch(im, kind, amount):
     panel, mask = component(im,CABINS[kind])
     interior = Image.new("RGBA", CELL, "#392a30")
@@ -289,7 +363,10 @@ def main():
         cells.extend([damaged,wreck(damaged,kind,1),wreck(damaged,kind,2)])
         cells.extend(settling(final,kind,f) for f in [3,4,5])
         cells.extend(hatch(body,kind,a) for a in (15,31,48,62))
-        atlas=Image.new("RGBA",(CELL[0]*4,CELL[1]*4))
+        if kind == "drill":
+            cells.extend(drill_stride(body, frame) for frame in range(12))
+            save_png(drill_flutes(body),args.output/"m1-drill-flutes.png")
+        atlas=Image.new("RGBA",(CELL[0]*4,CELL[1]*math.ceil(len(cells)/4)))
         for j,cell in enumerate(cells):
             atlas.paste(cell,(j%4*CELL[0],j//4*CELL[1]))
         save_png(quantized_rgba(atlas),args.output/f"m1-vehicle-{kind}.png")

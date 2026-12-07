@@ -174,6 +174,13 @@ func run() -> void:
   unique[cel.source_frame]=true
   check(cel.source_row==2 and cel.texture.region.size==Vector2(512,512),"Trot uses the dense registered atlas")
  check(unique.size()==12,"All twelve stride cels can be reached")
+ var reduced_steps: Dictionary={}
+ for step in 12:
+  helper.stride=132.*step/12.
+  var reduced_pose:=CampaignAssistArt.pose(helper,true,true)
+  reduced_steps[reduced_pose.source_frame]=true
+  check(CampaignAssistArt.pose(helper,false,true).source_frame==0,"Explicit motion-off keeps the wolf still")
+ check(reduced_steps.keys()==[0,3,6,9],"Reduced motion retains four planted wolf stride poses")
  helper.stride=132.
  check(CampaignAssistArt.pose(helper,true).source_frame==0,"Trot loops on distance")
  helper.kind="owl";helper.phase="fly";helper.age=1.15

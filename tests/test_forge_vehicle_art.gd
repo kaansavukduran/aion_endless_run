@@ -48,6 +48,28 @@ func run() -> void:
 			check(hatch.offset==neutral.offset and hatch.texture!=neutral.texture,"Opening only changes the cockpit pose: "+kind)
 		var taller := bank.pose(kind,0,0,200.)
 		check(is_equal_approx(float(taller.size.y)/float(neutral.size.y),200./height),"Explicit presentation scaling shares a single foot origin")
+	# Measure the first opaque pixel on each loaded near pad. During stance
+	# its 12-source-pixel step must exactly cancel world travel at this scale.
+	var drill_source:=RunnerSourcePixels.sheet("res://assets/m1-vehicle-drill.png")
+	var scale_value:=ForgeVehicleArt.factor(height)
+	var previous_sole:=0
+	for step in 12:
+		var travel:=(step+.01)*12.*scale_value
+		var gait:=bank.driving_pose("drill",travel,0.,true,false,height)
+		check(gait.source_frame==16+step,"Distance selects the registered drill stride")
+		check(bank.driving_pose("drill",travel,10.,true,true,height).source_frame==16+step-step%3,"Reduced motion keeps four distinct loaded stances")
+		var cel:=drill_source.get_region(Rect2i(gait.texture.region))
+		var start:=0 if step<6 else 236
+		var end:=220 if step<6 else 480
+		var sole:=-1
+		for x in range(start,end):
+			if cel.get_pixel(x,310).a>.5:
+				sole=x
+				break
+		check(sole>=0 and (step%6==0 or sole+12==previous_sole),"Authored pad is planted in world space on stride %d"%step)
+		previous_sole=sole
+	check(bank.driving_pose("drill",78.,4.,false,false,height).source_frame==0,"Parked drill stands on four feet")
+	check(bank.driving_pose("shell",20.,0.,true,false,height)==bank.driving_pose("shell",20.,10.,true,false,height),"Wheels at rest keep the same angle over time")
 	var body_a := bank.pose("shell",0,1)
 	var witness: WeakRef = weakref((body_a.texture as AtlasTexture).atlas)
 	var tool_a := bank.turret_pose("shell")
