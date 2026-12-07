@@ -1,0 +1,9 @@
+[{"hero":"aion","section":"shore","frames":390,"x":300,"grenade":210},
+{"hero":"sheep","section":"quay","frames":300,"x":0.3},
+{"hero":"armadillo","section":"canopy","frames":300,"x":0.3},
+{"hero":"eren","section":"causeway","frames":300,"x":0.35},
+{"hero":"rabbit","section":"water","frames":300,"x":0.3},
+{"hero":"frog","section":"terrace","frames":300,"x":0.3},
+{"hero":"aion","section":"roots","frames":300,"x":0.3},
+{"hero":"sheep","section":"relay","frames":270,"x":0.3},
+{"hero":"frog","section":"arena","frames":540,"x":0.55,"grenade":240}]

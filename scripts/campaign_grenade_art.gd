@@ -4,7 +4,6 @@ extends RefCounted
 ## Original sheet: one grenade and seven authored ignition/fire/smoke cels.
 ## A bounded process-wide cache; visual playback never changes fuse or damage.
 const SHEET: Texture2D=preload('res://assets/m1_grenade_fx.png')
-const LIFE := .72
 const OBJECT_CELL_SIZE := CampaignGrenade.PROP_DISPLAY_CELL
 const GRENADE_PIVOT := CampaignGrenade.PROP_CENTER_PIXEL/CampaignGrenade.PROP_SOURCE_CELL
 const CEL_ENDS := [.045,.095,.18,.28,.41,.56,.72]

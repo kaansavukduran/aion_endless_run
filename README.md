@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.82.0 · Daha hafif kare
+
+Oyuncunun gördüğü hiçbir şey değişmez. Zemin çizimi artık her karede yaklaşık 300 yükseklik örneği almak yerine bölümün sabit zeminini 256 birimlik parçalar hâlinde bir kez hesaplar; dünya çiziminin işlemci süresi ölçülen dört bölümde yaklaşık yarıya indi. Kullanılmayan dört veri ön yüklemesi ve birkaç ölü sabit silindi.
+
 ## 0.81.2 · Kök Geçidi’nde adımlar
 
 Kazıcının dört ayağı yürüyüş mesafesine göre hareket eder. Melun ve kazıcının adımları azaltılmış harekette de seçilir. Karga, dalış yönünü kanatları ve iki tüy iziyle gösterir. İşaret siperin çatısında kesilir.

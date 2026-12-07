@@ -36,6 +36,10 @@ var banks: Dictionary = {}
 const FIELD_ROWS := ["shore","quay","service","garden","canal","roots","relay","arena"]
 const FIELD_SPAN := 704.
 const FIELD_DEPTH := 128.
+## Width of one cached floor chunk in world units; a multiple of the 4-unit strip.
+const RUN_CHUNK := 256.
+var _run_cache := {}
+var _run_key: Array = []
 var field_surfaces: Dictionary={}
 
 ## A junction may show the main floor, wet channel and drained tunnel together.
@@ -341,9 +345,25 @@ func draw_campaign_floor(host,kind: int,world,scroll: float) -> void:
 		draw_campaign_span(host,kind,scroll,scroll,scroll+host.scene_w,host.ground)
 		return
 	var tint:=Color.WHITE.lerp(Color("7e86a4"),.016)
-	for run: Dictionary in campaign_draw_runs(campaign_surface_strips(world,scroll,host.scene_w)):
-		var start: float=run.world_x
-		draw_campaign_span(host,kind,scroll,start,start+float(run.width),float(host.ground)+float(run.y),tint)
+	var first:=floori(scroll/RUN_CHUNK)
+	for chunk in range(first,floori((scroll+host.scene_w)/RUN_CHUNK)+1):
+		for run: Dictionary in campaign_chunk_runs(world,chunk):
+			var start: float=run.world_x
+			draw_campaign_span(host,kind,scroll,start,start+float(run.width),float(host.ground)+float(run.y),tint)
+
+## Floor runs of one world-aligned chunk. A section's floor is a fixed function
+## of x (its profile and pits), so the runs are built once per chunk instead of
+## from about 300 height samples every frame. A fork floor follows its pump and
+## hatch state and is never cached.
+func campaign_chunk_runs(world,chunk: int) -> Array[Dictionary]:
+	var left:=chunk*RUN_CHUNK
+	if CampaignRoutes.is_fork(str(world.section)):return campaign_draw_runs(campaign_surface_strips(world,left,RUN_CHUNK))
+	var key:=[world.get_instance_id(),world.section,hash(world.pits)]
+	if key!=_run_key:
+		_run_key=key
+		_run_cache.clear()
+	if not _run_cache.has(chunk):_run_cache[chunk]=campaign_draw_runs(campaign_surface_strips(world,left,RUN_CHUNK))
+	return _run_cache[chunk]
 
 func draw_campaign_bank(host,kind: int,world,scroll: float) -> void:
 	kind=campaign_material(world.section,kind)

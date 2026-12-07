@@ -11,8 +11,6 @@ const RABBIT_CHARGE_SECONDS := .72
 const HEROES := ["aion", "sheep", "rabbit", "eren", "armadillo", "frog"]
 const COLORS := {"aion":"ef86b7", "sheep":"f5d6a6", "wolf":"aa84d2", "owl":"e8a34f", "rabbit":"f08d55", "eren":"58c4bb", "armadillo":"c49268", "frog":"80bd64"}
 const VEHICLE_GUN_ART=preload("res://scripts/forge_vehicle_art.gd")
-const ARMED_ART=preload("res://assets/FORGE-HEROES-PROVENANCE.json")
-const ARMED_HEROES := ["aion","wolf","sheep","owl","rabbit","eren"]
 const STAGES := {
 	"shore": {"length":7800., "biome":4, "title":"arc_shore", "next":"quay"},
 	"quay": {"length":9500., "biome":4, "title":"arc_quay", "next":"fork_one"},

@@ -16,6 +16,7 @@ const CAMERA_LIMIT := 400.
 const AIM_LIMIT := 400.
 const GAME_FRAME_LIMIT := 8000.
 const VIEW_DRAW_LIMIT := 25000.
+const FLOOR_RUNS_LIMIT := 150.
 
 var checks := 0
 var failures := 0
@@ -107,6 +108,25 @@ func check_grenade_preview() -> void:
 	budget("CampaignGrenade.preview full",full,PREVIEW_FULL_LIMIT)
 	budget("CampaignGrenade.preview cached",cached,PREVIEW_CACHED_LIMIT)
 
+## The floor of a section is fixed, so its draw runs come from a per-chunk
+## cache. A cached chunk must equal the freshly sampled one and cost almost nothing.
+func check_floor_runs() -> void:
+	var terrain:=RunnerTerrainView.new()
+	var samples:=[]
+	var same:=true
+	for section in ["shore","canopy","causeway","arena"]:
+		var w:=busy_world(section)
+		for chunk in range(0,int(w.length()/RunnerTerrainView.RUN_CHUNK)):
+			var fresh:=terrain.campaign_draw_runs(terrain.campaign_surface_strips(w,chunk*RunnerTerrainView.RUN_CHUNK,RunnerTerrainView.RUN_CHUNK))
+			same=same and terrain.campaign_chunk_runs(w,chunk)==fresh and terrain.campaign_chunk_runs(w,chunk)==fresh
+		samples.append(timed(func():
+			for chunk in 6:terrain.campaign_chunk_runs(w,chunk),200))
+	check(same,"Cached floor chunks equal freshly sampled runs in every section")
+	var fork:=busy_world("fork_one")
+	terrain.campaign_chunk_runs(fork,2)
+	check(terrain._run_cache.is_empty() or terrain._run_key[1]!="fork_one","A fork floor follows its mechanisms and is never cached")
+	budget("six cached floor chunks",samples,FLOOR_RUNS_LIMIT)
+
 func timed(callable: Callable,calls: int) -> float:
 	var start:=Time.get_ticks_usec()
 	for i in calls:callable.call()
@@ -163,6 +183,7 @@ func check_game_frame() -> void:
 func run() -> void:
 	check_world_step()
 	check_grenade_preview()
+	check_floor_runs()
 	await check_game_frame()
 	print("RESULT: %d frame budget checks, %d failures"%[checks,failures])
 	quit(1 if failures else 0)

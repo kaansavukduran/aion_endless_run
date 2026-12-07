@@ -2,6 +2,16 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.82.0 · Daha hafif kare (7 Aralık 2026)
+
+- Ölçüm: 844×390 dokunmatik düzen, başsız yazılım çizimi, bölüm başına iki konum. Çizim işlemci süresinin yarıdan fazlası `RunnerTerrainView.draw_campaign_floor` içindeydi: her karede 314 şerit için `floor_at` örneği ve sözlük oluşturma (şerit + birleştirme 900–1300 µs).
+- Düzeltme: `campaign_chunk_runs(world, chunk)` 256 birimlik dünya hizalı parçaların çizim koşularını bir kez üretir; anahtar dünya örneği, bölüm ve çukur listesidir. Çatal bölümlerinin zemini pompa ve kapak durumuna bağlı olduğu için önbelleğe alınmaz.
+- Sonuç (aynı makine, aynı sahneler): zemin 1100–1700 → 110–510 µs; `draw_world` 2000–3600 → 760–2000 µs. Telefon ölçümü yok; oran telefonda da geçerli olmalı ama mutlak süre ölçülmedi.
+- Koruma: `tests/test_frame_budget.gd` önbellekli parçaların taze örneklenenle eşit olduğunu ve altı parçanın 150 µs altında kaldığını denetler.
+- Silinen ölü kod: `campaign_world.gd` `ARMED_ART`, `ARMED_HEROES`; `frame_bank.gd` `LOW_ROLLS`; `game.gd` `ADVENTURE_DATA`, `EVOLUTION_DATA`; `campaign_game.gd` `result_records`; üç kullanılmayan sabit.
+- Bulunup dokunulmayan: doku belleği başlangıçta yaklaşık 340 MB, tüm bölümlerden sonra 450 MB (başsız ölçüm). En büyük tek doku `mission1-assists.png` 4096×3072 (48 MB) açılışta yüklenir. Küçültmek görsel kaliteyi, tembel yüklemek ilk yardımcı anında takılmayı etkiler; karar bekliyor.
+
+
 ## 0.75.0 · Vuruş hissi, bölüm provası, rütbe rozeti (6 Aralık 2026)
 
 - Vuruş hissi (`scripts/campaign_feel.gd`, CampaignFeel): ana sahne tam dünya adımlarını gerçek zamanda bekletir; `CampaignWorld` değişmedi. Süreler: yenme 35 ms, ağır/çoklu/bombalı yenme 60 ms, kahraman hasarı 70 ms, Kök Motoru evre kırılması ve ölümü 110 ms. Tek duraksama en çok 120 ms, iki duraksama arası en az 180 ms (boss kırılması hariç). Aynı tohumlu dövüş his açık, kapalı ve azaltılmış harekette aynı puan, yenme ve dünya zamanını verir.

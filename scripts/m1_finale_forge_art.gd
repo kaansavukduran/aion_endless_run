@@ -2,7 +2,6 @@ class_name M1FinaleForgeArt
 extends RefCounted
 
 const VOID := Color("282026")
-const OXIDE := Color("64413b")
 const COPPER := Color("ae754f")
 const EDGE := Color("e3a76b")
 const LIGHT := Color("fff0af")
