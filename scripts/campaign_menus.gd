@@ -149,7 +149,13 @@ static func build_menu(host: AionCampaignGame) -> void:
 		host.save_message=host.paragraph(host.t("save_failed"),16);host.column.add_child(host.save_message)
 		host.action(host.t("save_retry"),func():host.save_checkpoint();host.build_ui())
 	if host.menu_kind=="complete" or rematch_result:
-		host.fit_menu(host.menu)
+		var center:=CenterContainer.new()
+		center.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		center.size=Vector2(host.view_w,host.view_h)
+		host.ui.add_child(center)
+		host.menu.reparent(center,false)
+		host.buttons[0].grab_focus()
+		host.focus_index=0
 	else:
 		host.fit_menu.call_deferred(host.menu)
 
