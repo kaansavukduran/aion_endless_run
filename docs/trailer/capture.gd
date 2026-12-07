@@ -9,6 +9,7 @@ var held := {}
 var last_jump := -99
 var grenades: Array = []
 var stats := {"frames":0,"walking":0,"air":0}
+var poses := {}
 func _initialize() -> void:call_deferred("run")
 func key(code: int,down: bool) -> void:
 	if bool(held.get(code,false))==down:return
@@ -71,11 +72,12 @@ func bot() -> void:
 	stats.frames+=1
 	if w.grounded() and absf(w.velocity.x)>1.:stats.walking+=1
 	if not w.grounded():stats.air+=1
+	poses[int(M1CombatArt.body_spec(w).get("frame",0))]=true
 func on_frame() -> void:
 	frame+=1
 	if left<=0:
-		if shot>=0:print("STATS shot %d walking %d%% air %d%% of %d"%[shot,stats.walking*100/maxi(1,stats.frames),stats.air*100/maxi(1,stats.frames),stats.frames])
-		stats={"frames":0,"walking":0,"air":0}
+		if shot>=0:print("STATS shot %d body frames seen %d walking %d%% air %d%% of %d"%[shot,poses.size(),stats.walking*100/maxi(1,stats.frames),stats.air*100/maxi(1,stats.frames),stats.frames])
+		stats={"frames":0,"walking":0,"air":0};poses={}
 		shot+=1
 		if shot>=shots.size():
 			release();quit(0);return
@@ -93,6 +95,11 @@ func run() -> void:
 	root.add_child(game)
 	await process_frame
 	game.touch_mode=false
+	# Saved test settings can leave reduced motion on, which freezes every
+	# animation on its first frame. A trailer always records full motion.
+	game.options.reduced_motion=false
+	game.motion_enabled=true
+	game.effects_enabled=true
 	game.language="tr"
 	game.resize()
 	process_frame.connect(on_frame)
