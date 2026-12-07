@@ -54,6 +54,18 @@ func run() -> void:
  check(victims.all(func(e):return bool(e.defeated)) and w.kills==4,'Two separated owl impacts defeat both real enemy clusters')
  check(w.assists.is_empty(),'Spent owl departs after its final projectile resolves')
  advance(w,3.);check(w.assist_attacks==2,'Spent owl cannot keep emitting attacks')
+ var slow:=clean()
+ collect(slow,'wolf_charm','slow-follow')
+ var follower: Dictionary=slow.assists[0]
+ follower.x=slow.player.x-105.-26.
+ var previous_x:=float(follower.x)
+ for step in 24:
+  slow.player.x+=.5
+  CampaignAssists.step(slow,1./60.)
+  check(follower.phase=="run" and absf(float(follower.x)-previous_x-.5)<.01,"Slow follow preserves continuous ground travel")
+  previous_x=float(follower.x)
+ CampaignAssists.step(slow,1./60.)
+ check(follower.phase=="follow" and is_equal_approx(float(follower.x),previous_x),"Stopping the hero settles the wolf without overshoot")
  w=clean();collect(w,'wolf_charm','wolf:combat')
  var wolf: Dictionary=w.assists[0];var left:=enemy(w,550.,1);var right:=enemy(w,1250.,2)
  var approach_left:=false;var approach_right:=false;var bite_seen:=false
