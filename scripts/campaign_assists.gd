@@ -62,6 +62,10 @@ static func set_phase(a: Dictionary,phase: String) -> void:
 static func move(w,a: Dictionary,destination: float,speed: float,dt: float,deadzone: float=0.) -> bool:
 	var old_x:=float(a.x)
 	if absf(old_x-destination)<=deadzone:return false
+	# Follow the edge of the comfortable gap. Stepping through it makes a
+	# slowly moving companion alternate between idle and run every few ticks.
+	if a.kind=="wolf" and deadzone>0. and str(a.get("target","")).is_empty():
+		destination-=signf(destination-old_x)*deadzone
 	var x:=move_toward(old_x,destination,speed*dt)
 	if a.kind=="wolf":
 		var floor: float=w.floor_at(x)

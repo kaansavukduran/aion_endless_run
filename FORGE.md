@@ -1,3 +1,7 @@
+# 0.81.2 · Kök Geçidi’nde adımlar
+
+Kazıcı dört ayağıyla yürür, adımlar katettiği mesafeyi izler. Azaltılmış harekette kazıcı ve kurdun dört temas pozu görünür. Karga dalışını kanatlarını toplayarak haber verir. İki kısa tüy izi yönü, yüzeydeki gölge hedefi gösterir.
+
 # 0.81.1 · Görev sonu
 
 Kök Motoru yenildiğinde rütbe ve toplam puan hemen görünür. Ana menüye tek düğmeyle dönülür.

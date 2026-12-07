@@ -41,6 +41,8 @@ static func enemy_frame(enemy: Dictionary, attacking: bool) -> int:
 	if bool(enemy.defeated):return clampi(int(float(enemy.get("dead_age",0.))/.65*6.),0,5)
 	if float(enemy.windup)>0.:
 		var duration := CampaignEnemies.CROW_WARNING_SECONDS if enemy.kind == "crow" else (.85 if bool(enemy.mini) else .65)
+		if CampaignContent.NEW_ENEMIES.has(str(enemy.kind)) or str(enemy.kind) in CampaignContent.HEAVIES:
+			duration = float(CampaignEnemies.timing_for(enemy).windup)
 		return clampi(int((1.-float(enemy.windup)/duration)*3.),0,2)
 	if float(enemy.get("flash",0.))>0.:return clampi(3+int((.24-float(enemy.flash))/.24*3.),3,5)
 	var frame:=int(float(enemy.age)*9.)
@@ -267,7 +269,12 @@ func draw_world() -> void:
 			var row: int = {"drone":0,"seed":2,"warden":6}[str(e.kind)]+int(attack)
 			draw_pose(art.pose(row,frame),p,direction,1.,tint)
 		elif e.kind=="gnome": existing("enemies",4 if attack else 3,frame,p,direction,1.,tint)
-		elif e.kind=="crow": existing("enemies",1 if attack else 0,frame,p,direction,1.,tint)
+		elif e.kind=="crow":
+			if float(e.windup)>0.:
+				frame = frame*2 if host.motion_enabled and not host.options.reduced_motion else 2
+			elif CampaignEnemies.crow_descending(e):
+				frame = 4
+			existing("enemies",1 if attack else 0,frame,p,direction,1.,tint)
 		else:
 			var row: int = {"moth":0,"slime":1,"beetle":2,"wisp":3}.get(str(e.kind),0)
 			existing("creatures",row,frame,p,direction,1.,tint)
@@ -284,8 +291,21 @@ func draw_world() -> void:
 		if not host.motion_enabled or host.options.reduced_motion:
 			frame = 5 if phase == 3 else 0
 		var transition: bool = not world.mount_transition.is_empty()
-		var machine := vehicle_art.boarding_pose(type,boarding_progress(),hero_reference_height()*2.) if transition else vehicle_pose(type,phase,frame)
+		var machine: Dictionary
+		if transition:
+			machine = vehicle_art.boarding_pose(type,boarding_progress(),hero_reference_height()*2.)
+		elif phase < 2 and bool(world.mount.ridden) and host.motion_enabled:
+			machine = vehicle_art.driving_pose(type,float(world.mount.get("tread_distance",0.)),world.time,
+				absf(world.velocity.x) > 1. and world.grounded(),host.options.reduced_motion,hero_reference_height()*2.)
+		else:
+			machine = vehicle_pose(type,phase,frame)
 		draw_pose(machine,p,vehicle_draw_facing())
+		if type=="drill" and not transition and phase<2 and bool(world.mount.ridden) and host.motion_enabled and not host.options.reduced_motion:
+			var scale_value:=ForgeVehicleArt.factor(hero_reference_height()*2.)
+			draw_set_transform(at(p),0.,Vector2(vehicle_draw_facing(),1.))
+			draw_texture_rect_region(ForgeVehicleArt.FLUTES,Rect2((Vector2(339,139)-ForgeVehicleArt.FOOT)*scale_value,Vector2(92,77)*scale_value),
+				Rect2(posmod(floori(world.time*12.),6)*184,0,184,154))
+			draw_set_transform(Vector2.ZERO)
 		if phase != 3:
 			draw_vehicle_barrel(p,phase)
 		if CampaignVehicles.stunned(world):
@@ -422,42 +442,52 @@ func enemy_attacking(e: Dictionary) -> bool:
 	var recovering: bool=float(e.get("recover",0.))>0. and CampaignEnemies.active_time(e)<=0.
 	return float(e.windup)>0. or (not recovering and (float(e.get("flash",0.))>0. or CampaignEnemies.active_time(e)>0. or float(e.get("dash",0.))>0. or float(e.get("dive",0.))>0.))
 
+# Pixel feather, tip pointing along the locked dive. The dark vane and
+# split amber barbs stay readable on both the canal and the bright canopy.
+func draw_crow_feather(p: Vector2, direction: Vector2) -> void:
+	draw_set_transform(p.round(),snappedf(direction.angle(),PI/12.),Vector2.ONE)
+	var vane := PackedVector2Array([Vector2(-11,3),Vector2(-8,-2),Vector2(-5,-2),Vector2(-5,-4),Vector2(2,-4),Vector2(7,-2),Vector2(11,-2),Vector2(6,1),Vector2(0,3),Vector2(-5,4),Vector2(-4,2)])
+	draw_colored_polygon(vane,Color("342638"))
+	draw_line(Vector2(-8,2),Vector2(7,-2),Color("f4cf87"),2.)
+	draw_line(Vector2(-4,0),Vector2(-1,-3),Color("c68c68"),2.)
+	draw_set_transform(Vector2.ZERO)
+
+
 func draw_crow_warning(e: Dictionary) -> void:
-	if float(e.windup) <= 0. or not e.has("dive_aim"): return
-	var bird := Vector2(float(e.x), float(e.y))
-	var target: Vector2 = e.dive_aim
-	var roof := CampaignRoutes.crow_roof_contact(world, bird, target)
-	var blocked := roof.is_finite()
-	if blocked: target = roof
-	var mark := at(target)
-	var ink := Color("ffe6a2") if not blocked else Color("bbefe1")
-	var shade := Color("322438")
-	var path_end := target-Vector2(0.,14.) if blocked else target
-	var length := bird.distance_to(path_end)
-	var forward := bird.direction_to(path_end)
-	var wide := forward.orthogonal()*4.
-	# Fixed spacing makes the direction legible even when the bird is offscreen.
-	for distance in range(14,floori(length)-12,30):
-		var dash := at(bird+forward*float(distance))
-		if dash.x < -10. or dash.x > scene_w + 10.: continue
-		var tip := dash+forward*6.
-		var arrow := PackedVector2Array([dash+wide,tip,dash-wide])
-		draw_polyline(arrow,shade,5.)
-		draw_polyline(arrow,ink,2.)
-	if mark.x < -42. or mark.x > scene_w + 42.: return
-	if blocked:
-		var guard := PackedVector2Array([mark+Vector2(-13.,-5.),mark+Vector2(0.,1.),mark+Vector2(13.,-5.)])
-		draw_polyline(guard,shade,7.)
-		draw_polyline(guard,ink,3.)
-		return
-	for side in [-1., 1.]:
-		var edge := mark + Vector2(side * CampaignEnemies.CROW_DIVE_RADIUS, 16.)
-		var corner := PackedVector2Array([edge+Vector2(-side*9.,-32.),edge+Vector2(0.,-24.),edge,edge+Vector2(-side*9.,8.)])
-		draw_polyline(corner, shade, 6.)
-		draw_polyline(corner, ink, 2.)
-	var target_tip := PackedVector2Array([mark+Vector2(-5.,-2.),mark+Vector2(0.,3.),mark+Vector2(5.,-2.)])
-	draw_polyline(target_tip,shade,5.)
-	draw_polyline(target_tip,ink,2.)
+	if float(e.windup)<=0. or not e.has("dive_aim"):return
+	var path:=CampaignEnemies.crow_strike_remaining(world,e)
+	if path.size()!=2:return
+	var bird:=at(path[0])
+	var end:=at(path[1])
+	var direction:=bird.direction_to(end)
+	var reduced: bool=host.options.reduced_motion or not host.motion_enabled
+	var progress:=1.-float(e.windup)/CampaignEnemies.CROW_WARNING_SECONDS
+	var drift:=0. if reduced else smoothstep(0.,1.,progress)*6.
+	# When the camera pans during windup, leave one feather at the visible
+	# entry edge of the real flight line.
+	var start:=bird
+	if bird.x<11. or bird.x>scene_w-11.:
+		var edge:=clampf(bird.x,11.,scene_w-11.)
+		if absf(direction.x)<.01 or (edge-bird.x)/direction.x<0.:return
+		start+=direction*((edge-bird.x)/direction.x)
+	var length:=start.distance_to(end)
+	if length>16.:draw_crow_feather(start+direction*minf(20.+drift,length*.35),direction)
+	if length>85.:draw_crow_feather(start+direction*(48.+drift)+direction.orthogonal()*4.,direction)
+	var aim: Vector2=e.dive_aim
+	var roof:=CampaignRoutes.crow_roof_contact(world,path[0],aim)
+	var surface:=roof
+	if not roof.is_finite():
+		var floor_y:=world.crossing_floor(aim.x,aim.y-2.,aim.y+640.,1.,false)
+		if not CampaignGround.has_floor(floor_y):return
+		surface=Vector2(aim.x,floor_y)
+	var mark:=at(surface).round()
+	var spread:=13. if reduced else roundf(10.+7.*progress)
+	draw_rect(Rect2(mark+Vector2(-spread,-3.),Vector2(spread*2.,3.)),Color("332437"))
+	draw_rect(Rect2(mark+Vector2(-spread+4.,-5.),Vector2(spread*2.-8.,2.)),Color("524055"))
+	var glint:=Color("c6e4cc") if roof.is_finite() else Color("efbd78")
+	draw_rect(Rect2(mark+Vector2(-spread+2.,-4.),Vector2(5.,2.)),glint)
+	draw_rect(Rect2(mark+Vector2(spread-7.,-4.),Vector2(5.,2.)),glint)
+
 
 func draw_combat_cues() -> void:
 	# Critical intent stays above smoke and impacts; FX never owns attack timing.
@@ -492,7 +522,7 @@ func draw_combat_cues() -> void:
 			var active: bool=float(e.get("sweep",0.))>0.
 			draw_rect(Rect2(sweep_origin,sweep.size),Color(0.95,0.67,0.35,0.13 if active else 0.07))
 			draw_line(sweep_origin,sweep_origin+Vector2(sweep.size.x,0.),Color("e9aa6a"),2.)
-		if attack and not bool(e.defeated):
+		if attack and not bool(e.defeated) and e.kind!="crow":
 			var point := at(p+Vector2(0,-70))
 			draw_circle(point,5,Color("f7bb70")); caption("!",point+Vector2(-3,-10),20)
 			if e.has("shot_lane"):caption(host.t("high_lane" if str(e.shot_lane)=="high" else "low_lane"),point+Vector2(-14,-25),11)
@@ -541,10 +571,9 @@ func draw_hero_weapon(pose: Dictionary,tint: Color) -> void:
 
 
 func draw_assists() -> void:
-	var animated: bool=host.motion_enabled and not host.options.reduced_motion
 	for a in world.assists:
 		if float(a.age)<18.:
-			var pose:=CampaignAssistArt.pose(a,animated)
+			var pose:=CampaignAssistArt.pose(a,host.motion_enabled,host.options.reduced_motion)
 			if a.kind=="owl" and a.phase=="drop":
 				var grip:=CampaignAssistArt.owl_stone_origin(a,int(pose.source_frame))
 				draw_pose(support_art.pose('owl_stone'),grip)
@@ -560,7 +589,10 @@ func draw_vehicle_barrel(p: Vector2, phase: int) -> void:
 	var pivot: Vector2 = p + Vector2(metrics.pivot_local) * Vector2(facing,1.)
 	var aim: Vector2 = world.aim_direction if bool(world.mount.ridden) and world.mount_transition.is_empty() else Vector2(facing,0.)
 	if aim.length_squared() < .01: aim = Vector2(facing,0.)
-	draw_set_transform(at(pivot),aim.angle(),Vector2.ONE)
+	var recoil := 0.
+	if host.motion_enabled and not host.options.reduced_motion and CampaignVehicles.firing(world) and not world.muzzle_flashing():
+		recoil = 3. * sin(PI * clampf(world.shot_flash / .12,0.,1.))
+	draw_set_transform(at(pivot-aim.normalized()*recoil),aim.angle(),Vector2.ONE)
 	draw_texture_rect(turret.texture,Rect2(turret.offset,turret.size),false)
 	draw_set_transform(Vector2.ZERO)
 	if CampaignVehicles.firing(world) and world.muzzle_flashing():

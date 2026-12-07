@@ -986,6 +986,8 @@ func step(dt: float,input_dt: float=-1.) -> void:
 	# an intent that a boundary, locked gate or solid pier has blocked.
 	velocity.x=(player.x-old_x)/dt if dt>0. else 0.
 	walk_distance += absf(player.x-old_x)
+	if bool(mount.ridden) and on_floor:
+		mount.tread_distance = float(mount.get("tread_distance",0.))+(player.x-old_x)*facing
 	# Walking already grounded on the main surface follows its gradual
 	# height in both directions. Airborne actors still land via crossing_floor.
 	if on_floor and absf(player.x-old_x)>.01 and CampaignGround.PROFILES.has(section):

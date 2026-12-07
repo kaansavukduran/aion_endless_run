@@ -2,6 +2,7 @@ class_name ForgeVehicleArt
 extends RefCounted
 
 const DATA = preload("res://assets/M1-VEHICLE-CABINS.json")
+const FLUTES := preload("res://assets/m1-drill-flutes.png")
 const CELL := Vector2(480,330)
 const FOOT := Vector2(240,312)
 const SOURCE_HEIGHT := 292.
@@ -88,6 +89,25 @@ func pose(kind: String, phase: int, frame: int, target_height: float = 0.) -> Di
 	if phase == 3: cel += 6
 	elif phase == 2: cel = 6
 	return _chassis(kind,cel,target_height)
+
+
+## Hull cycles keep their phase when the turret fires. The ground stride is
+## measured in source pixels so a planted pad cancels world travel at any size.
+func driving_pose(kind: String, distance: float, clock: float, moving: bool, reduced: bool, target_height: float) -> Dictionary:
+	var source_distance := distance / factor(target_height)
+	var frame := 0
+	match kind:
+		"drill":
+			if moving:
+				frame = posmod(floori(source_distance / 12.), 12)
+				if reduced: frame -= frame % 3
+				frame += 16
+		"shell":
+			frame = posmod(floori(source_distance / (TAU * 39. / 6.)), 6)
+		"wind", "skimmer":
+			if not reduced:
+				frame = posmod(floori(clock * 8.), 6)
+	return _chassis(kind,frame,target_height)
 
 
 func boarding_pose(kind: String, progress: float, target_height: float) -> Dictionary:
