@@ -62,9 +62,16 @@ func field_piece(kind: int, bank: bool) -> AtlasTexture:
 func campaign_material(section: String, fallback: int) -> int:
 	return CAMPAIGN_MATERIALS.get(section,fallback)
 
+## Parsed palettes, shared by every caller; treat the returned array as read-only.
+static var _palettes := {}
+
 func palette(kind: int) -> Array[Color]:
+	var index := posmod(kind, PALETTES.size())
+	var cached = _palettes.get(index)
+	if cached != null: return cached
 	var colors: Array[Color] = []
-	for hex in PALETTES[posmod(kind, PALETTES.size())]: colors.append(Color(hex))
+	for hex in PALETTES[index]: colors.append(Color(hex))
+	_palettes[index] = colors
 	return colors
 
 func patch(image: Image, x: int, y: int, width: int, height: int, color: Color) -> void:
@@ -358,9 +365,10 @@ func draw_campaign_floor(host,kind: int,world,scroll: float) -> void:
 func campaign_chunk_runs(world,chunk: int) -> Array[Dictionary]:
 	var left:=chunk*RUN_CHUNK
 	if CampaignRoutes.is_fork(str(world.section)):return campaign_draw_runs(campaign_surface_strips(world,left,RUN_CHUNK))
-	var key:=[world.get_instance_id(),world.section,hash(world.pits)]
-	if key!=_run_key:
-		_run_key=key
+	# Same world instance, section and pit list (compared by value, so an
+	# in-place edit of the pits still invalidates) keeps the cached chunks.
+	if _run_key.size()!=3 or _run_key[0]!=world.get_instance_id() or _run_key[1]!=world.section or _run_key[2]!=world.pits:
+		_run_key=[world.get_instance_id(),world.section,world.pits.duplicate()]
 		_run_cache.clear()
 	if not _run_cache.has(chunk):_run_cache[chunk]=campaign_draw_runs(campaign_surface_strips(world,left,RUN_CHUNK))
 	return _run_cache[chunk]

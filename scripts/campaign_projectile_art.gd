@@ -169,9 +169,18 @@ const HOSTILE_INKS := {"honeycomb":"eea748", "lob_seed":"acc064", "scout_bolt":"
 static var cache: Dictionary = {}
 
 func pose(kind: String, ink: String, phase: int = 0) -> Dictionary:
-	var key := "%s:%s:%d" % [kind, ink, posmod(phase, 2)]
-	if cache.has(key):
-		return cache[key]
+	# Nested kind -> ink -> phase lookup; no key string is built per bullet.
+	var by_ink = cache.get(kind)
+	if by_ink == null:
+		by_ink = {}
+		cache[kind] = by_ink
+	var by_phase = by_ink.get(ink)
+	if by_phase == null:
+		by_phase = [null, null]
+		by_ink[ink] = by_phase
+	var slot := posmod(phase, 2)
+	if by_phase[slot] != null:
+		return by_phase[slot]
 	var rows: Array = SHOTS.get(kind, SHOTS.pistol)
 	var colour := Color(ink)
 	var palette := {
@@ -184,8 +193,8 @@ func pose(kind: String, ink: String, phase: int = 0) -> Dictionary:
 	var offset := Vector2(-size.x + 2., -floorf(size.y * .5))
 	if kind in RADIAL_SHOTS:
 		offset.x = -floorf(size.x * .5)
-	cache[key] = {"texture":image, "offset":offset, "size":size}
-	return cache[key]
+	by_phase[slot] = {"texture":image, "offset":offset, "size":size}
+	return by_phase[slot]
 
 static func texture(rows: Array, palette: Dictionary) -> ImageTexture:
 	var width := 0
@@ -306,6 +315,16 @@ const EXHAUST := [
 const EXHAUST_INK := {"0":Color("513f54"),"1":Color("6d5568"),"2":Color("9b7481"),"3":Color("f6bf79")}
 static var exhaust_cels: Dictionary = {}
 
+static var inks: Dictionary = {}
+
+## Parsed hex ink, cached per distinct string.
+static func ink_colour(ink: String) -> Color:
+	var colour = inks.get(ink)
+	if colour == null:
+		colour = Color(ink)
+		inks[ink] = colour
+	return colour
+
 static func exhaust_cel(hot: bool) -> Texture2D:
 	var index := 0 if hot else 1
 	if not exhaust_cels.has(index):
@@ -325,7 +344,7 @@ static func draw_flight(view, kind: String, age: float, point: Vector2, directio
 			var size := (cel.get_size() * lerpf(1., 1.54, amount)).round()
 			view.draw_texture_rect(cel, Rect2((back - size * .5).round(), size), false, Color(1., 1., 1., .88 - .68 * amount))
 	elif kind in ["pistol", "heavy", "vehicle", "arc"]:
-		var tint := Color(Color(ink), .42 if kind == "pistol" else .55)
+		var tint := Color(ink_colour(ink), .42 if kind == "pistol" else .55)
 		view.draw_line((point - direction * 30.).round(), (point - direction * 13.).round(), tint, 2.)
 
 const BLAST_FRAMES := 8
