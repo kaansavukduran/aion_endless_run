@@ -112,9 +112,9 @@ func vehicle_draw_facing() -> int:
 func existing(key: String,row: int,frame: int,p: Vector2,direction: int=1,growth: float=1.,tint: Color=Color.WHITE) -> void:
 	draw_pose(frames.pose(key,row,clampi(frame,0,frames.count(key,row)-1)),p,direction,growth,tint)
 
-func hero_pose(hero: String, moving: bool, airborne: bool, clock: float) -> Dictionary:
+func hero_pose(hero: String, moving: bool, airborne: bool, clock: float, body: Dictionary={}) -> Dictionary:
 	if M1HeroArt.has(hero):
-		var s: Dictionary=M1CombatArt.body_spec(world)
+		var s: Dictionary=body if not body.is_empty() else M1CombatArt.body_spec(world)
 		return m1_heroes.pose(hero,str(s.action),int(s.frame))
 	return frames.pose("gun-run",frames.hero_row(hero),0)
 
@@ -312,7 +312,11 @@ func draw_world() -> void:
 			var spark: Vector2=at(p-Vector2(0.,70.))
 			for offset in [Vector2(-22,-21),Vector2(16,-31),Vector2(30,4)]:
 				draw_line(spark+offset*.7,spark+offset,Color("ffe0a2"),3.)
-	var pose: Dictionary = hero_pose(world.character,absf(world.velocity.x)>1.,not world.grounded(),world.walk_distance)
+	# World state is fixed for the whole pass: select the body cel and the held
+	# weapon placement once and share them with every layer that needs them.
+	var body: Dictionary=M1CombatArt.body_spec(world)
+	var hand: Dictionary={}
+	var pose: Dictionary = hero_pose(world.character,absf(world.velocity.x)>1.,not world.grounded(),world.walk_distance,body)
 	var tint := Color.WHITE
 	if world.invulnerable>0.: tint=Color("ffd9ca")
 	if world.state=="respawn":
@@ -324,21 +328,27 @@ func draw_world() -> void:
 	MissionHeroArt.draw_sprint_fire(self,false)
 	draw_sprint_sparkles()
 	if not bool(world.mount.ridden) and world.mount_transition.is_empty():
-		draw_pose(pose,world.player,int(M1CombatArt.body_spec(world).mirror),1.,tint)
+		draw_pose(pose,world.player,int(body.mirror),1.,tint)
 	if not world.mount_transition.is_empty():
 		draw_embark()
 	elif not bool(world.mount.ridden) and world.state in ["playing","briefing","paused","travel"]:
-		draw_hero_weapon(pose,tint)
+		hand=draw_hero_weapon(pose,tint,body)
 		CampaignGrenadeArt.draw_held(self)
 	MissionHeroArt.draw_sprint_fire(self,true)
 	MissionHeroArt.draw_tongue(self)
 	MissionFrogSpitArt.carried(self)
 
-	hero_marker={"anchor":[world.player.x,world.player.y],"facing":world.facing,"source":pose.get("source_key","campaign-melee"),"row":pose.get("source_row",0),"frame":pose.get("source_frame",0),"floor":world.floor_at(world.player.x),"muzzle":[world.player.x+world.muzzle_offset().x,world.player.y+world.muzzle_offset().y]}
+	# On foot World.muzzle_offset() is exactly the placement's muzzle.
+	var muzzle: Vector2
+	if bool(world.mount.ridden):muzzle=world.muzzle_offset()
+	else:
+		if hand.is_empty():hand=M1CombatArt.placement(world,body)
+		muzzle=Vector2(hand.muzzle)
+	hero_marker={"anchor":[world.player.x,world.player.y],"facing":world.facing,"source":pose.get("source_key","campaign-melee"),"row":pose.get("source_row",0),"frame":pose.get("source_frame",0),"floor":world.floor_at(world.player.x),"muzzle":[world.player.x+muzzle.x,world.player.y+muzzle.y]}
 	# Passive QA evidence follows the exact visible cel and drawing transform.
 	# Texture alpha bounds are measured once per cel, only in explicit QA mode.
 	if host.get("web_qa")==true:
-		var selected: Dictionary=M1CombatArt.body_spec(world)
+		var selected: Dictionary=body
 		hero_marker.world_time=world.time
 		hero_marker.skill_phase_at_draw=str(world.hero_skill.get("phase",""))
 		hero_marker.skill_clock_at_draw=float(world.hero_skill.get("clock",0.))
@@ -371,7 +381,7 @@ func draw_world() -> void:
 		hero_marker.visible_bottom_y=world.player.y+local_origin.y+float(used.end.y)*size.y/pose.texture.get_height()
 		hero_marker.rendered_muzzle=null
 		if hero_marker.weapon_visible:
-			var gun: Dictionary=M1CombatArt.placement(world)
+			var gun: Dictionary=hand if not hand.is_empty() else M1CombatArt.placement(world,body)
 			var pixel: Vector2=gun.weapon.muzzle_pixel
 			var barrel: Vector2=Vector2(gun.grip)+((Vector2(gun.weapon.offset)+pixel*float(gun.weapon.factor))*Vector2(1.,float(gun.mirror_y))).rotated(float(gun.angle))
 			hero_marker.rendered_muzzle=[world.player.x+barrel.x,world.player.y+barrel.y]
@@ -533,18 +543,20 @@ func hero_weapon_visible() -> bool:
 	if world.character=="frog" and MissionHeroAbilities.active(world) and not world.fire_held and world.shot_flash<=0.:return false
 	return world.grenade_throw.is_empty() and not MissionHeroAbilities.compact(world)
 
-func draw_hero_weapon(pose: Dictionary,tint: Color) -> void:
-	if not hero_weapon_visible():return
-	var body := M1CombatArt.body_spec(world)
-	if body.action=="melee":return # The fist/hoof is drawn in the actual cel.
+## Returns the weapon placement it used (empty when none was needed), so the
+## caller can reuse it for the same world state.
+func draw_hero_weapon(pose: Dictionary,tint: Color,body: Dictionary={}) -> Dictionary:
+	if not hero_weapon_visible():return {}
+	if body.is_empty():body=M1CombatArt.body_spec(world)
+	if body.action=="melee":return {} # The fist/hoof is drawn in the actual cel.
 	if world.rescue_time>0.:
 		var blade:=CampaignRescue.cut_blade(world,body)
 		draw_set_transform(at(blade.origin),blade.angle,Vector2(blade.mirror,1))
 		draw_rect(Rect2(-3,-2,6,5),Color("87583f"))
 		draw_polygon(PackedVector2Array(CampaignRescue.CUT_BLADE),PackedColorArray([Color("d7e9e8")]))
 		draw_set_transform(Vector2.ZERO)
-		return
-	var transform: Dictionary=M1CombatArt.placement(world)
+		return {}
+	var transform: Dictionary=M1CombatArt.placement(world,body)
 	var point: Vector2=world.player+Vector2(transform.grip)
 	draw_set_transform(at(point),float(transform.angle),Vector2(1,int(transform.mirror_y)))
 	if world.melee_time>0.:
@@ -568,6 +580,7 @@ func draw_hero_weapon(pose: Dictionary,tint: Color) -> void:
 			draw_set_transform(at(world.player),0.,Vector2(int(body.mirror),1.))
 			draw_texture_rect_region(pose.texture,local,face,tint)
 			draw_set_transform(Vector2.ZERO)
+	return transform
 
 
 func draw_assists() -> void:

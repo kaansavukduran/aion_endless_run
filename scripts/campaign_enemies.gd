@@ -312,8 +312,10 @@ static func step(w,e: Dictionary,dt: float) -> bool:
 	# Prevent instant spawn-frame contact hits and reward attacking during recovery.
 	var active_contact: bool=float(e.age)>0.45 and (not recovering or float(e.get("lunge",0.))>0. or float(e.get("leap",0.))>0.)
 	if w.state=="playing" and active_contact and absf(w.player.x-float(e.x))<38. and absf(w.player.y-float(e.y))<55. and not is_hidden:
+		var hurt_before: float=w.hurt_time
 		w.enemy_body_hit(e)
-		if kind=="leech":w.buffs.slow=2.
+		# Only a bite that lands slows; i-frames, a shield or a sprint keep pace.
+		if kind=="leech" and float(w.hurt_time)>hurt_before:w.buffs.slow=2.
 	# The attack and punish interval own their full ticks, including the
 	# final recovery tick. Reposition/windup cannot run concurrently.
 	if active_before>0. or recovery_before>0.:return true

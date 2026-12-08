@@ -128,6 +128,8 @@ static func update_grenade_aim(host: AionCampaignGame,dt: float) -> void:
 		CampaignGrenade.choose_aim(host.world,int(current.direction),float(current.angle)+adjust_angle*dt*1.65,float(current.force)+adjust_force*dt*.85)
 
 static func handle_input(host: AionCampaignGame,event: InputEvent) -> void:
+	if event is InputEventScreenTouch and second_finger_button(host,event):
+		host.get_viewport().set_input_as_handled();return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:host.active_input="touch";host.mouse_aim=false
 	elif event is InputEventJoypadButton or event is InputEventJoypadMotion:host.active_input="gamepad";host.mouse_aim=false
 	elif event is InputEventKey or (event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION):host.active_input="keyboard"
@@ -180,10 +182,14 @@ static func handle_input(host: AionCampaignGame,event: InputEvent) -> void:
 		if event.pressed and event.button_index==host.interact_binding():host.activate_context()
 		host.get_viewport().set_input_as_handled();return
 	if host.menu_kind!="":return
-	if host.world.state!="playing":host.get_viewport().set_input_as_handled();return
+	var playing: bool=host.world.state=="playing"
+	# A thumb already on the stick while the hero re-enters keeps steering.
+	if not playing and not (host.world.state=="respawn" and stick_event(host,event)):host.get_viewport().set_input_as_handled();return
 	if event is InputEventScreenTouch:
 		var p: Vector2=host.screen_transform.affine_inverse()*event.position
-		if event.pressed and not event.canceled:
+		if event.pressed and not event.canceled and not playing:
+			host.stick_touch=event.index;host.stick.axis=host.stick.value(p);host.stick.active=true;host.stick.queue_redraw();host.get_viewport().set_input_as_handled()
+		elif event.pressed and not event.canceled:
 			# Each finger owns its initial action until release, even on a
 			# disabled button. Dragging across controls never fires them.
 			if host.touch_actions.has(event.index):
@@ -234,6 +240,44 @@ static func handle_input(host: AionCampaignGame,event: InputEvent) -> void:
 			host.active_input="keyboard";host.mouse_aim=true;host.mouse_point=event.position
 	elif event is InputEventMouseMotion and host.mouse_stick:
 		host.mouse_axis=host.stick.value(host.screen_transform.affine_inverse()*event.position);host.stick.axis=host.mouse_axis;host.stick.queue_redraw();host.get_viewport().set_input_as_handled()
+
+# Godot turns only the first finger into mouse clicks, so a Button under a
+# second finger (Pause while a thumb holds the stick, Continue after the last
+# life) never fired. Such taps press the Button on release, like a click.
+static var mouse_finger:=-1
+static var button_fingers:={}
+
+static func second_finger_button(host: AionCampaignGame,event: InputEventScreenTouch) -> bool:
+	if event.pressed and not event.canceled:
+		if mouse_finger<0 or mouse_finger==event.index:
+			mouse_finger=event.index;return false
+		var button:=button_at(host,event.position)
+		if button==null:return false
+		button_fingers[event.index]=button
+		return true
+	if event.index==mouse_finger:mouse_finger=-1
+	if not button_fingers.has(event.index):return false
+	var held=button_fingers[event.index]
+	button_fingers.erase(event.index)
+	if not event.canceled and is_instance_valid(held) and held==button_at(host,event.position):held.pressed.emit()
+	return true
+
+static func button_at(host: AionCampaignGame,point: Vector2) -> BaseButton:
+	if not is_instance_valid(host.ui):return null
+	for node in host.ui.find_children("*","BaseButton",true,false):
+		var button: BaseButton=node
+		if not button.is_visible_in_tree() or button.disabled or button.mouse_filter==Control.MOUSE_FILTER_IGNORE:continue
+		var local:=button.get_global_transform_with_canvas().affine_inverse()*point
+		if Rect2(Vector2.ZERO,button.size).has_point(local):return button
+	return null
+
+static func stick_event(host: AionCampaignGame,event: InputEvent) -> bool:
+	if not is_instance_valid(host.stick):return false
+	if event is InputEventScreenDrag:return event.index==host.stick_touch
+	if not event is InputEventScreenTouch:return false
+	if event.index==host.stick_touch:return true
+	var p: Vector2=host.screen_transform.affine_inverse()*event.position
+	return event.pressed and not event.canceled and host.stick_touch<0 and Rect2(host.stick.position,host.stick.size).has_point(p)
 
 static func handle_unhandled_input(host: AionCampaignGame,event: InputEvent) -> void:
 	if host.fade>=0. or host.world.state=="travel":

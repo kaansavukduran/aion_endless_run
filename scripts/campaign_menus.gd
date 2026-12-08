@@ -117,7 +117,7 @@ static func build_menu(host: AionCampaignGame) -> void:
 				var controls:=host.action(host.t("controls"),func():host.help_return="paused";host.menu_kind="help";host.help_step=0;host.build_ui())
 				var settings:=host.action(host.t("settings"),func():host.menu_previous="paused";host.menu_kind="settings";host.settings_page=0;host.build_ui())
 				controls.name="CampaignControls";settings.name="CampaignSettings"
-				var restart:=host.action(host.t("restart_mission"),host.request_restart);restart.name="CampaignRestart"
+				var restart:=host.action(host.t("restart_mission"),func():host.request_restart(host.world.daily));restart.name="CampaignRestart"
 				var main:=host.action(host.t("back"),host.return_main);main.name="CampaignPauseMain"
 				if host.touch_mode or (host.view_h<620. and host.options.text_scale>=1.5):
 					CampaignFieldUI.pair(host,controls,settings)
@@ -137,7 +137,7 @@ static func build_menu(host: AionCampaignGame) -> void:
 		"practice_result" when not rematch_result:CampaignPractice.build_result(host)
 		"dead":
 			host.column.add_child(host.paragraph(host.old("score")+" %05d · " % host.world.score+host.t(host.world.checkpoint),20))
-			host.action(host.t("restart"),host.begin_new,true).name="CampaignRestart"
+			host.action(host.t("restart"),func():host.begin_new(host.world.daily),true).name="CampaignRestart"
 			host.action(host.t("back"),host.return_main)
 		"complete","practice_result":
 			host.menu.custom_minimum_size.x=minf(host.view_w-32.,480.)

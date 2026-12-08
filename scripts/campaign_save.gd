@@ -23,13 +23,15 @@ static func save_checkpoint(host: AionCampaignGame) -> void:
 	# Practice never writes a mission snapshot; only earned medals and strawberries.
 	if host.practice_section!="":CampaignPractice.save_profile(host);return
 	var data:=host.world.snapshot()
-	data.best_score=maxi(int(host.saved.get("best_score",0)),host.world.score if host.world.completed else 0)
+	var previous_best:=int(host.saved.get("best_score",0))
+	data.best_score=maxi(previous_best,host.world.score if host.world.completed else 0)
+	# "New best" sits next to the overall Best line, so only that record counts.
+	if host.world.completed and host.world.score>previous_best:host.new_best=true
 	var records: Dictionary=Dictionary(host.saved.get("performance",{})).duplicate(true)
 	if host.world.completed:
 		var route_key: String="/".join(host.world.route)
 		for key in ["hero:"+host.world.character,"route:"+route_key]:
 			var record: Dictionary=Dictionary(records.get(key,{}))
-			host.new_best=host.new_best or host.world.score>int(record.get("score",-1))
 			record.score=maxi(host.world.score,int(record.get("score",0)))
 			record.time=minf(host.world.time,float(record.get("time",host.world.time)))
 			record.rescues=maxi(host.world.life_rescues(),int(record.get("rescues",0)))

@@ -142,6 +142,17 @@ static func fell_into_pit(w,point: Vector2) -> bool:
 			break
 	return point.y>lip+180.
 
+static func return_to_lip(w) -> void:
+	for pit in w.pits:
+		if w.player.x>pit.x and w.player.x<pit.y:
+			var left: bool=w.player.x-pit.x<=pit.y-w.player.x
+			var x: float=pit.x-14. if left else pit.y+14.
+			if not has_floor(w.floor_at(x)):x=pit.y+14. if left else pit.x-14.
+			w.player.x=x
+			w.player.y=w.floor_at(x)-(42. if bool(w.mount.ridden) else 0.)
+			w.velocity=Vector2.ZERO
+			return
+
 static func normal(w,x: float) -> Vector2:
 	var left: float=w.floor_at(x-3.)
 	var right: float=w.floor_at(x+3.)
@@ -161,6 +172,11 @@ static func touches_ground(w,from: Vector2,to: Vector2) -> bool:
 		if has_floor(floor) and point.y>floor+.5:return true
 	return false
 
+static func guarded(w,deck: Rect2) -> bool:
+	for enemy in w.enemies:
+		if absf(float(enemy.y)-deck.position.y)<2. and float(enemy.x)>=deck.position.x and float(enemy.x)<=deck.end.x:return true
+	return false
+
 static func align_world(w) -> void:
 	if not PROFILES.has(w.section):return
 	for enemy in w.enemies:
@@ -178,7 +194,13 @@ static func align_world(w) -> void:
 		var deck: Rect2=w.platforms[i]
 		if deck.position.y> -8. or CampaignRoutes.is_shelter(w.section,deck):continue
 		var floor: float=w.floor_at(deck.get_center().x)
-		if has_floor(floor) and floor>45.:
+		if has_floor(floor) and floor<0. and deck.position.y>floor-6. and not guarded(w,deck):
+			# An empty deck authored for flat ground keeps its height above a
+			# hill instead of being drawn inside it. A guarded deck stays put:
+			# moving its guard would change who can shoot it.
+			deck.position.y+=floor
+			w.platforms[i]=deck
+		elif has_floor(floor) and floor>45.:
 			deck.position.y+=floor*.60
 			w.platforms[i]=deck
 	for list in [w.crates,w.objects]:

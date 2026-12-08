@@ -6,6 +6,7 @@ func _initialize() -> void:call_deferred("run")
 func run_case(hero: String,leaf: String) -> Dictionary:
  var w:=AionCampaignWorld.new();w.begin(hero);w.run_seed=7719;w.load_section("shore")
  var retries:=0;var frames:=0;var last_jump:=-10.;var last_cut:=-10.;var last_bomb:=-10.;var release_jump:=-1.;var stalled:=0.;var previous_x:=0.;var last_stage:="";var stages: Array=[];var settled_until:=0.;var fire:=false
+ var ignored:={};var focus_id:="";var focus_hp:=0;var focus_since:=0.
  while frames<120000:
   frames+=1
   if w.section!=last_stage:stages.append(w.section);print("STAGE ",hero,"/",leaf," ",w.section," HP ",w.hp);last_stage=w.section
@@ -27,9 +28,15 @@ func run_case(hero: String,leaf: String) -> Dictionary:
   if w.section=="arena" and w.player.x>float(w.boss.x)-690.:w.boss.engaged=true
   if release_jump>=0. and w.time>=release_jump:w.jump_release();release_jump=-1.
   var x:=w.player.x;var y:=w.player.y;var direction:=1.;var want_fire:=true
-  var targets: Array=w.enemies.filter(func(e):return not bool(e.defeated) and absf(float(e.x)-x)<680.)
+  var targets: Array=w.enemies.filter(func(e):return not bool(e.defeated) and absf(float(e.x)-x)<680. and not ignored.has(str(e.get("id",""))))
   targets.sort_custom(func(a,b):return absf(float(a.x)-x)<absf(float(b.x)-x))
   var target: Dictionary=targets[0] if not targets.is_empty() else {}
+  # A player walks past a flier they cannot reach; the bot does too after
+  # twelve seconds on one target without wearing it down.
+  if not target.is_empty():
+   var tid:=str(target.get("id",""))
+   if tid!=focus_id or int(target.hp)<focus_hp:focus_id=tid;focus_hp=int(target.hp);focus_since=w.time
+   elif w.time-focus_since>12. and not bool(target.get("mini",false)):ignored[tid]=true
   if not target.is_empty() and absf(float(target.x)-x)<320.:
    direction=signf(float(target.x)-x)
    if flyer_target(target) and absf(float(target.x)-x)<280.:direction=0. if w.facing==int(signf(float(target.x)-x)) else signf(float(target.x)-x)
@@ -40,19 +47,32 @@ func run_case(hero: String,leaf: String) -> Dictionary:
    if float(w.boss.get("beam_warning",0.))>0. and absf(x-float(w.boss.beam_x))<95.:direction=-1.
    if target.is_empty() and w.facing<0. and direction==0.:direction=1.
    if int(w.boss.attack)%3==1:direction=-1.
+  # Honeycomb passes mark their three landing zones; step out of them.
+  var comb:=hive_zone(w,x)
+  if comb!=0.:direction=comb
   var danger:=w.bullets.any(func(b):return b.owner=="enemy" and Vector2(b.p).distance_to(w.player+Vector2(0,-37.))<(230. if hero in ["rabbit","eren"] else 100.))
   var flyer: bool=not target.is_empty() and float(target.y)<-65. and absf(float(target.x)-x)<450.
   var gap: bool=w.pits.any(func(p):return p.x-x>0. and p.x-x<(90. if hero in ["rabbit","eren"] else 150.))
   var object_gate: bool=w.objects.any(func(o):return o.kind=="gate" and not bool(o.active) and float(o.x)-x>0. and float(o.x)-x<100.)
-  var jump: bool=(danger or flyer or gap or (object_gate and target.is_empty())) and w.time-last_jump>.85
+  var jump: bool=(danger or flyer or gap or (object_gate and target.is_empty()) or stalled>.8) and w.time-last_jump>.85
   if w.section=="arena" and int(w.boss.attack)%3==1:jump=false # Outrun the fan; charging would slow the rabbit into it.
   var n:=CampaignRescue.nearest(w)
   if not n.is_empty() and (target.is_empty() or absf(float(target.x)-x)>200.) and w.time-last_cut>1.5 and w.grounded():
    w.attack_release();fire=false;w.attack_press();last_cut=w.time;settled_until=w.time+1.3
-  if flyer and absf((w.player.y+w.muzzle_offset().y)-(float(target.y)-30.))>32.:want_fire=false
+  # Fliers are shot along the nearest of the eight aim directions, as a
+  # player holding up or up-forward would; ground targets are shot level.
+  var aim:=Vector2(w.facing,0.)
+  if flyer:
+   var to:=Vector2(float(target.x),float(target.y)-30.)-(w.player+w.muzzle_offset())
+   aim=Vector2.from_angle(snappedf(to.angle(),PI/4.))
+  w.steer_aim(aim,.02)
   if w.time<settled_until:direction=0.;want_fire=false;jump=false
   if w.rescue_time>0.:direction=0.;want_fire=false;jump=false
-  w.move_axis=Vector2(direction,0)
+  # A ground target right below a deck cannot be shot from the deck: step off.
+  if not target.is_empty() and not flyer_target(target) and float(target.y)>y+40. and absf(float(target.x)-x)<140.:direction=-1. if float(target.x)>=x else 1.
+  # The pier house is entered crouched, as its posture hint asks.
+  var crawl: bool=w.section=="fork_one" and (CampaignRoutes.blocked_entry(w) or (CampaignRoutes.low_ceiling(w) and direction>0.))
+  w.move_axis=Vector2(direction,1. if crawl else 0.)
   if want_fire and not fire:w.attack_press();fire=true
   elif not want_fire and fire:w.attack_release();fire=false
   if not w.close_enemy().is_empty() and w.time-last_cut>.35 and fire:w.attack_release();w.attack_press();last_cut=w.time
@@ -69,10 +89,21 @@ func run_case(hero: String,leaf: String) -> Dictionary:
   w.pending_events.clear()
   # Time without horizontal progress is a diagnostic, not a bypass.
   stalled=stalled+.02 if absf(w.player.x-previous_x)<.1 else 0.;previous_x=w.player.x
-  if stalled>90.:break
+  if stalled>90.:print("STALL ",w.player," target ",target.get("kind",""),target.get("id","")," dir ",direction," ignored ",ignored.keys()," objects ",w.objects.filter(func(o):return absf(float(o.x)-x)<400.).map(func(o):return [o.kind,o.x,o.get("active")]));break
  var result: Dictionary={"hero":hero,"route":leaf,"completed":w.completed,"state":w.state,"section":w.section,"x":w.player.x,"y":w.player.y,"weapon":w.weapon,"objects":w.objects.filter(func(o):return not bool(o.active) and absf(float(o.x)-w.player.x)<150.),"hp":w.hp,"boss_hp":w.boss.hp,"seconds":w.time,"retries":retries,"rescues":w.rescued.size(),"stages":stages,"frames":frames,"remaining":w.enemies.filter(func(e):return not bool(e.defeated) and absf(float(e.x)-w.player.x)<800.)}
  print(JSON.stringify(result));return result
 func flyer_target(e: Dictionary) -> bool:return float(e.y)<-65.
+func hive_zone(w,x: float) -> float:
+ for e in w.enemies:
+  if str(e.get("kind",""))!=CampaignHive.KIND or bool(e.defeated):continue
+  if float(e.windup)<=0. and int(e.get("drops_left",0))<=0:continue
+  var pass_dir: float=float(e.get("pass_dir",1.))
+  var start: float=float(e.x)
+  var end: float=float(e.get("pass_end",start))
+  var lo:=minf(start,end)+pass_dir*35.-CampaignHive.BLAST_RADIUS-28.
+  var hi:=maxf(start,end)+pass_dir*35.+CampaignHive.BLAST_RADIUS+28.
+  if x>lo and x<hi:return -pass_dir if absf(x-lo)>absf(hi-x) and pass_dir<0. else (1. if hi-x<x-lo else -1.)
+ return 0.
 func run() -> void:
  var heroes: Array=AionCampaignWorld.HEROES
  if OS.get_environment("AION_PLAY_HERO")!="":heroes=[OS.get_environment("AION_PLAY_HERO")]
