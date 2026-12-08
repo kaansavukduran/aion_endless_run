@@ -1000,9 +1000,15 @@ func step(dt: float,input_dt: float=-1.) -> void:
 		if not CampaignVehicles.stunned(self):CampaignVehicles.step(self,dt)
 	else:
 		gliding = character == "owl" and jump_held and velocity.y>0. and not on_floor
-		velocity.y += 1700.*(.12 if gliding else 1.)*dt
-		if gliding: velocity.y = minf(velocity.y,85.)
-		player.y += velocity.y*dt
+		# Integrate in slices of at most 1/60 s so a phone running at 30 fps
+		# jumps exactly as high as a 60 fps screen (semi-implicit Euler alone
+		# lost about 9% of the jump height at 20 fps).
+		var slices:=maxi(1,ceili(dt*60.-.001))
+		var slice:=dt/float(slices)
+		for _i in slices:
+			velocity.y += 1700.*(.12 if gliding else 1.)*slice
+			if gliding: velocity.y = minf(velocity.y,85.)
+			player.y += velocity.y*slice
 		if player.y < -900.: player.y = -900.; velocity.y = maxf(0.,velocity.y)
 		var support: float = crossing_floor(player.x,old_y,player.y,velocity.y)
 		if player.y>=support and velocity.y>=0.:
@@ -1013,6 +1019,10 @@ func step(dt: float,input_dt: float=-1.) -> void:
 	if CampaignGround.fell_into_pit(self,player):
 		damage_player("pit")
 		if state!="playing":return
+		# Protected heroes (respawn, section entry, shield recovery) used to
+		# walk along the bottom of the pit and pop out on the far side. Put
+		# them back on the nearer lip instead; no life is taken.
+		CampaignGround.return_to_lip(self)
 	MissionHeroAbilities.sprint_contacts(self,before_movement,on_floor,dt)
 	if state!="playing":return
 	if velocity.y>0.:

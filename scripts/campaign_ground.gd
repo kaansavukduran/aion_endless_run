@@ -142,6 +142,17 @@ static func fell_into_pit(w,point: Vector2) -> bool:
 			break
 	return point.y>lip+180.
 
+static func return_to_lip(w) -> void:
+	for pit in w.pits:
+		if w.player.x>pit.x and w.player.x<pit.y:
+			var left: bool=w.player.x-pit.x<=pit.y-w.player.x
+			var x: float=pit.x-14. if left else pit.y+14.
+			if not has_floor(w.floor_at(x)):x=pit.y+14. if left else pit.x-14.
+			w.player.x=x
+			w.player.y=w.floor_at(x)-(42. if bool(w.mount.ridden) else 0.)
+			w.velocity=Vector2.ZERO
+			return
+
 static func normal(w,x: float) -> Vector2:
 	var left: float=w.floor_at(x-3.)
 	var right: float=w.floor_at(x+3.)
