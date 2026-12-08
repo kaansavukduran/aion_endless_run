@@ -40,6 +40,9 @@ func run_case(hero: String,leaf: String) -> Dictionary:
    if float(w.boss.get("beam_warning",0.))>0. and absf(x-float(w.boss.beam_x))<95.:direction=-1.
    if target.is_empty() and w.facing<0. and direction==0.:direction=1.
    if int(w.boss.attack)%3==1:direction=-1.
+  # Honeycomb passes mark their three landing zones; step out of them.
+  var comb:=hive_zone(w,x)
+  if comb!=0.:direction=comb
   var danger:=w.bullets.any(func(b):return b.owner=="enemy" and Vector2(b.p).distance_to(w.player+Vector2(0,-37.))<(230. if hero in ["rabbit","eren"] else 100.))
   var flyer: bool=not target.is_empty() and float(target.y)<-65. and absf(float(target.x)-x)<450.
   var gap: bool=w.pits.any(func(p):return p.x-x>0. and p.x-x<(90. if hero in ["rabbit","eren"] else 150.))
@@ -73,6 +76,17 @@ func run_case(hero: String,leaf: String) -> Dictionary:
  var result: Dictionary={"hero":hero,"route":leaf,"completed":w.completed,"state":w.state,"section":w.section,"x":w.player.x,"y":w.player.y,"weapon":w.weapon,"objects":w.objects.filter(func(o):return not bool(o.active) and absf(float(o.x)-w.player.x)<150.),"hp":w.hp,"boss_hp":w.boss.hp,"seconds":w.time,"retries":retries,"rescues":w.rescued.size(),"stages":stages,"frames":frames,"remaining":w.enemies.filter(func(e):return not bool(e.defeated) and absf(float(e.x)-w.player.x)<800.)}
  print(JSON.stringify(result));return result
 func flyer_target(e: Dictionary) -> bool:return float(e.y)<-65.
+func hive_zone(w,x: float) -> float:
+ for e in w.enemies:
+  if str(e.get("kind",""))!=CampaignHive.KIND or bool(e.defeated):continue
+  if float(e.windup)<=0. and int(e.get("drops_left",0))<=0:continue
+  var pass_dir: float=float(e.get("pass_dir",1.))
+  var start: float=float(e.x)
+  var end: float=float(e.get("pass_end",start))
+  var lo:=minf(start,end)+pass_dir*35.-CampaignHive.BLAST_RADIUS-28.
+  var hi:=maxf(start,end)+pass_dir*35.+CampaignHive.BLAST_RADIUS+28.
+  if x>lo and x<hi:return -pass_dir if absf(x-lo)>absf(hi-x) and pass_dir<0. else (1. if hi-x<x-lo else -1.)
+ return 0.
 func run() -> void:
  var heroes: Array=AionCampaignWorld.HEROES
  if OS.get_environment("AION_PLAY_HERO")!="":heroes=[OS.get_environment("AION_PLAY_HERO")]
