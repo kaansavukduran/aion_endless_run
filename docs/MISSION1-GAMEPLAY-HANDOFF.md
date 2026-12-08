@@ -2,6 +2,21 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.83.0 · Baştan sona oynanış onarımı (8 Aralık 2026)
+
+- Yöntem: dört bağımsız kod incelemesi (hareket/dünya, düşman/boss/kurtarma, ana makine/giriş/kayıt, bölüm verisi/çizim maliyeti) ve `tests/play_campaign_expansion.gd` tam görev botu 6 kahraman için 60 ve 30 fps'te. Her düzeltme önce bir sondayla doğrulandı, sonra `tests/test_campaign_play_fixes.gd` içine alındı (eski kodda 14 denetim düşer).
+- Zıplama: `campaign_world.gd` yerçekimini en fazla 1/60 sn'lik dilimlerle uygular. Tepe yüksekliği 60 fps 118,9 px; 30 fps 113,7 → 118,9 px; 20 fps 108,5 → 118,4 px (örnekleme).
+- Çukur: koruma (yeniden doğuş, bölüm girişi, kalkan toparlanması) varken düşen kahraman `CampaignGround.return_to_lip` ile can kaybetmeden yakın kenara konur. Önceden çukurun dibinde yürüyüp karşı kenara 1000 px sıçrıyordu.
+- Giriş: Godot yalnızca ilk parmağı fare tıklamasına çevirir. `CampaignInput.second_finger_button` ikinci parmağın altındaki düğmeye bırakınca basar (Duraklat, Devam seçici, menüler). Yeniden doğuş sırasında çubuğa konan parmak kaydedilir.
+- Günün Rotası: duraklat menüsündeki ve ölüm menüsündeki Yeniden Başlat `world.daily` anahtarını taşır.
+- Devam sayacı: sekmeye dönüşteki ilk kare en fazla 0,5 sn harcar (önce tek karede bitebiliyordu).
+- Sülük: yavaşlatma yalnızca hasar gerçekten işlediğinde uygulanır.
+- Yeni rekor: yalnızca genel `best_score` aşılınca; rota/kahraman kayıtları ayrı tutulur.
+- Bölüm verisi: zemin içine düşen boş platformlar (Kanopi geçidi) tepeye göre yükseltilir; üstünde düşman olan Teras platformu bilerek yerinde bırakıldı (düşmanı taşımak atış açısını değiştiriyor, zırhlı kirpi yokuş aşağıdan ıskalıyordu). İlk çatal el bombası yürüme yolunun içinden altına alındı.
+- Çizim: kahraman gövdesi ve silah yerleşimi karede bir kez; palet ayrıştırma, toparlanma noktaları ve mermi pozları için ucuz önbellek anahtarları. `draw_world` 623–651 → yaklaşık 470–490 µs (başsız, 844×390, 7 ölçüm medyanı). Yazı önbelleği ölçülebilir kazanç vermediği için eklenmedi.
+- Bot: sekiz yönlü nişan, iskele evine eğilerek giriş, ulaşılamayan uçanı 12 sn sonra bırakma, takılınca zıplama. Sonuç: Kıyı → Rıhtım → Çatal → Su/Kanopi → Kökler → Röle → Kök Motoru 60 fps'te 3/6, 30 fps'te 5/6 kahramanla bitti. Teras bekçisinde bot yavaş kalıyor (bekçi 1 cana kadar indirildi); Geçit rotası botla oynanmadı.
+- Bulunup dokunulmayan: dar Su/Teras çukurlarına zıplamadan yürüyerek girilen kahraman karşı kenara çıkar (çukurları ölümcül yapmak oyunu zorlaştırır). Tarayıcı araç çubuğu boyutu değiştirince tutulan girişler bırakılır (doğrulanmadı). Geçit dalı Su ve Kanopi dallarından yaklaşık 17.000 px kısa.
+
 ## 0.82.0 · Daha hafif kare (7 Aralık 2026)
 
 - Ölçüm: 844×390 dokunmatik düzen, başsız yazılım çizimi, bölüm başına iki konum. Çizim işlemci süresinin yarıdan fazlası `RunnerTerrainView.draw_campaign_floor` içindeydi: her karede 314 şerit için `floor_at` örneği ve sözlük oluşturma (şerit + birleştirme 900–1300 µs).

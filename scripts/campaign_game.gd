@@ -1038,7 +1038,7 @@ func _process(dt: float) -> void:
 		if visible_play:
 			var before:=ceili(world.continue_remaining)
 			# The first frame after the tab returns carries the hidden time.
-			world.step(clampf(dt,0.,.25))
+			world.step(clampf(dt,0.,.5))
 			if before!=ceili(world.continue_remaining):
 				save_checkpoint()
 				if world.continue_remaining>0.:sound("continue_tick")
