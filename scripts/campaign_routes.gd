@@ -142,7 +142,7 @@ static func populate(w) -> void:
 	# The harder lower passage pays out a usable supply where it ends.
 	var supply: String=w.section+":passage-supply"
 	if not w.taken.has(supply):
-		w.pickups.append({"id":supply,"x":1300. if second else 1240.,"y":55.,"kind":"heal" if second else "grenade"})
+		w.pickups.append({"id":supply,"x":1300. if second else 1240.,"y":55. if second else 70.,"kind":"heal" if second else "grenade"})
 	if not second:install_first_fork(w)
 
 static func install_first_fork(w) -> void:

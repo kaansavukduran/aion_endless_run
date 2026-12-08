@@ -1,6 +1,6 @@
 ## 0.83 play-through fixes: equal jump height at phone frame rates, protected
 ## pit falls back on the lip, a second finger can press Pause, restarts keep
-## the Route of the Day, the Continue countdown survives a hidden tab, a thumb
+## the Route of the Day, a blocked leech bite does not slow, the Continue countdown survives a hidden tab, a thumb
 ## on the stick steers out of a respawn, and "new best" means the Best line.
 extends SceneTree
 
@@ -15,6 +15,7 @@ func check(ok: bool,label: String) -> void:
 
 func _initialize() -> void:
 	world_checks()
+	leech_checks()
 	g=AionCampaignGame.new();g.launch_on_ready=true
 	root.add_child(g)
 
@@ -44,6 +45,25 @@ func world_checks() -> void:
 		check(w.state=="playing" and w.losses==losses,"protected pit fall costs no life")
 		check(returned and w.player.y<=w.floor_at(w.player.x)+.1,"protected pit fall puts the hero back on the near lip")
 		check(deepest<400.,"protected hero never walks along the pit floor")
+
+func leech_checks() -> void:
+	var w:=AionCampaignWorld.new();w.prewarm_art=false;w.begin("aion");w.load_section("water")
+	var leech: Dictionary={}
+	for e in w.enemies:
+		if e.kind=="leech":leech=e;break
+	check(not leech.is_empty(),"water has a leech to test")
+	if leech.is_empty():return
+	w.enemies=[leech];leech.age=1.;leech.active=true
+	w.player=Vector2(float(leech.x)+10.,float(leech.y));w.velocity=Vector2.ZERO;w.invulnerable=3.
+	for i in 60:w.step(1./60.)
+	check(float(w.buffs.get("slow",0.))==0.,"a leech bite blocked by i-frames does not slow the hero")
+	# Canopy deck authored for flat ground is lifted above its hill.
+	var c:=AionCampaignWorld.new();c.prewarm_art=false;c.begin("sheep");c.load_section("canopy")
+	var buried:=0
+	for deck in c.platforms:
+		var floor: float=c.floor_at(deck.get_center().x)
+		if CampaignGround.has_floor(floor) and floor<0. and deck.position.y>floor-6. and not CampaignGround.guarded(c,deck):buried+=1
+	check(buried==0,"no empty canopy deck is drawn inside the hill")
 
 func button(name: String) -> Button:
 	return g.ui.find_child(name,true,false) as Button
