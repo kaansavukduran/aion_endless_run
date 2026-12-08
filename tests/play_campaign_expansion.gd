@@ -54,7 +54,7 @@ func run_case(hero: String,leaf: String) -> Dictionary:
   var flyer: bool=not target.is_empty() and float(target.y)<-65. and absf(float(target.x)-x)<450.
   var gap: bool=w.pits.any(func(p):return p.x-x>0. and p.x-x<(90. if hero in ["rabbit","eren"] else 150.))
   var object_gate: bool=w.objects.any(func(o):return o.kind=="gate" and not bool(o.active) and float(o.x)-x>0. and float(o.x)-x<100.)
-  var jump: bool=(danger or flyer or gap or (object_gate and target.is_empty())) and w.time-last_jump>.85
+  var jump: bool=(danger or flyer or gap or (object_gate and target.is_empty()) or stalled>.8) and w.time-last_jump>.85
   if w.section=="arena" and int(w.boss.attack)%3==1:jump=false # Outrun the fan; charging would slow the rabbit into it.
   var n:=CampaignRescue.nearest(w)
   if not n.is_empty() and (target.is_empty() or absf(float(target.x)-x)>200.) and w.time-last_cut>1.5 and w.grounded():
@@ -68,6 +68,8 @@ func run_case(hero: String,leaf: String) -> Dictionary:
   w.steer_aim(aim,.02)
   if w.time<settled_until:direction=0.;want_fire=false;jump=false
   if w.rescue_time>0.:direction=0.;want_fire=false;jump=false
+  # A ground target right below a deck cannot be shot from the deck: step off.
+  if not target.is_empty() and not flyer_target(target) and float(target.y)>y+40. and absf(float(target.x)-x)<140.:direction=-1. if float(target.x)>=x else 1.
   # The pier house is entered crouched, as its posture hint asks.
   var crawl: bool=w.section=="fork_one" and (CampaignRoutes.blocked_entry(w) or (CampaignRoutes.low_ceiling(w) and direction>0.))
   w.move_axis=Vector2(direction,1. if crawl else 0.)
