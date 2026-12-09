@@ -34,7 +34,7 @@ func run_case(hero: String,leaf: String) -> Dictionary:
   if not target.is_empty():
    var tid:=str(target.get("id",""))
    if tid!=focus_id or int(target.hp)<focus_hp:focus_id=tid;focus_hp=int(target.hp);focus_since=w.time
-   elif w.time-focus_since>12. and not bool(target.get("mini",false)):ignored[tid]=true
+   elif w.time-focus_since>12. and not bool(target.get("mini",false)) and float(target.x)<=w.length()-650.:ignored[tid]=true # Exit guards are never skipped.
   if not target.is_empty() and absf(float(target.x)-x)<320.:
    direction=signf(float(target.x)-x)
    if flyer_target(target) and absf(float(target.x)-x)<280.:direction=0. if w.facing==int(signf(float(target.x)-x)) else signf(float(target.x)-x)
@@ -49,7 +49,7 @@ func run_case(hero: String,leaf: String) -> Dictionary:
   var comb:=hive_zone(w,x)
   if comb!=0.:direction=comb
   var danger:=w.bullets.any(func(b):return b.owner=="enemy" and Vector2(b.p).distance_to(w.player+Vector2(0,-37.))<(230. if hero in ["rabbit","eren"] else 100.))
-  var flyer: bool=not target.is_empty() and float(target.y)<-65. and absf(float(target.x)-x)<450.
+  var flyer: bool=not target.is_empty() and flyer_target(target) and absf(float(target.x)-x)<450.
   var gap: bool=w.pits.any(func(p):return p.x-x>0. and p.x-x<(90. if hero in ["rabbit","eren"] else 150.))
   var object_gate: bool=w.objects.any(func(o):return o.kind=="gate" and not bool(o.active) and float(o.x)-x>0. and float(o.x)-x<100.)
   var jump: bool=(danger or flyer or gap or (object_gate and target.is_empty()) or stalled>.8) and w.time-last_jump>.85
@@ -95,7 +95,7 @@ func run_case(hero: String,leaf: String) -> Dictionary:
   if stalled>90.:print("STALL ",w.player," target ",target.get("kind",""),target.get("id","")," dir ",direction," ignored ",ignored.keys()," objects ",w.objects.filter(func(o):return absf(float(o.x)-x)<400.).map(func(o):return [o.kind,o.x,o.get("active")]));break
  var result: Dictionary={"hero":hero,"route":leaf,"completed":w.completed,"state":w.state,"section":w.section,"x":w.player.x,"y":w.player.y,"weapon":w.weapon,"objects":w.objects.filter(func(o):return not bool(o.active) and absf(float(o.x)-w.player.x)<150.),"hp":w.hp,"boss_hp":w.boss.hp,"seconds":w.time,"retries":retries,"rescues":w.rescued.size(),"stages":stages,"frames":frames,"remaining":w.enemies.filter(func(e):return not bool(e.defeated) and absf(float(e.x)-w.player.x)<800.)}
  print(JSON.stringify(result));return result
-func flyer_target(e: Dictionary) -> bool:return float(e.y)<-65.
+func flyer_target(e: Dictionary) -> bool:return float(e.y)<-65. and not CampaignWardens.applies(e) # A Warden on its deck is not a flier.
 func hive_zone(w,x: float) -> float:
  for e in w.enemies:
   if str(e.get("kind",""))!=CampaignHive.KIND or bool(e.defeated):continue
@@ -122,7 +122,8 @@ func junction_inputs(w: AionCampaignWorld, leaf: String) -> Vector3:
    elif foot.x>=next_step.position.x-62.:inputs.z=1.
  elif not upper and w.section=="fork_one":
   inputs.y=1. if foot.x>620. and foot.x<1208. and foot.y>35. else 0.
-  if leaf=="causeway" and foot.x>=1200. and foot.y>2. and w.grounded():inputs.z=1.
+  # Jump once clear of the crawlway; Down+Jump inside it is a drop, not a jump.
+  if leaf=="causeway" and foot.x>=1212. and foot.y>2. and w.grounded():inputs.z=1.;inputs.y=0.
  return inputs
 
 func expected_stages(leaf: String) -> Array:

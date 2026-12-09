@@ -16,6 +16,8 @@ func check(ok: bool,label: String) -> void:
 func _initialize() -> void:
 	world_checks()
 	leech_checks()
+	warden_checks()
+	causeway_checks()
 	g=AionCampaignGame.new();g.launch_on_ready=true
 	root.add_child(g)
 
@@ -64,6 +66,66 @@ func leech_checks() -> void:
 		var floor: float=c.floor_at(deck.get_center().x)
 		if CampaignGround.has_floor(floor) and floor<0. and deck.position.y>floor-6. and not CampaignGround.guarded(c,deck):buried+=1
 	check(buried==0,"no empty canopy deck is drawn inside the hill")
+
+## 0.85: a player who holds fire at the terrace Warden from close range used
+## to empty the pistol on its closed armour and leave it on 1-4 HP.
+func warden_fight(hero: String,dist: float,dt: float) -> Dictionary:
+	var w:=AionCampaignWorld.new();w.prewarm_art=false;w.begin(hero);w.run_seed=7719;w.load_section("terrace")
+	var warden: Dictionary={}
+	for e in w.enemies:
+		if CampaignWardens.applies(e):warden=e
+	w.enemies.assign(w.enemies.filter(func(e):return e==warden))
+	var x: float=float(warden.x)-dist
+	w.player=Vector2(x,w.floor_at(x));w.facing=1;w.aim_direction=Vector2.RIGHT
+	w.attack_press()
+	var t:=0.;var hurt:=false
+	while t<40. and not bool(warden.defeated):
+		var hp:=w.hp
+		w.steer_aim(Vector2.RIGHT,dt);w.step(dt);t+=dt;w.player.x=x
+		if w.hp<hp or w.state!="playing":hurt=true
+	return {"defeated":bool(warden.defeated),"seconds":t,"hurt":hurt}
+
+func warden_checks() -> void:
+	for dt in [1./60.,1./30.]:
+		for dist in [150.,260.]:
+			var r:=warden_fight("sheep",dist,dt)
+			check(bool(r.defeated) and float(r.seconds)<25.,"terrace Warden falls to held fire from %d px at %d fps" % [dist,roundi(1./dt)])
+			check(not bool(r.hurt),"standing fire at the terrace Warden is safe from %d px" % dist)
+	var w:=AionCampaignWorld.new();w.prewarm_art=false;w.begin("sheep");w.run_seed=7719;w.load_section("terrace")
+	var warden: Dictionary={}
+	for e in w.enemies:
+		if CampaignWardens.applies(e):warden=e
+	w.enemies.assign([warden])
+	CampaignWardens.prepare(w,warden)
+	var x: float=float(warden.x)-150.
+	w.player=Vector2(x,w.floor_at(x));w.facing=1;w.aim_direction=Vector2.RIGHT
+	var rounds:=CampaignWeapons.sidearm_stock(w)
+	w.attack_press()
+	for i in 30:
+		warden.warden.phase="wait";warden.wait=9.;warden.recover=0.
+		w.steer_aim(Vector2.RIGHT,1./60.);w.step(1./60.);w.player.x=x
+	w.attack_release()
+	for i in 90:
+		warden.warden.phase="wait";warden.wait=9.;warden.recover=0.
+		w.step(1./60.);w.player.x=x
+	check(CampaignWeapons.sidearm_stock(w)==rounds,"rounds that strike closed Warden armour come back")
+	check(int(warden.hp)==int(warden.max_hp) if warden.has("max_hp") else true,"closed Warden armour still takes no damage")
+
+## The middle stair after the pier house reaches the causeway for every hero.
+func causeway_checks() -> void:
+	for hero in AionCampaignWorld.HEROES:
+		var w:=AionCampaignWorld.new();w.prewarm_art=false;w.begin(hero);w.load_section("fork_one")
+		w.enemies.clear();w.bullets.clear()
+		w.player=Vector2(1230.,CampaignRoutes.LOWER_FLOOR);w.velocity=Vector2.ZERO;w.invulnerable=99.
+		for i in 10:w.step(1./60.)
+		w.move_axis=Vector2.RIGHT;w.jump_press()
+		for i in 6:w.step(1./60.)
+		w.jump_release()
+		var route:=""
+		for i in 900:
+			w.step(1./60.)
+			if w.state!="playing":route=str(w.route.back()) if not w.route.is_empty() else "";break
+		check(route=="causeway","%s reaches the causeway from the middle stair" % hero)
 
 func button(name: String) -> Button:
 	return g.ui.find_child(name,true,false) as Button
