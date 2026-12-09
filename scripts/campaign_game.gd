@@ -99,6 +99,7 @@ var handheld_vibration := -1
 # Focus lost outside live play: show Pause the moment play resumes.
 var pause_when_playing := false
 # The world holds a started or resumed mission (not the briefing's fresh world).
+var quit_on_close := true # tests probe the close-time save without quitting
 var run_live := false
 # Ignore a confirm press for a beat after a mission report opens.
 var report_guard_until := 0
@@ -913,7 +914,7 @@ func _notification(what: int) -> void:
 	elif what==NOTIFICATION_WM_CLOSE_REQUEST:
 		# The front screen turned auto-quit off; the campaign must quit itself.
 		if is_instance_valid(ui) and menu_kind!="briefing" and (run_live or practice_section!=""):save_checkpoint()
-		get_tree().quit()
+		if quit_on_close:get_tree().quit()
 	elif what==NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(ui):go_back()
 	elif what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_WM_WINDOW_FOCUS_IN:application_active=true
 
