@@ -22,6 +22,7 @@ static func release_all(host: AionCampaignGame) -> void:
 	if is_instance_valid(host.stick):host.stick.axis=Vector2.ZERO;host.stick.active=false;host.stick.queue_redraw()
 
 static func capture_report_inputs(host: AionCampaignGame) -> void:
+	host.report_guard_until=Time.get_ticks_msec()+600
 	host.report_touches_down=host.touch_actions.duplicate()
 	if host.stick_touch>=0:host.report_touches_down[host.stick_touch]=true
 	var attack: Dictionary=host.held.get("attack",{})
@@ -137,6 +138,10 @@ static func handle_input(host: AionCampaignGame,event: InputEvent) -> void:
 	var guarded_confirm: bool=result_menu or host.menu_kind in ["continue_offer","dead"]
 	if result_menu and consume_report_pointer(host,event):
 		host.get_viewport().set_input_as_handled();return
+	if result_menu and Time.get_ticks_msec()<host.report_guard_until and event.is_pressed() and ((event is InputEventKey and (event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or event.is_action("ui_accept")))
+			or (event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_X,JOY_BUTTON_START])):
+		# A jump or fire press that lands on the report's first frames is not a choice.
+		host.get_viewport().set_input_as_handled();return
 	if event is InputEventKey and guarded_confirm and event.echo and (event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or event.is_action("ui_accept")):
 		host.get_viewport().set_input_as_handled();return
 	if event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_X,JOY_BUTTON_START]:
@@ -215,7 +220,14 @@ static func handle_input(host: AionCampaignGame,event: InputEvent) -> void:
 			if host.grenade_source=="touch"+str(event.index):update_grenade_drag(host,host.screen_transform.affine_inverse()*event.position)
 			host.get_viewport().set_input_as_handled()
 			return
-		if event.index==host.stick_touch:host.stick.axis=host.stick.value(host.screen_transform.affine_inverse()*event.position);host.stick.queue_redraw();host.get_viewport().set_input_as_handled()
+		var dp: Vector2=host.screen_transform.affine_inverse()*event.position
+		# A thumb held through a section change or respawn picks the stick back up.
+		if host.stick_touch<0 and is_instance_valid(host.stick) and Rect2(host.stick.position,host.stick.size).has_point(dp):
+			host.stick_touch=event.index;host.stick.active=true
+		if event.index==host.stick_touch:host.stick.axis=host.stick.value(dp);host.stick.queue_redraw();host.get_viewport().set_input_as_handled()
+		elif playing and host.actions.has("attack") and host.actions["attack"].hit(dp):
+			# A finger still resting on Fire resumes firing on its next movement.
+			host.touch_actions[event.index]="attack";host.set_action("attack","touch"+str(event.index),true);host.get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		var p: Vector2=host.screen_transform.affine_inverse()*event.position
 		if event.button_index==MOUSE_BUTTON_RIGHT:

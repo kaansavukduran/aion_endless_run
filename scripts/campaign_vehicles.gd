@@ -147,7 +147,10 @@ static func step(w,dt: float) -> void:
 	var gravity:=1700.
 	if kind(w)=="wind" and w.jump_held and w.velocity.y>0.:gravity*=.12
 	var old_foot: float=w.player.y+42.
-	w.velocity.y+=gravity*dt;w.player.y+=w.velocity.y*dt
+	# Same 1/60 s slices as on foot, so a slow phone gets the same mounted jump.
+	var slices:=maxi(1,ceili(dt*60.-.001))
+	for i in slices:
+		w.velocity.y+=gravity*dt/slices;w.player.y+=w.velocity.y*dt/slices
 	var support: float=w.crossing_floor(w.player.x,old_foot,w.player.y+42.,w.velocity.y)
 	var floor: float=support-42.+(24. if float(w.mount.dive)>0. else 0.)
 	if w.player.y>=floor:

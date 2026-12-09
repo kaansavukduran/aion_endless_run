@@ -14,7 +14,7 @@
       "scale": 0.36461659,
       "walk": {
         "path": "assets/keeper-gaits/00-walk.png",
-        "sha256": "f2631eb919fbef870121572028bb4d6a1121d2c9d99622ac81da99be500e80d2",
+        "sha256": "3f3fdedd707dd5956223d252b484679d7c6b18029aaf8c024a7a7e5396fe5c52",
         "frames": [
           {
             "bounds": [
@@ -180,7 +180,7 @@
       "scale": 0.36171123,
       "walk": {
         "path": "assets/keeper-gaits/01-walk.png",
-        "sha256": "16a21161b5776d90bc8501f3e1e0c882338d1b582e613560d8c0c4de5bb34d6f",
+        "sha256": "7b1faa61720bf7bd88fa1b2a9456099c64e1183a2dd154d15bc1ddb19df1ff5f",
         "frames": [
           {
             "bounds": [
@@ -346,7 +346,7 @@
       "scale": 0.37382811,
       "walk": {
         "path": "assets/keeper-gaits/02-walk.png",
-        "sha256": "08d1e568eabe65262d292d49555f40638e0e165c804f56c69705e89d7b024d63",
+        "sha256": "eedb62b39c1b98af5c9382b8526fe6d3da5ebe24bf39af3784e52a62f04d8f85",
         "frames": [
           {
             "bounds": [
@@ -512,7 +512,7 @@
       "scale": 0.36663247,
       "walk": {
         "path": "assets/keeper-gaits/03-walk.png",
-        "sha256": "23c1dcbc53a76bf0ab5c97dacfc28e85e0a836a9295e0b26437072284b93e567",
+        "sha256": "d6c6461ac9cea0c9dc860ba673e27edf2b49ffdf111b820b859d9476efc11f80",
         "frames": [
           {
             "bounds": [
@@ -678,7 +678,7 @@
       "scale": 0.35848951,
       "walk": {
         "path": "assets/keeper-gaits/04-walk.png",
-        "sha256": "d7239e93c5e14b32418c99f21760e99612229bf9100eee4114267ae8955d1439",
+        "sha256": "b660aeb5ff52ee28cd17e0ecff2d871c434cc0e3d2e7b2352d55dfd08825c4c0",
         "frames": [
           {
             "bounds": [
@@ -844,7 +844,7 @@
       "scale": 0.36119708,
       "walk": {
         "path": "assets/keeper-gaits/05-walk.png",
-        "sha256": "f61b020544dab429892b2c5dbe8a672c665e735e68077e4f9d264b3b71a73fd5",
+        "sha256": "2899ba64215266561163c959b76c3c50c610054d343dd26d4684cb6b83c6801e",
         "frames": [
           {
             "bounds": [
@@ -1010,7 +1010,7 @@
       "scale": 0.36670677,
       "walk": {
         "path": "assets/keeper-gaits/06-walk.png",
-        "sha256": "9d6b48867e4305c8df8f34eb0b9808d6716d86e19dc1801b011b16ef67fee2e6",
+        "sha256": "a9a3f52eeae198a1026d6593fb4b0706dbe95779258938862d7323488fc711a6",
         "frames": [
           {
             "bounds": [
@@ -1176,7 +1176,7 @@
       "scale": 0.35362667,
       "walk": {
         "path": "assets/keeper-gaits/07-walk.png",
-        "sha256": "4153376e73d60b70af3183ad4967a3f433ac911f1951addf040a194de820d3f8",
+        "sha256": "074cc83513f3f4ae72983f36c1b650b946b7e302ead669c77494c4c9d2a7ee7d",
         "frames": [
           {
             "bounds": [
