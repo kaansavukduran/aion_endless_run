@@ -91,6 +91,6 @@ func _process(_delta: float) -> bool:
 		check(g.leaving_scene and g.menu_kind=="briefing","leaving practice after a failed save goes to the main menu")
 		DirAccess.remove_absolute("user://campaign.tmp")
 		check(str(ck().get("checkpoint",""))=="relay" and float(ck().get("score",0))==1234.,"the saved mission is untouched")
-		print("campaign review4 fixes: %d checks, %d failures" % [checks,failures])
+		print("RESULT: %d review4 fix checks, %d failures" % [checks,failures])
 		quit(1 if failures>0 else 0)
 	return false
