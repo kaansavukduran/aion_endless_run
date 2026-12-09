@@ -246,6 +246,10 @@ static func settings_change(host: AionCampaignGame,key: String) -> void:
 		"language":
 			var locales: Array=GameText.LANGUAGES
 			host.language=str(locales[(locales.find(host.language)+1)%locales.size()])
+			if OS.has_feature("web"):
+				# The web update offer reads its language from the canvas.
+				var canvas=JavaScriptBridge.get_interface("document").getElementById("canvas")
+				if canvas!=null:canvas.setAttribute("lang",host.language)
 	var cfg:=ConfigFile.new();cfg.load("user://save.cfg");RunnerBrowserSave.restore(cfg);host.options.save_to(cfg)
 	cfg.set_value("prefs","audio",host.audio_enabled)
 	cfg.set_value("prefs","campaign_auto_walk",host.auto_walk)

@@ -345,9 +345,14 @@ func characters() -> void:
 		portrait_ability.name="SelectedAbility"
 		portrait_ability.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		portrait_ability.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		# Measure inside the stage so the UI theme, font and text size apply.
+		stage.add_child(portrait_ability)
+		# A line too wide for the stage steps its font down to fit on one line.
+		var ability_size: int=portrait_ability.get_theme_font_size("font_size")
+		while portrait_ability.get_minimum_size().x>width and ability_size>10:
+			ability_size-=2;portrait_ability.add_theme_font_size_override("font_size",ability_size)
 		if portrait_ability.get_minimum_size().x<=width:
 			portrait_ability_h=portrait_ability.get_minimum_size().y+gap
-			stage.add_child(portrait_ability)
 		else:portrait_ability.free()
 	var tile_h:=floorf((height-head-footer_h-checkpoint_h-portrait_ability_h-row_count*gap)/row_count)
 	if col_count==6:tile_h=minf(tile_h,tile_w+float(h.ui_size(34)))

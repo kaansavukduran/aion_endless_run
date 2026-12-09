@@ -23,7 +23,7 @@ static func backstep_frame(action: String,frame: int) -> int:
 
 static func body_spec(w,throw_elapsed: float=-1.) -> Dictionary:
  if w.character not in M1HeroArt.HEROES and M1HeroArt.has(w.character):return M1HeroArt._provider().body_spec(w,throw_elapsed)
- var action: String='idle_fire';var frame:=0
+ var action: String='idle_fire';var frame:=0;var fallen:=false
  var crouched: bool=w.crouching() or w.charging
  if crouched:
   action=('crouch_walk_back' if w.velocity.x*body_facing(w)<-1. else 'crouch_walk') if absf(w.velocity.x)>1. and not w.charging else 'crouch_fire'
@@ -60,10 +60,10 @@ static func body_spec(w,throw_elapsed: float=-1.) -> Dictionary:
    action='hurt';frame=clampi(int(w.death_time/CampaignLives.impact_duration(w.death_cause)*4.),0,3)
   elif M1HeroActionArt.supports(w.character,'death'):
    action='death';frame=CampaignLives.collapse_frame(w)
-  else:action='crouch_fire';frame=5
+  else:action='crouch_fire';frame=5;fallen=true
  if not w.pose_motion_enabled and not throwing:frame={'death':5,'melee':3,'rescue_cut':3}.get(action,0) # one readable contact pose
  else:frame=backstep_frame(action,frame)
- return {'hero':w.character,'action':action,'frame':frame,'mirror':int(throw_state.direction) if throwing else body_facing(w),'key':'m1-body'}
+ return {'hero':w.character,'action':action,'frame':frame,'mirror':int(throw_state.direction) if throwing else body_facing(w),'key':'m1-body','fallen':fallen}
 static func metrics(w) -> Dictionary:
  var s:=body_spec(w)
  return M1HeroArt.metrics(str(s.hero),str(s.action),int(s.frame))

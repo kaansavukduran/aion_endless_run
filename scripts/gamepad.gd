@@ -48,12 +48,17 @@ func capture_event(event: InputEvent) -> bool:
 		capturing="";host.save_settings();host.rebuild()
 	return true
 
+## The campaign maps the old Roll binding to the grenade (campaign_input.gd).
+func action_label(action: String) -> String:
+	if action=="duck":return AionCampaignText.word(str(host.language),"grenade")
+	return host.text("control_"+action)
+
 func build_settings(column: VBoxContainer) -> void:
 	column.add_child(host.label(host.text("controller"),20))
 	column.add_child(host.wrap_label(host.text("pad_remap_help"),14))
-	if capturing!="":column.add_child(host.wrap_label(host.text("pad_capture") % host.text("control_"+capturing),18,"f8db96"))
+	if capturing!="":column.add_child(host.wrap_label(host.text("pad_capture") % action_label(capturing),18,"f8db96"))
 	for action in DEFAULT_BINDINGS:
-		var option: Button=host.button(host.text("control_"+action)+"  ·  "+binding_name(action),begin_capture.bind(action))
+		var option: Button=host.button(action_label(action)+"  ·  "+binding_name(action),begin_capture.bind(action))
 		option.name="Bind_"+action
 		column.add_child(option)
 	host.add_toggle(column,"pad_haptics",haptics,func(v):haptics=v;host.save_settings())

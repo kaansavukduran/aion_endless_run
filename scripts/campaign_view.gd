@@ -254,6 +254,8 @@ func draw_world() -> void:
 			continue
 		var recovering: bool = float(e.get("recover",0.))>0. and CampaignEnemies.active_time(e)<=0.
 		var tint := Color("cbd8e8") if recovering and not bool(e.defeated) else Color.WHITE
+		# A non-lethal hit flashes the sprite warm-bright for a moment.
+		if float(e.get("hit_time",0.))>0. and not bool(e.defeated):tint=Color(1.8,1.5,1.35)
 		var attack: bool = enemy_attacking(e)
 		var frame := enemy_frame(e,attack)
 		if CampaignContent.NEW_ENEMIES.has(str(e.kind)):
@@ -323,6 +325,10 @@ func draw_world() -> void:
 	var pose: Dictionary = hero_pose(world.character,absf(world.velocity.x)>1.,not world.grounded(),world.walk_distance,body)
 	var tint := Color.WHITE
 	if world.invulnerable>0.: tint=Color("ffd9ca")
+	if bool(body.get("fallen",false)):
+		# Heroes without drawn hurt/death cels: a bruised, flickering fall.
+		tint=Color("b9879a")
+		if world.state=="dying" and host.motion_enabled and not host.options.reduced_motion and int(world.death_time*12.)%2==1:tint.a=.5
 	if world.state=="respawn":
 		var landing: Vector2=at(world.entry_to)
 		draw_rect(Rect2(landing-Vector2(22.,3.),Vector2(44.,5.)),Color("211b2599"))
@@ -790,4 +796,6 @@ func draw_npcs(mounted_front: bool) -> void:
 				var kind:=str(npc.gift)
 				var supply:=str(ForgeItemBank.SUPPLY_LABELS.get(kind,""))
 				var gift_label: String=host.t(kind) if supply.is_empty() else CampaignFieldUI.text(host,supply)
-				boxed_caption(gift_label,p.x,thanks_at+thanks_size*.55+8.,host.font_size(16))
+				# Stack under the thanks box (its bottom is thanks_at+8) with a 4px gap.
+				var gift_size: int=host.font_size(16)
+				boxed_caption(gift_label,p.x,thanks_at+12.+gift_size,gift_size)

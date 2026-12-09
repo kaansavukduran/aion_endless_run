@@ -65,6 +65,7 @@ func _process(_delta: float) -> bool:
 	if frame==9:
 		g.audio_enabled=false
 		g.menu_kind="style";g.build_ui()
+		g.quit_on_close=false
 		g._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		var d:=ck()
 		check(str(d.checkpoint)=="quay" and int(d.score)==900,"closing from a briefing menu keeps the saved run")
