@@ -545,7 +545,12 @@ func build_touch() -> void:
 	if touch_landscape():
 		# Beside the stick, inside the control band: it never covers the field.
 		hint.position=Vector2(stick.size.x+10.,stick.size.y-hint.get_combined_minimum_size().y-6.)
-	else:hint.position=Vector2(0,-hint.get_combined_minimum_size().y-4.)
+	else:
+		# Portrait: under the stick (or beside it) so it stays in the touch band
+		# and never covers the hero on a low floor.
+		var hint_h:=hint.get_combined_minimum_size().y
+		var below:=minf(stick.size.y+4.,view_h-stick.position.y-hint_h-2.)
+		hint.position=Vector2(0,below)
 	boost_hint=hint;CampaignFeel.apply_hint(self)
 
 ## Per-frame result hooks: the score count and rank stamp, and the end of a practice section.
@@ -905,7 +910,10 @@ func _notification(what: int) -> void:
 			else:
 				pause_when_playing=menu_kind==""
 				if world.state in CampaignLives.TRANSITIONS:save_checkpoint()
-	elif what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(ui) and menu_kind!="briefing" and (run_live or practice_section!=""):save_checkpoint()
+	elif what==NOTIFICATION_WM_CLOSE_REQUEST:
+		# The front screen turned auto-quit off; the campaign must quit itself.
+		if is_instance_valid(ui) and menu_kind!="briefing" and (run_live or practice_section!=""):save_checkpoint()
+		get_tree().quit()
 	elif what==NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(ui):go_back()
 	elif what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_WM_WINDOW_FOCUS_IN:application_active=true
 

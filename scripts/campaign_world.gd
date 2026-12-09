@@ -596,7 +596,7 @@ func damage_enemy(e: Dictionary, amount: int, style: String="") -> void:
 	if CampaignWardens.applies(e) and not CampaignWardens.exposed(e):return
 	if int(e.get("armour",0))>0 and style!="flame_dash":e.armour=int(e.armour)-1;e.flash=.25;pending_events.append("armour_hit");return
 	e.hp = int(e.hp)-amount
-	if int(e.hp) > 0: return
+	if int(e.hp) > 0: e.hit_time=.1; return
 	e.defeated = true; e.dead_age = 0.
 	CampaignStyle.defeat(self,e,500 if bool(e.mini) else (400 if bool(e.get("heavy",false)) else 100),style)
 	CampaignRoutes.reward_causeway_patrol(self,str(e.id))
@@ -749,6 +749,7 @@ func step_enemies(dt: float) -> void:
 		if absf(float(e.x)-player.x)>780. and not bool(e.active): continue
 		e.active = true; e.age = float(e.age)+dt
 		e.flash=maxf(0.,float(e.get("flash",0.))-dt)
+		e.hit_time=maxf(0.,float(e.get("hit_time",0.))-dt)
 		if CampaignGroundShooters.step(self,e,dt):continue
 		if e.kind == "crow":
 			CampaignEnemies.step_crow(self, e, dt)
