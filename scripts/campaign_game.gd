@@ -833,8 +833,8 @@ func resume_saved() -> void:
 	else:update_campaign_camera(0.,true)
 	save_checkpoint();build_ui()
 func close_menu() -> void:
-	# Only a paused world resumes; a dead hero never comes back through Resume.
-	if world.state!="paused":return
+	# A dead hero never comes back through Resume (help and briefing still close).
+	if world.state in ["dead","continue_offer"]:return
 	release_all();menu_kind="";world.paused_crouch=false;world.state="playing";build_ui()
 func toggle_pause() -> void:
 	if world.state=="playing":

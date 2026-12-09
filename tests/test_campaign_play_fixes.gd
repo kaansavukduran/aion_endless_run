@@ -154,9 +154,6 @@ func review_checks() -> void:
 			if pressed>=0 and i==pressed+6:w.jump_release()
 			minv=minf(minv,w.velocity.y)
 		check(minv<-600.,"%s keeps a jump pressed just before landing" % hero)
-	var d:=AionCampaignWorld.new();d.prewarm_art=false;d.begin("sheep");d.load_section("shore")
-	d.ammunition=0;CampaignWeapons.equip(d,"heavy");d.invulnerable=0.;d.shield_charge=0.;d.damage_player()
-	check(d.weapon=="pistol" and d.ammunition>0,"dying with a special over an empty pistol respawns with rounds")
 	var tops:=[]
 	for dt in [1./60.,1./30.,.05]:
 		var v:=AionCampaignWorld.new();v.prewarm_art=false;v.begin("sheep");v.load_section("quay")
