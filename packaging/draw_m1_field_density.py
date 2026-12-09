@@ -123,14 +123,14 @@ def field_families(bank, sources):
 
 def registered_pickups(entries):
     assets = json.loads((ASSETS / "FORGE-ITEMS-PROVENANCE.json").read_text())
-    supply_sheet = Image.open(ROOT / "docs/art-source/m1-field-supply-keys.png").convert("RGBA")
-    cuts = (0, round(supply_sheet.width*.306), round(supply_sheet.width*.68), supply_sheet.width)
-    supplies = {}
-    for i, name in enumerate(("heal","repair","shield")):
-        crop = supply_sheet.crop((cuts[i],0,cuts[i+1],supply_sheet.height))
-        crop.putalpha(crop.getchannel("A").point(lambda a: 255 if a>=190 else 0))
-        supplies[name] = crop.crop(crop.getbbox())
     with Image.open(ASSETS / "forge-items.png") as source:
+        # A keeper's pack contains the very same ordnance as the loose pickup.
+        single = visible_drawing(source, assets["frames"]["grenade"])
+        twin = Image.new("RGBA", (single.width * 2 + 2, single.height))
+        twin.alpha_composite(single)
+        twin.alpha_composite(single, (single.width + 2, 0))
+        supplies = {"heal": single, "repair": twin,
+                    "shield": visible_drawing(source, assets["frames"]["power"])}
         atlas = Image.new("RGBA", (768, 512))
         for kind, entry in entries.items():
             drawing = supplies[kind] if kind in supplies else visible_drawing(source, assets["frames"][kind])

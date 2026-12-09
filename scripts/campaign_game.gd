@@ -30,6 +30,8 @@ const GRENADE_SOUNDS := {
 	"boss_charge_warning":preload("res://assets/audio/root-charge.wav")
 }
 const ENCOUNTER_SOUNDS := {
+	"boss_phase_2":"res://assets/audio/m1-boss-phase-2.wav",
+	"boss_phase_3":"res://assets/audio/m1-boss-phase-3.wav",
 	"boss_wave":"res://assets/audio/m1-finale-forge-wave.wav",
 	"boss_wave_echo":"res://assets/audio/m1-finale-forge-echo.wav",
 	"boss_eruption":"res://assets/audio/m1-finale-forge-eruption.wav",
@@ -437,9 +439,9 @@ func build_ui() -> void:
 	buttons.clear();actions.clear(); menu=null
 	hud_panel=CampaignHUD.new();hud_panel.host=self;hud_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(hud_panel);hud_panel.refresh()
 	var band_height: float=hud_panel.strip_height
-	pause_button=Button.new();pause_button.name="CampaignPause";pause_button.text="II";pause_button.tooltip_text=old("pause");pause_button.add_theme_font_size_override("font_size",font_size(20));ui.add_child(pause_button)
+	pause_button=Button.new();pause_button.name="CampaignPause";pause_button.text="II";pause_button.tooltip_text=old("pause");pause_button.accessibility_name=old("pause");pause_button.add_theme_font_size_override("font_size",font_size(20));ui.add_child(pause_button)
 	var pause_width:=maxf(64.,touch_target())
-	pause_button.position=Vector2(view_w-pause_width-8.,4.);pause_button.size=Vector2(pause_width,maxf(44.,maxf(touch_target(),band_height-8.)));pause_button.pressed.connect(toggle_pause)
+	pause_button.position=Vector2(view_w-pause_width-8.,4.);pause_button.size=Vector2.ONE*pause_width;pause_button.pressed.connect(toggle_pause)
 	subtitle=paragraph("",19);ui.add_child(subtitle);subtitle.position=Vector2(12,band_height+6)
 	var objective_backing:=StyleBoxFlat.new()
 	objective_backing.bg_color=options.color("background")
@@ -447,6 +449,11 @@ func build_ui() -> void:
 	objective_backing.set_content_margin_all(5.)
 	objective_backing.content_margin_left=8.
 	objective_backing.content_margin_right=8.
+	if workshop!=null:
+		objective_backing.bg_color=WorkshopArt.IVORY
+		objective_backing.border_width_left=3
+		objective_backing.border_color=WorkshopArt.GOLD
+		subtitle.add_theme_color_override("font_color",WorkshopArt.INK)
 	subtitle.add_theme_stylebox_override("normal",objective_backing)
 	boss_health=ProgressBar.new();ui.add_child(boss_health);boss_health.show_percentage=false;boss_health.step=0.;boss_health.max_value=world.boss.max_hp
 	boss_health.position=Vector2(12,band_height+6);boss_health.size=Vector2(minf(view_w-24.,340.),10.)
@@ -509,11 +516,16 @@ func build_touch() -> void:
 	var layout:=touch_layout()
 	stick=AionCampaignStick.new();stick.name="CampaignJoystick";stick.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(stick)
 	stick.light=not options.dark
+	stick.workshop_paper=workshop!=null
 	stick.position=layout.stick.position;stick.size=layout.stick.size
 	for key in ["jump","attack","grenade","context"]:
 		var item:=AionCampaignTouch.new();item.name="Campaign_"+key;item.action="shoot" if key=="attack" else key
 		item.caption={"jump":old("control_jump"),"attack":old("control_shoot"),"grenade":t("grenade")}.get(key,"")
 		item.font=ui.theme.default_font;item.palette=options.colors.duplicate();item.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		item.workshop_paper=workshop!=null
+		if item.workshop_paper:
+			item.palette.text=WorkshopArt.INK.to_html(false)
+			item.palette.muted=WorkshopArt.CHALK.to_html(false)
 		item.min_caption_size=min_face_size()
 		if key=="grenade":item.palette.accent=AionCampaignWorld.COLORS[world.character]
 		ui.add_child(item);item.position=layout[key].position;item.size=layout[key].size;actions[key]=item
@@ -690,15 +702,19 @@ func open_workshop_map() -> void:
 func workshop_button(key: String,node_name: String,callback: Callable) -> Button:
 	var button:=Button.new()
 	button.name=node_name;button.text=workshop_word(key)
-	button.add_theme_stylebox_override("normal",options.frame(RunnerInterfaceOptions.Plate.PAPER,8))
-	button.add_theme_color_override("font_color",WorkshopArt.INK)
-	button.add_theme_color_override("font_focus_color",WorkshopArt.INK)
+	for state in ["normal","hover","pressed","hover_pressed"]:
+		var paper:=options.frame(RunnerInterfaceOptions.Plate.PAPER,8)
+		if state=="hover":paper.modulate_color=Color("fff5df")
+		elif state!="normal":paper.modulate_color=Color("dfc398")
+		button.add_theme_stylebox_override(state,paper)
+	for color_name in ["font_color","font_focus_color","font_hover_color","font_pressed_color","font_hover_pressed_color"]:
+		button.add_theme_color_override(color_name,WorkshopArt.INK)
 	button.add_theme_font_size_override("font_size",font_size(16))
 	button.pressed.connect(callback);ui.add_child(button);buttons.append(button)
 	return button
 
 func build_workshop_controls() -> void:
-	workshop_title=paragraph("",19)
+	workshop_title=headline("",24)
 	workshop_title.add_theme_color_override("font_color",WorkshopArt.INK)
 	workshop_title.add_theme_color_override("font_outline_color",WorkshopArt.IVORY)
 	workshop_title.add_theme_constant_override("outline_size",3)
@@ -711,7 +727,6 @@ func build_workshop_controls() -> void:
 	workshop_portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	ui.add_child(workshop_portrait)
 	workshop_go=workshop_button("return" if workshop_return!=null else "go","WorkshopGo",finish_workshop)
-	options.primary_button(workshop_go,8)
 	workshop_advanced=workshop_button("advanced","WorkshopAdvanced",func():
 		if workshop.at_bench(world) and not workshop.advanced: workshop.start_advanced(world))
 	workshop_map=workshop_button("map","WorkshopRouteBoard",open_workshop_map)
@@ -733,7 +748,7 @@ func workshop_input_hint() -> String:
 			"move","down":return "LS" + (" ↓" if action_name=="down" else " ↔")
 			"context":return str(pad.NAMES[interact_binding()])
 			"grenade":return pad.binding_name("duck")
-			"shoot":return "RS · "+pad.binding_name("shoot") if workshop.lesson=="high" else pad.binding_name("shoot")
+			"shoot":return "RS · "+pad.binding_name("shoot") if workshop.hint_key(world)=="high" else pad.binding_name("shoot")
 			_:return pad.binding_name(action_name)
 	if touch_mode and active_input=="touch":
 		if workshop.lesson=="jump":return "← → · "+old("control_jump")
@@ -741,14 +756,14 @@ func workshop_input_hint() -> String:
 		match action_name:
 			"jump":return old("control_jump")
 			"grenade":return t("grenade")
-			"shoot":return "↑ · "+old("control_shoot") if workshop.lesson=="high" else old("control_shoot")
+			"shoot":return "↑ · "+old("control_shoot") if workshop.hint_key(world)=="high" else old("control_shoot")
 			"context":return t("board" if workshop.lesson=="board" else ("exit_vehicle" if workshop.lesson=="dismount" else ("skill_roll" if world.character=="armadillo" else ("skill_tongue" if world.frog_meal.is_empty() else "skill_spit"))))
 			"boost":return t("boost")
 			"down":return "↓"
 			_:return "←  →"
 	if workshop.lesson=="jump":return "A / D · Space"
 	if workshop.lesson=="moving_fire":return "A / D + F"
-	return str({"move":"A / D", "jump":"Space", "down":"S / ↓", "boost":"Shift", "shoot":"W / ↑ + F" if workshop.lesson=="high" else "F", "grenade":"G", "context":"E"}.get(action_name,""))
+	return str({"move":"A / D", "jump":"Space", "down":"S / ↓", "boost":"Shift", "shoot":"W / ↑ + F" if workshop.hint_key(world)=="high" else "F", "grenade":"G", "context":"E"}.get(action_name,""))
 
 func layout_workshop_controls() -> void:
 	if not is_instance_valid(workshop_go):return
@@ -768,6 +783,8 @@ func layout_workshop_controls() -> void:
 		button.size=Vector2(button.get_combined_minimum_size().x+10.,maxf(hit_height,button.get_combined_minimum_size().y))
 	workshop_go.position=Vector2(view_w-workshop_go.size.x-12.,y)
 	var guide_y:=y+workshop_go.size.y+8.
+	if first_lesson and subtitle.size.x+24.<=workshop_go.position.x:
+		guide_y=title_bottom+8.
 	workshop_portrait.position=Vector2(12.,guide_y)
 	workshop_portrait.size=Vector2(64.,64.)
 	workshop_portrait.visible=not first_lesson
@@ -1092,7 +1109,9 @@ func update_hud() -> void:
 		objective=workshop_input_hint()
 		if workshop.lesson=="jump":
 			if workshop.hint_key(world)=="jump_tap":objective+=" · "+workshop_word("tap_jump")
-			if workshop.quick:objective+="\n"+workshop.coaching(language,world)
+			if workshop.quick:
+				var coaching:=workshop.coaching(language,world)
+				if not coaching.is_empty():objective+="\n"+coaching
 		else:
 			objective=workshop_word(workshop.hint_key(world))+"  ·  "+objective
 			var coaching:=workshop.coaching(language,world)
@@ -1104,8 +1123,6 @@ func update_hud() -> void:
 		objective=field_hud_message()
 	var active_controls: bool=menu_kind=="" and fade<0. and world.state=="playing" and presentation_stage==""
 	pause_button.visible=active_controls
-	var pause_height:=maxf(44.,maxf(touch_target(),hud_panel.strip_height-8.))
-	if not is_equal_approx(pause_button.size.y,pause_height):pause_button.size.y=pause_height
 	var interface_visible:=menu_kind=="" and presentation_stage==""
 	hud_panel.visible=interface_visible and workshop==null
 	boss_health.position.y=hud_panel.strip_height+6.
@@ -1189,7 +1206,7 @@ func field_hud_message() -> String:
 				if world.time<hud_goal_until:
 					hud_goal_until=maxf(hud_goal_until,world.time+world.notice_time+2.5)
 				return t(world.notice)
-	if world.time<hud_goal_until:
+	if world.time<hud_goal_until or goal in ["guard_left","guard_right"]:
 		return region if junction_entry and goal=="fork_goal" else region+" · "+CampaignFieldUI.text(self,goal)
 	return ""
 

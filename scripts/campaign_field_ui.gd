@@ -52,6 +52,17 @@ const TEXT := {
 	"quay_goal":["Kırık İskele’ye ilerle","Reach Broken Quay"],
 	"fork_one_goal":["Kıyı kavşağına ilerle","Reach the coast junction"],
 	"fork_goal":["Fiziksel bir geçit seç","Find a passage"],
+	"hive_goal":["Kovana yukarı nişan al","Aim up at the hive"],
+	"guard_left":["Sola dön · Geçidi tutan düşmanı yen","Turn left · Defeat the exit guard"],
+	"guard_right":["Sağdaki geçit muhafızını yen","Defeat the exit guard on the right"],
+	"water_goal":["Akıntı boyunca Bakır Röle’ye in","Follow the current down to Copper Relay"],
+	"terrace_goal":["Rüzgârla üst teraslara çık","Ride the wind to the upper terraces"],
+	"roots_goal":["Kök kemerinin altındaki bakım izini takip et","Follow the service trail under the roots"],
+	"causeway_goal":["Devriyeyi geç veya ikmali için çatış","Pass the patrol or fight for its cache"],
+	"canopy_goal":["Dallardan servis köprüsüne çık","Climb the branches to the service bridge"],
+	"bomb_single":["Bomba +1","Grenade +1"],
+	"bomb_pair":["Bomba +2","Grenades +2"],
+	"power_cell":["Atış gücü · 8 sn","Firepower · 8 s"],
 	"signal_goal":["Sinyali Bakır Röle’ye kadar izle","Follow the signal to Copper Relay"],
 	"relay_goal":["Sinyalin kaynağına ilerle","Reach the source of the signal"],
 	"arena_goal":["Kök Motoru’nu durdur","Stop the Root Engine"],
@@ -143,17 +154,25 @@ static func layer_key(w) -> String:
 	return "middle"
 
 static func goal_key(w) -> String:
+	if w.section!="arena" and not CampaignRoutes.is_fork(w.section) and w.player.x>=w.length()-300.:
+		var guard: Dictionary=w.exit_guard()
+		if not guard.is_empty():return "guard_left" if float(guard.x)<w.player.x else "guard_right"
 	match w.section:
 		"shore":
 			for keeper in w.rescued:
 				if str(keeper).begins_with("shore:"):return "quay_goal"
 			return "shore_goal"
-		"quay":return "fork_one_goal"
+		"quay":
+			if absf(w.player.x-float(CampaignHive.SECTIONS["quay"]))<650.:
+				for enemy in w.enemies:
+					if enemy.kind==CampaignHive.KIND and not enemy.defeated:return "hive_goal"
+			return "fork_one_goal"
 		"fork_one":
 			if not CampaignRoutes.pump_open(w):
 				if w.activated.has(CampaignRoutes.PUMP_PART_ID):return "pump_hint"
 				if upgrade(w,"insight"):return "arc_route_pump_hint"
 			return "fork_goal"
+		"canopy","causeway","water","terrace","roots":return str(w.section)+"_goal"
 		"fork_two":return "fork_goal"
 		"relay":return "relay_goal"
 		"arena":return "final_clue" if w.completed else "arena_goal"

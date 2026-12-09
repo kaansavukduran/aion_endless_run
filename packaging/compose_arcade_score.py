@@ -133,7 +133,24 @@ def render(name, score, drums):
                    input=buffer.astype("<f4").tobytes(),check=True)
 
 
+def render_phase_breaks(drums):
+    """Short drum calls in the battle score's tempo, played over its continuous loop."""
+    import wave
+    beat = 60 / SCORES["boss-battle"][1]
+    for phase, pattern in [(2, [(0, "tom"), (.5, "tom"), (1, "kick")]),
+                           (3, [(0, "snare"), (.25, "snare"), (.5, "tom"), (.75, "tom"), (1, "kick")])]:
+        pcm = np.zeros(round(RATE * (beat + .4)), dtype="float32")
+        for at, name in pattern:
+            sample = drums[name]
+            start = round(at * beat * RATE)
+            pcm[start:start+len(sample)] += sample * .55
+        with wave.open(str(OUT / f"m1-boss-phase-{phase}.wav"), "wb") as out:
+            out.setparams((1, 2, RATE, 0, "NONE", ""))
+            out.writeframes((np.clip(pcm, -1, 1) * 24576).astype("<i2").tobytes())
+
+
 if __name__=="__main__":
     drums=kit()
+    render_phase_breaks(drums)
     for name,score in SCORES.items():
         render(name,score,drums)

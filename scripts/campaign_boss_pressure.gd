@@ -347,7 +347,7 @@ static func on_phase_change(w,old_phase: int,new_phase: int) -> void:
 	w.boss.wait=maxf(float(w.boss.wait),0.95)
 	for bullet in w.bullets:
 		if bool(bullet.get("boss_shot",false)):bullet.age=99.
-	w.pending_events.append("mechanism")
+	w.pending_events.append("boss_phase_"+str(new_phase))
 
 static func hit(w,bullet: Dictionary,from: Vector2,to: Vector2) -> bool:
 	var boss: Dictionary=w.boss

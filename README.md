@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.84.0 · İskele ve geçitler
+
+Kısa atölyede yukarı ateşi dene. Kanal, teras ve kök kolunda ikmaller ile rota hedefleri ayrışır. Çıkış seni bekletirse görev satırı muhafızın yönünü gösterir. Kök Motoru açıldığında çekirdeğin iki çenesi görünür, yeni evre girerken davul duyulur.
+
 ## 0.83.0 · Baştan sona oynanış onarımı
 
 Telefonda 30 fps'te de zıplama 60 fps'teki kadar yükselir. Koruma süresindeyken çukura düşen kahraman artık çukurun dibinde yürüyüp karşıya fırlamaz; can kaybetmeden yakın kenara geri konur. Bir başparmak çubuktayken ikinci parmakla Duraklat ve Devam düğmelerine basılabilir. Günün Rotası yeniden başlatılınca Günün Rotası olarak kalır. Sekmeye dönünce Devam sayacı bir anda bitmez. Yeniden doğarken çubuğa konan başparmak kahramanı yönlendirir. Engellenen sülük ısırığı artık yavaşlatmaz. "Yeni rekor" yalnızca En iyi puan gerçekten aşılınca görünür. Kanopi'de tepenin içine çizilmiş yürüme yolu tepenin üstüne alındı. Dünya çiziminin işlemci süresi yaklaşık dörtte bir azaldı.

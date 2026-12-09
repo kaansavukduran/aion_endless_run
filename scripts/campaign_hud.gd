@@ -59,8 +59,10 @@ func refresh() -> void:
 	var rescue: String=host.t("keepers")+" %d"%life_rescued
 	var fields: Array=[
 		["life",life],["weapon",active_weapon],["grenade",grenades]]
+	var hull := ""
 	if ridden:
-		fields.append(["vehicle","%s %d/%d"%[host.t(vehicle),int(w.mount.hp),CampaignVehicles.MAX_HP]])
+		hull = "%s %d/%d"%[host.t("vehicle_hull"),int(w.mount.hp),CampaignVehicles.MAX_HP]
+		fields.append(["vehicle",hull])
 	fields.append_array([["reserve",spare],["score",score],["rescues",rescue]])
 	var weapon_icon: Dictionary=host.view.vehicle_pose(vehicle,0,0) if ridden else (items.pose(w.weapon) if w.ammunition>0 else {})
 	rows.clear();rows.append([])
@@ -87,15 +89,14 @@ func refresh() -> void:
 			counter_width=font.get_string_size(rounds,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x+10.*unit
 			width+=counter_width+4.*unit
 		if not icon.is_empty():width+=20.*unit
-		var portraits:=mini(3,life_rescued) if field[0]=="rescues" and point_size<=26 else 0
-		width+=portraits*19.*unit
 		if (used+width>available or (host.portrait and field[0]=="reserve")) and not rows[-1].is_empty():
 			rows.append([]);used=12.
-		rows[-1].append({"kind":field[0],"rounds":rounds,"counter_width":counter_width,"text":value,"advance":width,"icon":icon,"portraits":portraits,"font_size":size_px});used+=width
+		rows[-1].append({"kind":field[0],"rounds":rounds,"counter_width":counter_width,"text":value,"advance":width,"icon":icon,"font_size":size_px});used+=width
 	strip_height=12.+rows.size()*(font.get_height(point_size)+5.)
 	size=Vector2(host.view_w,strip_height)
 	summary=" · ".join([life,host.t("reserve_lives")+" %d"%reserves,host.t("weapon")+" · "+active_weapon,
 		grenades,score,host.t("life_rescues")+" %d"%life_rescued])
+	if ridden:summary+=" · "+hull
 	if w.hp>0:summary+=" · "+host.t("shield_ready" if shield_fill==4 else "shield_charging")
 	queue_redraw()
 
@@ -131,13 +132,6 @@ func _draw() -> void:
 				var icon_size:=raw*icon_side/maxf(raw.x,raw.y)
 				draw_texture_rect(icon.texture,Rect2(Vector2(x-1,y-16.*unit)+(Vector2.ONE*icon_side-icon_size)*.5,icon_size),false)
 				text_x+=20.*unit
-			if int(field.portraits)>0:
-				var npc: Dictionary=host.view.catalogue.pose("rescue-npcs",7,3)
-				var shape: Vector2=npc.texture.get_size()
-				var face:=Rect2(Vector2(shape.x*.15,0.),shape*Vector2(.72,.61))
-				for index in int(field.portraits):
-					draw_texture_rect_region(npc.texture,Rect2(text_x,y-16.*unit,17.*unit,17.*unit),face)
-					text_x+=19.*unit
 			draw_string(font,Vector2(text_x,y),field.text,HORIZONTAL_ALIGNMENT_LEFT,-1,int(field.font_size),tint)
 			if not str(field.rounds).is_empty():
 				var counter_x:=x+float(field.advance)-15.*unit-float(field.counter_width)

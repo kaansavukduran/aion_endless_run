@@ -32,6 +32,16 @@ def registered_variant(source: Path, row: int, standing_height: float, colors: i
     cels = {}
     for gait_index, gait in enumerate(GAITS):
         cels[gait] = []
+        # The source stride covers 7.8 texels per walking cel. Center each
+        # planted half-step on the authored foot to minimize ankle displacement.
+        half_step = FRAMES // 2
+        sole_step = 7.8
+        anchors = []
+        for first in range(0, FRAMES, half_step):
+            support = contacts[gait][first:first + half_step]
+            offsets = [key.get("contact_pixel_x", key["x"]) - i * sole_step
+                       for i, key in enumerate(support)]
+            anchors.append(sum(offsets) / len(offsets))
         for index in range(FRAMES):
             if master:
                 path = master_path
@@ -51,6 +61,24 @@ def registered_variant(source: Path, row: int, standing_height: float, colors: i
             bounds = cel.getchannel("A").getbbox()
             if not bounds or min(bounds[:2]) < 2 or max(bounds[2:]) > CELL - 2:
                 raise ValueError(f"{path}: missing silhouette or transparent sampling gutter")
+            # Anchor the planted sole to its travel arc. Apply the correction
+            # below the knee so the bag, hands and head retain their posing.
+            foot = contacts[gait][index]
+            if foot["foot"] in ("near", "far"):
+                anchor = anchors[index // half_step]
+                x = foot.get("contact_pixel_x", foot["x"])
+                shift = round(anchor + (index % half_step) * sole_step - x)
+                floor_y = round(foot["y"])
+                knee_y = round(foot.get(foot["foot"] + "_knee", (0, (foot["hip"][1] + floor_y) / 2))[1])
+                registered = cel.copy()
+                for y in range(knee_y, CELL):
+                    t = min(1., (y - knee_y) / max(1, floor_y - knee_y))
+                    dx = round(shift * t * t * (3. - 2. * t))
+                    if dx:
+                        registered.paste((0, 0, 0, 0), (0, y, CELL, y+1))
+                        registered.paste(cel.crop((0, y, CELL, y+1)), (dx, y))
+                cel = registered
+                foot["contact_pixel_x"] = x + shift
             cels[gait].append(cel)
 
     samples = Image.new("RGB", (CELL * COLUMNS, CELL * (FRAMES // COLUMNS)))

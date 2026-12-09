@@ -21,8 +21,6 @@ func run_case(hero: String,leaf: String) -> Dictionary:
    CampaignLives.start_entry(w,Rect2(maxf(0.,w.player.x-400.),-420.,1152.,600.));fire=false;settled_until=0.;last_jump=-10.
   if w.state=="respawn":w.step(.02);continue
   if w.state=="travel":w.finish_travel();fire=false;continue
-  if w.state=="fork_one":w.choose_route("water" if leaf=="water" else "canopy");fire=false;continue
-  if w.state=="fork_two":w.choose_route(leaf);fire=false;continue
   if w.state=="victory":w.step(.02);continue
   # Same boss-intro acknowledgement boundary used by the UI.
   if w.section=="arena" and w.player.x>float(w.boss.x)-690.:w.boss.engaged=true
@@ -72,6 +70,11 @@ func run_case(hero: String,leaf: String) -> Dictionary:
   if not target.is_empty() and not flyer_target(target) and float(target.y)>y+40. and absf(float(target.x)-x)<140.:direction=-1. if float(target.x)>=x else 1.
   # The pier house is entered crouched, as its posture hint asks.
   var crawl: bool=w.section=="fork_one" and (CampaignRoutes.blocked_entry(w) or (CampaignRoutes.low_ceiling(w) and direction>0.))
+  if CampaignRoutes.is_fork(w.section):
+   var fork:=junction_inputs(w,leaf)
+   direction=fork.x; crawl=fork.y>0.; jump=fork.z>0. and w.time-last_jump>.32
+   want_fire=true
+   w.steer_aim(Vector2.RIGHT,.02)
   w.move_axis=Vector2(direction,1. if crawl else 0.)
   if want_fire and not fire:w.attack_press();fire=true
   elif not want_fire and fire:w.attack_release();fire=false
@@ -104,14 +107,38 @@ func hive_zone(w,x: float) -> float:
   var hi:=maxf(start,end)+pass_dir*35.+CampaignHive.BLAST_RADIUS+28.
   if x>lo and x<hi:return -pass_dir if absf(x-lo)>absf(hi-x) and pass_dir<0. else (1. if hi-x<x-lo else -1.)
  return 0.
+func junction_inputs(w: AionCampaignWorld, leaf: String) -> Vector3:
+ var foot:=CampaignRoutes.foot(w)
+ var upper:=leaf in ["terrace","roots"] if w.section=="fork_one" else leaf=="terrace"
+ var inputs:=Vector3(1.,0.,0.)
+ if upper and w.grounded() and foot.y>CampaignRoutes.UPPER_FLOOR+1.:
+  var next_step:=Rect2()
+  var stairs:=CampaignRoutes.WALKWAYS if w.section=="fork_one" else CampaignRoutes.SERVICE_WALKWAYS
+  for step: Rect2 in stairs:
+   if foot.y-step.position.y>1. and foot.y-step.position.y<=105.:
+    if next_step.size==Vector2.ZERO or step.position.y>next_step.position.y:next_step=step
+  if next_step.size!=Vector2.ZERO:
+   if foot.x>next_step.end.x-30.:inputs.x=-1.
+   elif foot.x>=next_step.position.x-62.:inputs.z=1.
+ elif not upper and w.section=="fork_one":
+  inputs.y=1. if foot.x>620. and foot.x<1208. and foot.y>35. else 0.
+  if leaf=="causeway" and foot.x>=1200. and foot.y>2. and w.grounded():inputs.z=1.
+ return inputs
+
+func expected_stages(leaf: String) -> Array:
+ var path:=["shore","quay","fork_one"]
+ if leaf in ["roots","terrace"]:path.append_array(["canopy","fork_two"])
+ path.append_array([leaf,"relay","arena"])
+ return path
+
 func run() -> void:
  var heroes: Array=AionCampaignWorld.HEROES
  if OS.get_environment("AION_PLAY_HERO")!="":heroes=[OS.get_environment("AION_PLAY_HERO")]
- var leaves: Array=["water","terrace","roots"]
+ var leaves: Array=["water","causeway","terrace","roots"]
  if OS.get_environment("AION_PLAY_ROUTE")!="":leaves=[OS.get_environment("AION_PLAY_ROUTE")]
  for hero in heroes:
   for leaf in leaves:results.append(run_case(hero,leaf))
  var output:=OS.get_environment("AION_PLAY_RESULTS")
  if output!="":var file:=FileAccess.open(output,FileAccess.WRITE);file.store_string(JSON.stringify(results,"  "))
- var failed:=results.filter(func(r):return not bool(r.completed)).size()
+ var failed:=results.filter(func(r):return not bool(r.completed) or r.stages!=expected_stages(r.route)).size()
  print("RESULT: %d model route completions, %d failures" % [results.size(),failed]);quit(1 if failed else 0)

@@ -2,6 +2,10 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.84.0 · İskele ve geçitler
+
+Kısa atölye ilk hava atışını öğretir. Tek ve çift bomba ikmalleri ile atış güçlendirmesi gerçek ödülü gösterir. Kanal, teras ve kök geçidi kendi hedefini taşır. Çıkıştaki canlı muhafızın yönü HUD’da görünür. Sekiz bekçinin taban kayıtları, Kök Motoru’nun açık çekirdeği ve evre geçiş sesleri yenilendi. Dört rota testi kıyıdan arenaya gerçekten geçilen sahneleri doğrular.
+
 ## 0.83.0 · Baştan sona oynanış onarımı (8 Aralık 2026)
 
 - Yöntem: dört bağımsız kod incelemesi (hareket/dünya, düşman/boss/kurtarma, ana makine/giriş/kayıt, bölüm verisi/çizim maliyeti) ve `tests/play_campaign_expansion.gd` tam görev botu 6 kahraman için 60 ve 30 fps'te. Her düzeltme önce bir sondayla doğrulandı, sonra `tests/test_campaign_play_fixes.gd` içine alındı (eski kodda 14 denetim düşer).

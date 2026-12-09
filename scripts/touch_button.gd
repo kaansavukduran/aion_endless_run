@@ -1,6 +1,7 @@
 class_name RunnerTouchButton
 extends Control
 
+const RESTING_METAL := Color("8e99a6")
 const PLATES := preload("res://assets/interface/lantern-controls.png")
 const GLYPHS := preload("res://assets/interface/lantern-actions.png")
 # Rows carry 24px, 32px and high-density 72px drawings, with their own stride.
@@ -79,8 +80,7 @@ func glyph_region(side: int) -> Rect2:
 	var row:=0 if side==24 else (24 if side==32 else 56)
 	return Rect2(column*side,row,side,side)
 
-func _draw() -> void:
-	if size.x<1. or size.y<1.:return
+func draw_plate() -> void:
 	var pixels:=maxi(2,roundi(size.x*device_scale()))
 	if pixels!=plate_pixels:
 		plate_pixels=pixels
@@ -88,13 +88,18 @@ func _draw() -> void:
 	var region:=plate_region()
 	if not plate_cache.has(region):
 		plate_cache[region]=ImageTexture.create_from_image(plate_image(pixels))
-	draw_texture_rect(plate_cache[region],Rect2(Vector2.ZERO,size),false)
+	var rim:=RESTING_METAL if region.position==Vector2.ZERO else Color.WHITE
+	draw_texture_rect(plate_cache[region],Rect2(Vector2.ZERO,size),false,rim)
+
+func _draw() -> void:
+	if size.x<1. or size.y<1.:return
+	draw_plate()
 	var scale_value:=device_scale()
 	var dip:=Vector2.DOWN*roundf(size.y*.018*scale_value)/scale_value if pressed else Vector2.ZERO
-	var side:=maxf(1.,roundf(size.x*.42*scale_value))
+	var side:=maxf(1.,roundf(size.x*.48*scale_value))
 	var source:=24 if side<31. else (32 if side<52. else 72)
 	var icon_size:=Vector2.ONE*side/scale_value
-	var origin:=(Vector2((size.x-icon_size.x)*.5,size.y*.12)*scale_value).round()/scale_value+dip
+	var origin:=(Vector2((size.x-icon_size.x)*.5,size.y*.075)*scale_value).round()/scale_value+dip
 	var tint:=Color("bbb0ac") if visibly_disabled() else Color.WHITE
 	draw_texture_rect_region(GLYPHS,Rect2(origin,icon_size),glyph_region(source),tint)
 	if font:

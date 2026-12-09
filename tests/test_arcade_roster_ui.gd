@@ -44,6 +44,10 @@ func run():
     var confirm: Button=game.menu_layer.find_child("ConfirmHero",true,false)
     var settings: Button=game.menu_layer.find_child("OpenSettings",true,false)
     check(confirm!=null and settings!=null and confirm.is_visible_in_tree() and settings.is_visible_in_tree(),"Play and Settings have real visible controls")
+    if viewport==Vector2i(1152,648) and scale_value==1.:
+     var ability: Label=game.menu_layer.find_child("SelectedAbility",true,false)
+     check(ability!=null and ability.text==RunnerFrontText.ability_summary(locale,game.character),"Wide roster explains the selected ability in "+locale)
+     check(ability!=null and ability.get_global_rect().end.x<confirm.get_global_rect().position.x,"Ability and start button occupy separate spaces")
     check(game.menu_layer.find_child("NextPage",true,false)==null,"Picker requires no pagination")
  for hero in game.FRIENDS:
   game.select_character(hero)

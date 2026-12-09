@@ -127,6 +127,11 @@ func run():
    crow.windup=CampaignEnemies.CROW_WARNING_SECONDS*[1.,.5,.1][cel]
    check(AionCampaignView.enemy_frame(crow,false)==cel and AionCampaignView.enemy_frame(crow,true)==cel,'Crow telegraph uses its shared warning clock without decorative flight offset')
  check(flight_frames.size()==3,'Crows with identical ages render distinct flight cels')
+ var bounds:=Rect2(0,0,100,100)
+ for pair in [[Vector2(-150,50),Vector2(-20,50)],[Vector2(20,-60),Vector2(80,-5)],[Vector2(120,50),Vector2(180,50)]]:
+  check(AionCampaignView.visible_dive_interval(pair[0],pair[1],bounds)==Vector2.ZERO,"No feathers for a flight entirely outside the camera")
+ for pair in [[Vector2(-50,50),Vector2(150,50)],[Vector2(50,150),Vector2(50,-50)],[Vector2(150,-50),Vector2(-50,150)]]:
+  check(AionCampaignView.visible_dive_interval(pair[0],pair[1],bounds).is_equal_approx(Vector2(.25,.75)),"Only the on-screen portion of an incoming or crossing dive is marked")
  # The approved rescue NPC walking frames are authored LEFT-facing. Check
  # their actual model movement, not the previous mistaken facing==raw-flip
  # assumption. These are isolated physics fixtures, not browser setters.

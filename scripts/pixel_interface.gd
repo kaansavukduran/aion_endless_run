@@ -338,9 +338,20 @@ func characters() -> void:
 	top=maxf(top,settings_height+16.)
 	height=h.view_h-top-24.
 	h.position_control(stage,Vector2((h.view_w-width)*.5,top),Vector2(width,height))
-	var tile_h:=floorf((height-head-footer_h-checkpoint_h-row_count*gap)/row_count)
+	var portrait_ability_h:=0.
+	var portrait_ability: Label
+	if h.portrait and checkpoint.is_empty():
+		portrait_ability=h.label(RunnerFrontText.ability_summary(h.language,h.character),18,"fff0ce")
+		portrait_ability.name="SelectedAbility"
+		portrait_ability.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		portrait_ability.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		if portrait_ability.get_minimum_size().x<=width:
+			portrait_ability_h=portrait_ability.get_minimum_size().y+gap
+			stage.add_child(portrait_ability)
+		else:portrait_ability.free()
+	var tile_h:=floorf((height-head-footer_h-checkpoint_h-portrait_ability_h-row_count*gap)/row_count)
 	if col_count==6:tile_h=minf(tile_h,tile_w+float(h.ui_size(34)))
-	var group_top:=floorf(maxf(0.,height-head-footer_h-checkpoint_h-row_count*(tile_h+gap))*.5)
+	var group_top:=floorf(maxf(0.,height-head-footer_h-checkpoint_h-portrait_ability_h-row_count*(tile_h+gap))*.5)
 	var footer_y:=group_top+head+row_count*(tile_h+gap)
 	h.position_control(heading,Vector2(0.,group_top),Vector2(width,head-12.))
 	var selected: Button
@@ -385,6 +396,9 @@ func characters() -> void:
 			h.position_control(name_label,Vector2(4.,name_y),Vector2(tile_w-8.,name_h))
 		if id==h.character:selected=tile
 	var reserve:=0.
+	if portrait_ability_h>0.:
+		h.position_control(portrait_ability,Vector2(0.,footer_y),Vector2(width,portrait_ability_h-gap))
+		footer_y+=portrait_ability_h
 	if is_instance_valid(resume):
 		h.position_control(checkpoint_label,Vector2(0.,footer_y),Vector2(width,checkpoint_h-6.))
 		footer_y+=checkpoint_h
@@ -396,6 +410,20 @@ func characters() -> void:
 		else:
 			reserve=half_width+gap
 			h.position_control(resume,Vector2(0.,footer_y),Vector2(half_width,footer_h))
+	elif not h.portrait:
+		var summary: Label=h.label(RunnerFrontText.ability_summary(h.language,h.character),21,"fff0ce")
+		summary.name="SelectedAbility"
+		summary.add_theme_color_override("font_outline_color",Color("23202b"))
+		summary.add_theme_constant_override("outline_size",4)
+		summary.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		summary.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		var action_width:=maxf(tile_w*2.+gap,confirm.get_combined_minimum_size().x+16.)
+		if summary.get_minimum_size().x+gap<=width-action_width:
+			reserve=width-action_width
+			stage.add_child(summary)
+			h.position_control(summary,Vector2(4.,footer_y),Vector2(reserve-gap-4.,footer_h))
+		else:
+			summary.free()
 	stage.move_child(confirm,-1)
 	h.position_control(confirm,Vector2(reserve,footer_y),Vector2(width-reserve,footer_h))
 	h.focus_later.call_deferred(selected)
