@@ -52,7 +52,7 @@ const TEXT := {
 	"quay_goal":["Kırık İskele’ye ilerle","Reach Broken Quay"],
 	"fork_one_goal":["Kıyı kavşağına ilerle","Reach the coast junction"],
 	"fork_goal":["Fiziksel bir geçit seç","Find a passage"],
-	"hive_goal":["Kovanın açık peteğine yukarı nişan al","Aim up at the hive’s open comb"],
+	"hive_goal":["Kovana yukarı nişan al","Aim up at the hive"],
 	"guard_left":["Sola dön · Geçidi tutan düşmanı yen","Turn left · Defeat the exit guard"],
 	"guard_right":["Sağdaki geçit muhafızını yen","Defeat the exit guard on the right"],
 	"water_goal":["Akıntı boyunca Bakır Röle’ye in","Follow the current down to Copper Relay"],

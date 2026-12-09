@@ -32,6 +32,16 @@ def registered_variant(source: Path, row: int, standing_height: float, colors: i
     cels = {}
     for gait_index, gait in enumerate(GAITS):
         cels[gait] = []
+        # The source stride covers 7.8 texels per walking cel. Center each
+        # planted half-step on the authored foot to minimize ankle displacement.
+        half_step = FRAMES // 2
+        sole_step = 7.8
+        anchors = []
+        for first in range(0, FRAMES, half_step):
+            support = contacts[gait][first:first + half_step]
+            offsets = [key.get("contact_pixel_x", key["x"]) - i * sole_step
+                       for i, key in enumerate(support)]
+            anchors.append(sum(offsets) / len(offsets))
         for index in range(FRAMES):
             if master:
                 path = master_path
@@ -55,10 +65,9 @@ def registered_variant(source: Path, row: int, standing_height: float, colors: i
             # below the knee so the bag, hands and head retain their posing.
             foot = contacts[gait][index]
             if foot["foot"] in ("near", "far"):
-                start = contacts[gait][index - index % 6]
-                anchor = start.get("contact_pixel_x", start["x"])
+                anchor = anchors[index // half_step]
                 x = foot.get("contact_pixel_x", foot["x"])
-                shift = round(anchor + (index % 6) * 7.8 - x)
+                shift = round(anchor + (index % half_step) * sole_step - x)
                 floor_y = round(foot["y"])
                 knee_y = round(foot.get(foot["foot"] + "_knee", (0, (foot["hip"][1] + floor_y) / 2))[1])
                 registered = cel.copy()
