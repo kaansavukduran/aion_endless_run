@@ -1,3 +1,7 @@
+# 0.88.0 · Üçüncü tur inceleme
+
+Başlangıç `main` commit'i `a2c2f4a`. Üç bağımsız inceleme (bölüm içeriği, görüntü, kayıt/ilerleme) sondalarla doğrulanan dokuz hata buldu; hepsi kapandı ve yeni `campaign_review_fixes` paketi 10 denetimle sabitliyor. `restore()` bölüm madalya sayaçlarını `load_section` sonrasında geri koyar; reddedilen görev kaydı `PROFILE_KEYS` alanlarını korur ve devam önermez; `run_live` olmadan (brifingin taze dünyası) kapanışta görev yazılmaz. Kurtarma yazıları `boxed_caption` ile `font_size` ölçeğinde ve koyu zeminde; çıkış bayrağı sahne katmanına alındı; harita adları çakışınca düğümün üstüne geçer; hareket azaltmada yakın dövüş 3. karede durur. Havza akıntısı ip keserken itmez; kurtarılan karakter katı duvara adım atmaz. Teras'taki gömülü tohum ve platform bilerek bırakıldı (taşımak zırhlı kirpinin atışını bozuyordu).
+
 # 0.87.0 · Android geri tuşu
 
 Başlangıç `main` commit'i `507c432`. `application/config/quit_on_go_back=false`; geri isteği (`NOTIFICATION_WM_GO_BACK_REQUEST`) iki sahnede de Esc yolundan geçer. Görev: oyunda Duraklat, menüde `menu_back`, Game Over/rapor ekranında ana menü, oyun dışı durumda ilk oynanabilir karede Duraklat. Ana sahne: dil seçici, ayarlar, yardım, sonuç, patron listesi bir adım geri; yalnızca ön ekran `quit_game` çağırır (ayarlar kaydedilir). `campaign_host_fixes` 7 denetim.

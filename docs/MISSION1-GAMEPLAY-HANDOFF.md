@@ -2,6 +2,16 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.88.0 · Üçüncü tur inceleme (9 Aralık 2026)
+
+- Kayıt: `section_losses_start` ve `section_best_chain` restore sonrası `enter_section` tarafından sıfırlanıyordu; devam eden oyuncu öldüğü bölümde "temiz" alıp kazandığı "zincir"i kaybediyordu. Düzeldi (CONFIRMED).
+- Profil: görev doğrulaması düşen kayıt `host.saved={}` bırakıyor, ilk kayıt bütün profili siliyordu. Artık `best_score, medals, berries, sections, daily_best, daily_streak, rank_s, cosmetic, cosmetics_seen, performance` korunur, `phase:"dead"` ile devam önerilmez.
+- Kapanış: brifingten açılan Stil/Pratik/yeniden başlat menüsünde pencere kapanınca taze dünya kayıtlı görevin üstüne yazılıyordu. `run_live` bayrağı `begin_new`/`resume_saved` ile açılır, pratik bitince kapanır.
+- Görüntü: kurtarma teşekkürü ve hediye adı 844×390'da ~8 px'ti; artık `font_size(17/16)` ve koyu zemin. Çıkış bayrağı kahraman ve atışların arkasında. 320 px haritada çakışan adlar düğümün üstüne geçer. Hareket azaltmada `melee`/`rescue_cut` 3. kare.
+- Bölüm: su havzası akıntısı (x 5520–6350) 0,6 sn'lik ip kesmede kahramanı 83 px sürükleyip `water:keeper:3` kesimini boşa çıkarıyordu; artık kesim sürerken itmez. fork_one teknisyeni iskele evinin içine (x≈1095) yürüyordu; artık x≈1180'de duvarda durur.
+- Dokunulmayan: Teras `garden_vantage` tohumu ve platformu yokuşun 15–39 px içinde (öldürülebilir; taşımak zırhlı kirpinin atışını bozmuştu). Su sürgüsü yanındaki 5. kurtarmada itme zamanlaması, Teras sarmaşık tehlikesinin bazı tohumlarda çukura düşmesi, eski kayıtlarda kontrol noktalarının düşmana yakınlığı doğrulanmadı.
+- Sweep (CONFIRMED): 11 bölüm × 8 tohum; ulaşılamayan toplanacak, çukurdaki düşman, desteksiz bekçi veya geçilemeyen çıkış muhafızı yok.
+
 ## 0.87.0 · Android geri tuşu (9 Aralık 2026)
 
 - Önce: Godot'nun varsayılan `quit_on_go_back=true` ayarı yüzünden Android geri tuşu görevin ortasında uygulamayı kapatıyordu (yalnızca kontrol noktası kaydı kalıyordu).

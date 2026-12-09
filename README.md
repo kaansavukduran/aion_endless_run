@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.88.0 · Üçüncü tur inceleme
+
+Kaydedip devam edince bölüm madalyaları artık doğru sayılır. Görev kaydı bozulsa bile En iyi puan, madalyalar, çilekler ve seri silinmez. Kurtarılan kızın "Teşekkürler!" ve hediye yazısı telefonda okunur. Bölüm sonundaki bayrak kahramanın önüne çizilmez. Dar ekranda haritadaki adlar birbirine girmez. Hareket azaltma açıkken yakın dövüş vuruşu görünür. Su havzasında akıntı ip kesmeyi boşa çıkarmaz. Teknisyen ayrılırken duvarın içine yürümez.
+
 ## 0.87.0 · Android geri tuşu
 
 Android'de geri tuşu ya da geri hareketi artık oyunu kapatmaz. Görevde oyunu duraklatır, Duraklat ekranında devam ettirir, alt menülerde bir adım geri gider, Game Over ve görev raporunda ana menüye döner. Oyundan yalnızca ana ekrandayken geri basınca çıkılır.
