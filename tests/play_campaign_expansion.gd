@@ -72,9 +72,9 @@ func run_case(hero: String,leaf: String) -> Dictionary:
   var crawl: bool=w.section=="fork_one" and (CampaignRoutes.blocked_entry(w) or (CampaignRoutes.low_ceiling(w) and direction>0.))
   if CampaignRoutes.is_fork(w.section):
    var fork:=junction_inputs(w,leaf)
-   direction=fork.x; crawl=fork.y>0.; jump=fork.z>0. and w.time-last_jump>.32
+   direction=fork.x; crawl=fork.y>0.; jump=fork.z>0. and w.time-last_jump>.32 and not w.jump_held # a charge jump launches on release
    want_fire=true
-   w.steer_aim(Vector2.RIGHT,.02)
+   w.steer_aim(Vector2(-1. if direction<0. else 1.,0.),.02)
   w.move_axis=Vector2(direction,1. if crawl else 0.)
   if want_fire and not fire:w.attack_press();fire=true
   elif not want_fire and fire:w.attack_release();fire=false
@@ -120,6 +120,8 @@ func junction_inputs(w: AionCampaignWorld, leaf: String) -> Vector3:
   if next_step.size!=Vector2.ZERO:
    if foot.x>next_step.end.x-30.:inputs.x=-1.
    elif foot.x>=next_step.position.x-62.:inputs.z=1.
+ elif not upper and w.section=="fork_two" and not CampaignRoutes.hatch_open(w) and foot.x>CampaignRoutes.HATCH_LOCK_X+150.:
+  inputs.x=-1. # Ran past the root lock: turn back and shoot it open.
  elif not upper and w.section=="fork_one":
   inputs.y=1. if foot.x>620. and foot.x<1208. and foot.y>35. else 0.
   # Jump once clear of the crawlway; Down+Jump inside it is a drop, not a jump.

@@ -2,6 +2,14 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.85.0 · Teras bekçisi ve Geçit rotası (9 Aralık 2026)
+
+- Teras bekçisi: bekçi yalnızca 1,12 sn'lik toparlanma evresinde hasar alır. Kapalıyken zırha çarpan mermiler önceden tükeniyordu, tabanca bitince saldırı bıçağa dönüyor ve yerden bekçiye ulaşılamıyordu. Artık `campaign_world.gd` bu isabette `CampaignWeapons.refund_round` çağırır ve `armour_hit` olayı yayar. Yalnızca tetik başına tek orta mermi (`refundable`) geri gelir; sürüşte ve saçmalarda geri verme yok.
+- Ölçüm (CONFIRMED, `tests/test_campaign_play_fixes.gd`): 6 kahraman × 150/260 px × 60/30 fps; tümü 25 sn sınırının altında, 8–16 sn, hasar yok. Eski kodda 3 denetim düşer. Paket 35 denetim, 0 hata.
+- Geçit rotası: geometri değişmedi; x=1230'da alt zeminden 6 kare zıplayıp sağa yürüyen her kahraman `causeway` dalına girer (denetim her kahraman için).
+- Bot (`tests/play_campaign_expansion.gd`): bekçileri uçan hedefi saymaz; çıkıştan 650 px içindeki muhafızları atlamaz; Geçit kenarında zıplar; şarjlı zıplayıcılarda (tavşan, Eren, kurbağa) tuş basılıyken yeniden basmaz; fork_two'da kapak kapalıyken kilidi geçerse geri dönüp ateş eder. Önceki başarısızlıklar (tavşan/Eren Geçit, tavşan Kökler) bot hatasıydı, oyun hatası değil.
+- Sonuç (CONFIRMED, 60 fps): Su, Teras, Geçit, Kökler × 6 kahraman = 24/24 bitti. Örnek: tavşan Geçit 347 sn, Eren Geçit 392 sn, tavşan Kökler 448 sn.
+
 ## 0.84.0 · İskele ve geçitler
 
 Kısa atölye ilk hava atışını öğretir. Tek ve çift bomba ikmalleri ile atış güçlendirmesi gerçek ödülü gösterir. Kanal, teras ve kök geçidi kendi hedefini taşır. Çıkıştaki canlı muhafızın yönü HUD’da görünür. Sekiz bekçinin taban kayıtları, Kök Motoru’nun açık çekirdeği ve evre geçiş sesleri yenilendi. Dört rota testi kıyıdan arenaya gerçekten geçilen sahneleri doğrular.

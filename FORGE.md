@@ -1,3 +1,7 @@
+# 0.85.0 · Teras bekçisi ve Geçit rotası
+
+Başlangıç `main` commit'i `25ebbcb`. Teras bekçisi kapalı evredeyken zırhına isabet eden ve tetik başına bir tane sayılan orta mermi `CampaignWeapons.refund_round` ile geri verilir (sarsma ve yanal saçmalar geri verilmez); bekçi zayıflatılmadı, oyun zorlaşmadı. Yerde 150 ve 260 px uzaklıktan, 60 ve 30 fps'te, altı kahramanla 54/54 deneme 8–16 sn'de hasarsız biter. Geçit girişi her kahramanla sondalandı: alt zeminden zıplayan herkes `causeway` dalına geçer. Oynanış botu bekçi uçanlarını hedeflemez, çıkış muhafızlarını atlamaz, Geçit kenarında zıplar, şarjlı zıplayıcılarda tuşu bırakmayı bekler ve kapalı kök kapağının kilidine dönüp ateş eder. Sonuç: dört rota (Su, Teras, Geçit, Kökler) altı kahramanla 60 fps'te 24/24 bitti.
+
 ## 0.84.0 · İskele ve geçitler
 
 Kısa atölye ilk hava atışını öğretir. Tek ve çift bomba ikmalleri ile atış güçlendirmesi gerçek ödülü gösterir. Kanal, teras ve kök geçidi kendi hedefini taşır. Çıkıştaki canlı muhafızın yönü HUD’da görünür. Sekiz bekçinin taban kayıtları, Kök Motoru’nun açık çekirdeği ve evre geçiş sesleri yenilendi. Dört rota testi kıyıdan arenaya gerçekten geçilen sahneleri doğrular.
