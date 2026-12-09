@@ -1,6 +1,7 @@
 ## 0.86 host fixes: a thumb held through a section change keeps steering,
 ## losing focus outside live play pauses on return, a failed save never
-## resumes a dead hero, and a stray Space does not skip the mission report.
+## resumes a dead hero, a stray Space does not skip the mission report, and
+## Android back pauses instead of closing the app (0.87).
 extends SceneTree
 
 var checks:=0
@@ -48,6 +49,13 @@ func _process(_delta: float) -> bool:
 		while g.menu_kind=="" and n<600:g._process(1./60.);n+=1
 		check(g.menu_kind=="paused" and g.world.state=="paused","focus lost while dying opens Pause when play resumes")
 		g.close_menu()
+	if frame==113:
+		check(not bool(ProjectSettings.get_setting("application/config/quit_on_go_back",true)),"Android back never closes the app on its own")
+		g.world.state="playing";g.menu_kind=""
+		g._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		check(g.menu_kind=="paused" and g.world.state=="paused","Android back pauses live play")
+		g._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		check(g.menu_kind=="" and g.world.state=="playing","Android back on Pause resumes")
 	if frame==114:
 		DirAccess.make_dir_recursive_absolute("user://campaign.tmp")
 		g.world.attempts_remaining=0;g.world.hp=0;g.world.state="dead";g.menu_kind="";g._process(1./60.)

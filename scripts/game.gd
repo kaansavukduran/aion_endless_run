@@ -7,7 +7,7 @@ const FONT = preload("res://assets/fonts/Jersey10-Regular.ttf")
 var title_font: FontFile=FONT.duplicate()
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.86.0"
+const GAME_VERSION = "0.87.0"
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
 const NORMAL_HEIGHT := 90.0
@@ -896,9 +896,27 @@ func _notification(what: int) -> void:
 		elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED]:front.frozen=false
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		quit_game()
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST]:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		clear_held_controls()
 		pause_run()
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not campaign_started:
+		go_back(true)
+
+## Android back (and Escape): one step back; only the front screen leaves the game.
+func go_back(quit_at_front: bool) -> void:
+	clear_held_controls()
+	if language_picker_open:
+		language_picker_open = false
+		language_picker.hide()
+		web_stamp = ""
+		return
+	if page == "": pause_run()
+	elif page == "paused": resume_run()
+	elif page in ["settings","help"]: show_page(return_page)
+	elif page == "finished": main_menu()
+	elif page == "run_art": cancel_run_art()
+	elif page == "bosses": show_page("characters")
+	elif quit_at_front and page in ["main","characters"]: quit_game()
 
 func select_character(id: String) -> void:
 	if campaign_started:return
@@ -1096,17 +1114,7 @@ func _input(event: InputEvent) -> void:
 		release_boost("touch:" + str(event.index))
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			if language_picker_open:
-				language_picker_open = false
-				language_picker.hide()
-				web_stamp = ""
-				get_viewport().set_input_as_handled()
-				return
-			if page == "": pause_run()
-			elif page == "paused": resume_run()
-			elif page in ["settings","help"]: show_page(return_page)
-			elif page == "finished": main_menu()
-			elif page == "run_art": cancel_run_art()
+			if page != "bosses" or language_picker_open: go_back(false)
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_SPACE and page == "":
 			press_jump("key")

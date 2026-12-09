@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.87.0 · Android geri tuşu
+
+Android'de geri tuşu ya da geri hareketi artık oyunu kapatmaz. Görevde oyunu duraklatır, Duraklat ekranında devam ettirir, alt menülerde bir adım geri gider, Game Over ve görev raporunda ana menüye döner. Oyundan yalnızca ana ekrandayken geri basınca çıkılır.
+
 ## 0.86.0 · Kızların elleri ve ikinci tur onarım
 
 Kurtarılan sekiz kızın yürürken sallanan elinde başparmak artık doğru tarafta. Tavşan, Eren ve kurbağa kenardan kısa bir dokunuşla da zıplar, yere inmeden hemen önce basılan zıplama kaybolmaz. Bekçinin kapalı zırhına çarpan son özel mermi de geri gelir. Araç zıplaması yavaş telefonda da aynı yüksekliğe çıkar. Bölüm geçişinde çubukta duran başparmak hareket ettirmeye devam eder. Ölürken ya da bölüm geçerken uygulamadan çıkınca oyun dönüşte Duraklat ekranıyla açılır. Görev raporu tek bir zıplama tuşuyla geçilmez.

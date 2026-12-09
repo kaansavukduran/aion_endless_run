@@ -1,3 +1,7 @@
+# 0.87.0 · Android geri tuşu
+
+Başlangıç `main` commit'i `507c432`. `application/config/quit_on_go_back=false`; geri isteği (`NOTIFICATION_WM_GO_BACK_REQUEST`) iki sahnede de Esc yolundan geçer. Görev: oyunda Duraklat, menüde `menu_back`, Game Over/rapor ekranında ana menü, oyun dışı durumda ilk oynanabilir karede Duraklat. Ana sahne: dil seçici, ayarlar, yardım, sonuç, patron listesi bir adım geri; yalnızca ön ekran `quit_game` çağırır (ayarlar kaydedilir). `campaign_host_fixes` 7 denetim.
+
 # 0.86.0 · Kızların elleri ve ikinci tur onarım
 
 Başlangıç `main` commit'i `8876097`. Yeniden çizilen bekçi yürüyüşlerinde öndeki sallanan el ters eldi; `packaging/fix_keeper_hands.py` her bekçinin 12 yürüme karesinde eli ön kol ekseni boyunca aynalar ve 1 piksellik dış çizgiyi yeniden çizer, ardından `pack_keeper_gaits.py` paftaları yeniden üretir (kayıt `assets/KEEPER-HANDS.json`; `assets/` içindeki özgün kaynaklar değişmedi). İki bağımsız inceleme ve sondalarla doğrulanan yedi hata kapatıldı: şarjlı zıplayıcılarda kenar ve iniş öncesi basış, son özel merminin zırhtan geri gelmemesi, araç zıplamasının kare hızına bağlı olması (20 fps'te 108,5 → 118,4 px), bölüm geçişinde tutulan çubuk, odak kaybında duraklatma, kayıt hatasında ölü kahramanın Devam ile dirilmesi ve raporun tek tuşla geçilmesi. Oyun zorlaşmadı.

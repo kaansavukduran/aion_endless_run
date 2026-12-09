@@ -575,6 +575,14 @@ func fit_menu(target: PanelContainer) -> void:
 		if is_instance_valid(buttons[i]) and buttons[i].is_visible_in_tree() and not buttons[i].disabled:
 			focus_index=i;buttons[i].grab_focus();break
 
+## Android back: pause live play, step back through menus, leave from end screens.
+func go_back() -> void:
+	if leaving_scene or presentation_stage!="":return
+	if menu_kind!="":
+		if not menu_back() and menu_kind in ["dead","complete"]:return_main()
+	elif world.state=="playing":toggle_pause()
+	else:pause_when_playing=true
+
 func menu_back() -> bool:
 	match menu_kind:
 		"paused":close_menu();return true
@@ -892,6 +900,7 @@ func _notification(what: int) -> void:
 				pause_when_playing=menu_kind==""
 				if world.state in CampaignLives.TRANSITIONS:save_checkpoint()
 	elif what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(ui) and menu_kind!="briefing":save_checkpoint()
+	elif what==NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(ui):go_back()
 	elif what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_WM_WINDOW_FOCUS_IN:application_active=true
 
 func forget_report_inputs() -> void:
