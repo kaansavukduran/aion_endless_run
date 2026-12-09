@@ -21,6 +21,18 @@ static func release_all(host: AionCampaignGame) -> void:
 	if keep_paused_aim:host.world.aim_direction=frozen_aim
 	if is_instance_valid(host.stick):host.stick.axis=Vector2.ZERO;host.stick.active=false;host.stick.queue_redraw()
 
+## Play resumed (travel, respawn, unpause): keys still physically held are
+## picked up again, as the touch stick already is.
+static func resync_keys(host: AionCampaignGame) -> void:
+	for key in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN]:
+		if Input.is_physical_key_pressed(key):host.movement_keys[key]=true
+	host.left_down=host.movement_keys.has(KEY_A) or host.movement_keys.has(KEY_LEFT)
+	host.right_down=host.movement_keys.has(KEY_D) or host.movement_keys.has(KEY_RIGHT)
+	host.up_down=host.movement_keys.has(KEY_W) or host.movement_keys.has(KEY_UP)
+	host.down_down=host.movement_keys.has(KEY_S) or host.movement_keys.has(KEY_DOWN)
+	for key in [KEY_F,KEY_J]:
+		if Input.is_physical_key_pressed(key):host.set_action("attack","key"+str(key),true)
+
 static func capture_report_inputs(host: AionCampaignGame) -> void:
 	host.report_guard_until=Time.get_ticks_msec()+600
 	host.report_touches_down=host.touch_actions.duplicate()
@@ -186,7 +198,11 @@ static func handle_input(host: AionCampaignGame,event: InputEvent) -> void:
 			if event.button_index==host.pad.bindings[key]:host.set_action({"shoot":"attack","duck":"grenade"}.get(key,key),"pad"+str(event.button_index),event.pressed)
 		if event.pressed and event.button_index==host.interact_binding():host.activate_context()
 		host.get_viewport().set_input_as_handled();return
-	if host.menu_kind!="":return
+	if host.menu_kind!="":
+		# poll_pad alone moves menu focus with the stick; the built-in ui_*
+		# stick actions would move it a second time.
+		if event is InputEventJoypadMotion:host.get_viewport().set_input_as_handled()
+		return
 	var playing: bool=host.world.state=="playing"
 	# A thumb already on the stick while the hero re-enters keeps steering.
 	if not playing and not (host.world.state=="respawn" and stick_event(host,event)):host.get_viewport().set_input_as_handled();return

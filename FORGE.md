@@ -1,3 +1,19 @@
+# 0.89.0 · Fourth review round
+
+Fourth whole-game review: three reviewers covered movement and combat, saving and mission flow, and the phone screen and controls; every finding below was reproduced headless before it was fixed.
+
+- Leaving a practice run after a failed save goes to the main menu instead of opening a mission pause whose Save button could overwrite the real saved mission.
+- The practice "Save" retry writes again once storage works, so earned medals and berries are no longer stuck unsaved.
+- Rabbit, Eren and Frog: letting go of a held jump during a rope cut no longer leaps out of it, and a jump pressed just after running off a ledge now leaps (coyote time, as the other heroes already had).
+- An older-format save (no encounter data) restores with foes stepped back from the rally point, so the hero no longer lands on a patrol.
+- Timed traps on solid ground keep 90px clear of pit edges, so a pit jump never lands inside one.
+- Keyboard: a direction or Fire key held through a section change, a respawn or a pause works again without re-pressing.
+- Short landscape phones: the briefing, Controls and Game Over panels scroll when they do not fit.
+- Gamepad: one stick push moves menu focus one step, not two.
+- The campaign text-size setting steps 100/125/150/200% like the main menu (it could reach 225%).
+- The shell craft's touch button says Jump, which is what it does; Turkish font setting reads "Piksel font".
+- New suite `campaign_review4_fixes` (17 checks).
+
 # 0.88.0 · Üçüncü tur inceleme
 
 Başlangıç `main` commit'i `a2c2f4a`. Üç bağımsız inceleme (bölüm içeriği, görüntü, kayıt/ilerleme) sondalarla doğrulanan dokuz hata buldu; hepsi kapandı ve yeni `campaign_review_fixes` paketi 10 denetimle sabitliyor. `restore()` bölüm madalya sayaçlarını `load_section` sonrasında geri koyar; reddedilen görev kaydı `PROFILE_KEYS` alanlarını korur ve devam önermez; `run_live` olmadan (brifingin taze dünyası) kapanışta görev yazılmaz. Kurtarma yazıları `boxed_caption` ile `font_size` ölçeğinde ve koyu zeminde; çıkış bayrağı sahne katmanına alındı; harita adları çakışınca düğümün üstüne geçer; hareket azaltmada yakın dövüş 3. karede durur. Havza akıntısı ip keserken itmez; kurtarılan karakter katı duvara adım atmaz. Teras'taki gömülü tohum ve platform bilerek bırakıldı (taşımak zırhlı kirpinin atışını bozuyordu).

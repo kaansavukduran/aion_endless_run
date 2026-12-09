@@ -235,7 +235,10 @@ static func settings_change(host: AionCampaignGame,key: String) -> void:
 	match key:
 		"theme":host.options.theme_mode=["dark","light","system"][( ["dark","light","system"].find(host.options.theme_mode)+1)%3];host.options.resolve_theme()
 		"font":host.options.font_mode="readable" if host.options.font_mode=="pixel" else "pixel"
-		"text":host.options.text_scale=1. if host.options.text_scale>=2. else host.options.text_scale+.5
+		"text":
+			var sizes:=[1.,1.25,1.5,2.]
+			var at:=sizes.find(host.options.text_scale)
+			host.options.text_scale=sizes[(at+1)%sizes.size()] if at>=0 else 1.
 		"motion":host.options.reduced_motion=not host.options.reduced_motion
 		"audio":host.audio_enabled=not host.audio_enabled
 		"auto_walk":host.auto_walk=not host.auto_walk

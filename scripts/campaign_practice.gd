@@ -172,7 +172,7 @@ static func save_profile(host: AionCampaignGame) -> void:
 		if key.begins_with("map:section:") and not sections.has(key.trim_prefix("map:section:")):
 			sections[key.trim_prefix("map:section:")]=true;changed=true
 	host.saved["sections"]=sections
-	if changed:host.save_ok=host.persist_profile()
+	if changed or not host.save_ok:host.save_ok=host.persist_profile()
 
 static func medal_count(profile: Dictionary,section: String) -> int:
 	var medals=profile.get("medals",{})

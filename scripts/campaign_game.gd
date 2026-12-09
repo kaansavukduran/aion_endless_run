@@ -550,10 +550,10 @@ func build_touch() -> void:
 
 ## Per-frame result hooks: the score count and rank stamp, and the end of a practice section.
 func fit_menu(target: PanelContainer) -> void:
-	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style","briefing","practice"] or (menu_kind=="practice_result" and practice_section!="arena"):
+	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style","briefing","practice","help","dead"] or (menu_kind=="practice_result" and practice_section!="arena"):
 		await get_tree().process_frame
 	if not is_instance_valid(target) or not target.is_inside_tree() or not target.is_visible_in_tree(): return
-	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style","practice"] and target.get_combined_minimum_size().y>view_h-16.:
+	if menu_kind in ["paused","map","equipment","settings","confirm_restart","style","briefing","practice","help","dead"] and target.get_combined_minimum_size().y>view_h-16.:
 		var scroll:=ScrollContainer.new()
 		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.follow_focus=true
@@ -857,7 +857,9 @@ func return_main() -> void:
 	if leaving_scene:return
 	release_all()
 	if run_live and menu_kind!="briefing" and (world.checkpoint_ready or world.completed):save_checkpoint()
-	if not save_ok:
+	# Only a live run (or an open practice) is held back by a failed write;
+	# a stopped practice world is never the saved mission.
+	if not save_ok and (run_live or practice_section!=""):
 		if menu_kind not in ["complete","practice_result","dead","continue_offer"]:menu_kind="paused"
 		build_ui();return
 	leaving_scene=true
@@ -1119,6 +1121,7 @@ func _process(dt: float) -> void:
 	update_hud()
 	telemetry_clock+=dt
 	if telemetry_clock>.1:telemetry_clock=0.;metadata()
+	if world.state=="playing" and last_state!="playing" and menu_kind=="":CampaignInput.resync_keys(self)
 	last_state=world.state
 
 func boss_health_caption() -> String:
@@ -1204,8 +1207,8 @@ func update_hud() -> void:
 			item.disabled=not CampaignGrenade.can_press(world)
 			item.cooldown=world.grenade_time/.55
 		if key=="jump":
-			var diving: bool=bool(world.mount.ridden) and CampaignVehicles.kind(world)=="shell"
-			item.caption=t("dive") if diving else old("control_jump");item.action="dive" if diving else "jump"
+			# The shell craft jumps like every other ride (its dive left in 0.26.2).
+			item.caption=old("control_jump");item.action="jump"
 			item.disabled=MissionHeroAbilities.compact(world)
 		if key=="context":update_touch_context(item,active_controls)
 		if item.visible and (item.visible!=prev_vis or item.pressed!=prev_p or item.action!=prev_act or item.caption!=prev_cap or item.disabled!=prev_dis or item.aiming!=prev_aim or item.lesson_highlight!=prev_hint or not is_equal_approx(item.cooldown,prev_cd)):

@@ -468,6 +468,9 @@ func jump_press() -> void:
 		charging = false
 		charge_time = 0.
 		return
+	if not grounded() and coyote_timer > 0. and jumps == 0 and not bool(mount.ridden) and character in CHARGE_HEROES:
+		# A late press just off a ledge gets the same uncharged leap as a held one.
+		velocity.y = -650.*sqrt(1.75); jumps = 1; air_time = 0.; coyote_timer = 0.; jump_buffer_timer = 0.; return
 	if grounded() or (coyote_timer > 0. and jumps == 0 and not bool(mount.ridden) and character not in CHARGE_HEROES):
 		velocity.y = -650.; jumps = 1; air_time = 0.; coyote_timer = 0.; jump_buffer_timer = 0.; return
 	if character == "aion" and jumps < AION_JUMPS:
@@ -1191,6 +1194,7 @@ func restore(data: Dictionary) -> bool:
 		if roll_charges==0 and roll_cooldown<=0.:roll_charges=MissionHeroAbilities.ROLL_CHARGES
 	if encounter.is_empty():
 		CampaignRecovery.apply(self,rally)
+		CampaignRecovery.clear_landing(self)
 	else:
 		CampaignEncounterSave.apply(self,data,encounter)
 		CampaignEnemies.step_crow_schedule(self, 0.)

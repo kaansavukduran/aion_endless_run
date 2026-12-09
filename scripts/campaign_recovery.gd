@@ -62,6 +62,21 @@ static func apply(w,point: Dictionary) -> void:
 			w.mount.x=x;w.mount.floor_y=w.floor_at(x);w.player.y-=42.
 	w.invulnerable=1.2
 
+## A save without encounter data respawns the whole section around the
+## rally point; foes standing on it step back so the hero lands clear.
+static func clear_landing(w) -> void:
+	var px: float=w.player.x
+	for e in w.enemies:
+		if bool(e.defeated) or bool(e.mini) or str(e.kind)==CampaignHive.KIND:continue
+		var gap: float=float(e.x)-px
+		if absf(gap)>=220.:continue
+		var flying: bool=CampaignContent.flying(str(e.kind))
+		for nx in [px+320.+maxf(gap,0.),px+420.,px+540.]:
+			if nx<w.length()-130. and (flying or CampaignGround.has_floor(w.floor_at(nx))):
+				e.x=nx;e.home=Vector2(nx,float(e.home.y))
+				if not flying:e.y=w.floor_at(nx)
+				break
+
 static func valid(point: Variant,section: String) -> bool:
 	if not point is Dictionary or point.size()>12:return false
 	if point.is_empty():return true

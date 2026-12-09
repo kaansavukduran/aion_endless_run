@@ -155,7 +155,7 @@ static func begin(w) -> bool:
 	if n.is_empty():return false
 	w.rescue_target=str(n.id);w.rescue_time=CUT_SECONDS;w.rescue_contact=false;w.rescue_latched=true
 	w.fire_held=false;w.shot_flash=0.;w.melee_time=0.;w.velocity.x=0.;w.fire_time=CUT_SECONDS
-	w.charging=false;w.charge_time=0.;w.jump_held=false
+	w.charging=false;w.charge_time=0.;w.jump_held=false;w.waiting_to_charge=false;w.jump_hold_before_charge=0.
 	w.pending_events.append("cut")
 	return true
 

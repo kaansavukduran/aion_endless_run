@@ -274,7 +274,7 @@ static func populate(w) -> void:
 		w.zones.append({"id":w.section+":flow:late","kind":zone_kind,"x":w.length()*.73,"width":1100.})
 		for i in 3:
 			var hkind: String=("electric" if i%2==0 else "sluice") if w.section=="water" else (("vines" if i%2==0 else "gust") if w.section=="terrace" else ("claw" if i%2==0 else "crystal"))
-			w.hazards.append({"id":w.section+":hazard:"+str(i),"kind":hkind,"x":w.length()*(.41+i*.19),"clock":float(i)*1.3,"phase":0.,"warn":false})
+			w.hazards.append({"id":w.section+":hazard:"+str(i),"kind":hkind,"x":clear_of_pits(w,w.length()*(.41+i*.19)),"clock":float(i)*1.3,"phase":0.,"warn":false})
 	if w.section=="relay":w.spawn_enemy("patrol",w.length()*.65,0.,700)
 	if w.section!="arena":
 		var prop_count: int=5 if is_leaf else 6
@@ -527,3 +527,14 @@ static func step(w,dt: float) -> void:
 	for x in w.bridge_timers:
 		w.bridge_timers[x]=maxf(0.,float(w.bridge_timers[x])-dt)
 		if float(w.bridge_timers[x])<=0.:w.disabled_platforms[x]=true
+
+## A timed trap on solid ground keeps 90px clear of a pit edge, so a pit
+## jump never lands inside it. A trap over a pit stays inert as before.
+static func clear_of_pits(w,x: float) -> float:
+	if not CampaignGround.has_floor(w.floor_at(x)):return x
+	for pit in w.pits:
+		if x>pit.x-90. and x<pit.y+90.:
+			for candidate in ([pit.x-90.,pit.y+90.] if x<(pit.x+pit.y)*.5 else [pit.y+90.,pit.x-90.]):
+				if CampaignGround.has_floor(w.floor_at(candidate)) and not w.pits.any(func(p):return candidate>p.x-90. and candidate<p.y+90.):return candidate
+			return x
+	return x

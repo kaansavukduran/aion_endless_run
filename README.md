@@ -1,5 +1,21 @@
 # Aion Endless Run
 
+## 0.89.0 · Fourth review round
+
+Fourth whole-game review: three reviewers covered movement and combat, saving and mission flow, and the phone screen and controls; every finding below was reproduced headless before it was fixed.
+
+- Leaving a practice run after a failed save goes to the main menu instead of opening a mission pause whose Save button could overwrite the real saved mission.
+- The practice "Save" retry writes again once storage works, so earned medals and berries are no longer stuck unsaved.
+- Rabbit, Eren and Frog: letting go of a held jump during a rope cut no longer leaps out of it, and a jump pressed just after running off a ledge now leaps (coyote time, as the other heroes already had).
+- An older-format save (no encounter data) restores with foes stepped back from the rally point, so the hero no longer lands on a patrol.
+- Timed traps on solid ground keep 90px clear of pit edges, so a pit jump never lands inside one.
+- Keyboard: a direction or Fire key held through a section change, a respawn or a pause works again without re-pressing.
+- Short landscape phones: the briefing, Controls and Game Over panels scroll when they do not fit.
+- Gamepad: one stick push moves menu focus one step, not two.
+- The campaign text-size setting steps 100/125/150/200% like the main menu (it could reach 225%).
+- The shell craft's touch button says Jump, which is what it does; Turkish font setting reads "Piksel font".
+- New suite `campaign_review4_fixes` (17 checks).
+
 ## 0.88.0 · Üçüncü tur inceleme
 
 Kaydedip devam edince bölüm madalyaları artık doğru sayılır. Görev kaydı bozulsa bile En iyi puan, madalyalar, çilekler ve seri silinmez. Kurtarılan kızın "Teşekkürler!" ve hediye yazısı telefonda okunur. Bölüm sonundaki bayrak kahramanın önüne çizilmez. Dar ekranda haritadaki adlar birbirine girmez. Hareket azaltma açıkken yakın dövüş vuruşu görünür. Su havzasında akıntı ip kesmeyi boşa çıkarmaz. Teknisyen ayrılırken duvarın içine yürümez.
