@@ -136,6 +136,8 @@ static func fire(w) -> bool:
 		var b: Dictionary={"p":origin,"v":aim.rotated(angle)*float(spec.speed),"owner":"hero","age":0.,"kind":"vehicle" if riding else w.weapon,"damage":int(spec.damage)+int(float(w.buffs.get("power",0.))>0.),"pierce":int(spec.pierce),"hit":[],"life":float(spec.life),"colour":str(spec.colour),"target":target,"bounces":0}
 		b.start=origin if b.kind=="rocket" else origin-aim*(maxf(32.,absf(offset.x)) if absf(aim.y)<.15 else 32.)
 		if riding:b.hit_radius=12.
+		# One round per trigger pull: only the centre pellet can be handed back.
+		if not riding and is_zero_approx(float(angle)):b.refundable=true
 		if w.workshop_mode and absf(w.velocity.x)>=110.:b.moving_shot=true
 		b.aim=aim
 		w.bullets.append(b);index+=1
@@ -146,6 +148,14 @@ static func fire(w) -> bool:
 		w.ammunition-=1
 		if w.ammunition<=0:switch_to_sidearm(w)
 	return true
+
+## A shot that strikes a closed Warden's armour gives its round back, so
+## holding fire through the guarded phases cannot empty the gun on a Warden.
+static func refund_round(w,b: Dictionary) -> void:
+	if not bool(b.get("refundable",false)) or bool(b.get("refunded",false)):return
+	b.refunded=true
+	if str(b.kind)=="pistol":grant_sidearm(w,1)
+	elif w.weapon==str(b.kind):w.ammunition=int(w.ammunition)+1
 
 static func blast(w,p: Vector2,radius: float,damage: int,colour: String,kind: String="",affect_boss: bool=true) -> void:
 	w.blasts.append({"p":p,"age":0.,"radius":radius,"color":colour,"kind":kind})

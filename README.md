@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.85.0 · Teras bekçisi ve Geçit rotası
+
+Teras bekçisi kapalıyken zırhına çarpan tabanca mermisi geri gelir; bekçi açılana kadar ateş etmek artık mermiyi boşa harcamaz. Yerde duran kahraman bekçiyi 8–16 saniyede, hasar almadan yener. Geçit rotasına altı kahramanın hepsi girebilir ve geçidi baştan sona bitirebilir.
+
 ## 0.84.0 · İskele ve geçitler
 
 Kısa atölyede yukarı ateşi dene. Kanal, teras ve kök kolunda ikmaller ile rota hedefleri ayrışır. Çıkış seni bekletirse görev satırı muhafızın yönünü gösterir. Kök Motoru açıldığında çekirdeğin iki çenesi görünür, yeni evre girerken davul duyulur.
