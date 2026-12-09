@@ -23,7 +23,7 @@ const STRINGS := {
 		"theme_system": "Sistemle aynı",
 		"ui_font": "Arayüz yazısı",
 		"font_system": "Sistem fontu",
-		"font_pixel": "Pixel font",
+		"font_pixel": "Piksel font",
 		"font_readable": "Okunaklı font",
 		"text_size": "Metin boyutu",
 		"size_100": "100%",
