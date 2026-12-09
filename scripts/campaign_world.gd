@@ -387,6 +387,7 @@ func load_section(id: String) -> void:
 	CampaignRhythm.populate(self)
 	CampaignRoutes.clear_open_route_locks(self)
 	CampaignGround.align_world(self)
+	CampaignContent.clear_covers(self)
 	CampaignGround.install_walkways(self)
 	CampaignRoutes.install_shelters(self)
 	CampaignWardens.install(self)

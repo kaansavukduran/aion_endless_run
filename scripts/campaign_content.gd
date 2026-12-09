@@ -503,8 +503,11 @@ static func step(w,dt: float) -> void:
 				for direction in [-1.,1.]:w.bullets.append({"p":Vector2(float(h.x),surface-115.),"v":Vector2(direction*220.,0.),"owner":"enemy","age":0.,"kind":"crystal","damage":1,"pierce":0,"hit":[]})
 			if active and absf(w.player.x-float(h.x))<50.:
 				var above: float=surface-w.player.y
-				if h.kind=="gust" and above>40.:w.player.x-=70.;w.velocity.y=-180.
-				elif h.kind=="sluice" and above<60.:w.player.x-=60.;w.velocity.y=-200.
+				# Like the current, a shove never spoils a rope cut in progress.
+				if h.kind=="gust" and above>40.:
+					if w.rescue_time<=0.:w.player.x-=70.;w.velocity.y=-180.
+				elif h.kind=="sluice" and above<60.:
+					if w.rescue_time<=0.:w.player.x-=60.;w.velocity.y=-200.
 				elif h.kind not in ["gust","sluice","crystal"] and above<90.:
 					if not (h.kind=="electric" and bool(w.mount.ridden) and float(w.mount.get("dive",0.))>0.):w.damage_player("hazard")
 	if not w.hazards.is_empty():w.hazards=w.hazards.filter(func(h):return not bool(h.get("once",false)) or float(h.clock)<4.2)
@@ -538,3 +541,20 @@ static func clear_of_pits(w,x: float) -> float:
 				if CampaignGround.has_floor(w.floor_at(candidate)) and not w.pits.any(func(p):return candidate>p.x-90. and candidate<p.y+90.):return candidate
 			return x
 	return x
+
+## A grounded foe whose body lands inside a field cover can neither be shot
+## nor shoot out; it steps to the nearer side of the cover with floor.
+static func clear_covers(w) -> void:
+	var covers: Array=field_covers(w.section)
+	if covers.is_empty():return
+	for e in w.enemies:
+		if bool(e.defeated) or flying(str(e.kind)):continue
+		for cover in covers:
+			var grown: Rect2=Rect2(cover).grow(24.)
+			if not grown.has_point(Vector2(float(e.x),float(e.y)-30.)):continue
+			var sides: Array=[grown.position.x-16.,grown.end.x+16.]
+			if float(e.x)>grown.get_center().x:sides.reverse()
+			for nx in sides:
+				if CampaignGround.has_floor(w.floor_at(nx)) and not covers.any(func(c):return Rect2(c).grow(24.).has_point(Vector2(nx,w.floor_at(nx)-30.))):
+					e.x=nx;e.y=w.floor_at(nx);e.home=Vector2(nx,float(e.y));break
+			break

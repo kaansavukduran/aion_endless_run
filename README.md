@@ -1,5 +1,21 @@
 # Aion Endless Run
 
+## 0.90.0 · Fifth review round
+
+Fifth whole-game review: enemies and sections, the front end and web shell, and the hero and enemy art. Every finding was reproduced headless or in a rendered frame before it was fixed.
+
+- Desktop: closing the window (close button, Alt+F4, Cmd+Q) quits again during the campaign; it used to be ignored there.
+- The water sluice next to keeper 5 no longer shoves the hero out of a rope cut (it cancelled the cut whenever it fired mid-cut).
+- Foes that never walk (causeway seed, terrace mirror) no longer spawn inside a crate cover, where shots could not reach them or leave it.
+- Heavies and mini-bosses flash on every non-lethal hit, so damage reads on the sprite, not only on the small bar.
+- Rabbit and Eren, who have no drawn death cels, now fall with a bruised, flickering tint instead of freezing in a smiling crouch.
+- Sheep, Rabbit and Eren draw their face over the held gun, as Aion already did, so the pistol no longer looks held in the mouth.
+- The keeper's gift label stacks below her "Thanks!" caption instead of cutting into it.
+- Portrait phones: the sprint hint sits under the stick in the touch band instead of over the hero's legs; the hero ability line on character select is measured with the real font and steps its size down to fit above Start.
+- Controller Settings name the B binding "Grenade", which is what it does in the campaign (it said Roll).
+- Web: changing language inside the campaign also switches the update button's language.
+- New suite `campaign_review5_fixes` (14 checks).
+
 ## 0.89.0 · Fourth review round
 
 Fourth whole-game review: three reviewers covered movement and combat, saving and mission flow, and the phone screen and controls; every finding below was reproduced headless before it was fixed.
