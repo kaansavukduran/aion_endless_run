@@ -3,12 +3,13 @@ config_version=5
 
 [application]
 config/name="Aion Endless Run"
-config/version="0.86.0"
+config/version="0.87.0"
 run/main_scene="res://loading.tscn"
 boot_splash/bg_color=Color(0,0,0,1)
 boot_splash/show_image=false
 config/features=PackedStringArray("4.6", "GL Compatibility")
 config/icon="res://assets/icon.svg"
+config/quit_on_go_back=false
 
 [display]
 window/size/viewport_width=1152

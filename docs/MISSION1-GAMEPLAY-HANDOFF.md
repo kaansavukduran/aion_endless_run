@@ -2,6 +2,12 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.87.0 · Android geri tuşu (9 Aralık 2026)
+
+- Önce: Godot'nun varsayılan `quit_on_go_back=true` ayarı yüzünden Android geri tuşu görevin ortasında uygulamayı kapatıyordu (yalnızca kontrol noktası kaydı kalıyordu).
+- Şimdi: `project.godot` içinde `config/quit_on_go_back=false`. `AionCampaignGame.go_back()`: oynarken Duraklat; açık menüde `menu_back()` (Duraklat → devam, harita/ekipman → Duraklat, ayarlar → önceki, brifing → ana menü); `dead` ve `complete` → ana menü; ölüm/geçiş/boss girişi sırasında `pause_when_playing`. Ana sahne `go_back(true)`: dil seçici kapanır, ayarlar/yardım → önceki sayfa, sonuç → ana menü, patron listesi → karakterler, ön ekran → `quit_game()`. Esc aynı yolu kullanır ama hiç çıkış yapmaz.
+- Test (CONFIRMED, başsız): proje ayarı, oyunda geri → Duraklat, Duraklat'ta geri → devam. Ana sahne sondası: ayarlar ve patron listesinden geri → karakterler. Gerçek Android cihazda denenmedi.
+
 ## 0.86.0 · Kızların elleri ve ikinci tur onarım (9 Aralık 2026)
 
 - Eller: kullanıcı A/B karşılaştırmasında aynalanmış eli seçti. `packaging/fix_keeper_hands.py` ilk karede el maskesini renk kuralıyla bulur, sonraki 11 karede eli bir önceki konumdan izler (alan sapması %20'yi aşarsa önceki el biçimiyle sınırlanır), eli ana eksen boyunca yansıtır, boşalan pikselleri en yakın el dışı pikselle doldurur ve dış çizgiyi yeniden çizer. İkinci kez çalıştırılmaz (`assets/KEEPER-HANDS.json`). Bilinen kusur: 1 numaralı bekçinin 10. karesinde manşete yakın küçük bir leke kalıyor (oyun ölçeğinde 1–2 piksel).
