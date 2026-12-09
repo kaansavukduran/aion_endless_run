@@ -31,7 +31,7 @@ func draw_assists(world,ground: float) -> void:
 			helper_phase="bite"
 			elapsed=clampf(.3-float(a.wait),0.,.3)*CampaignAssists.BITE_DURATION/.3
 		var helper:=CampaignAssistArt.pose({"kind":"owl" if owl else "wolf","phase":helper_phase,
-			"phase_age":elapsed,"age":a.age,"stride":a.get("stride",0.)},host.motion)
+			"phase_age":elapsed,"age":a.age,"stride":a.get("stride",0.)},host.motion,host.interface_options.reduced_motion)
 		draw_assist_pose(helper,Vector2(float(a.x),ground+float(a.y)),1.,int(a.facing))
 		if bool(a.stone):
 			var p:=Vector2(float(a.stone_x),ground+float(a.stone_y))

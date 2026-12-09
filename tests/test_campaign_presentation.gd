@@ -44,6 +44,18 @@ func run() -> void:
 	check(game.hud_panel.shield_fill==0 and game.hud_panel.summary.contains(game.t("shield_charging")),"Spent shield updates the icon and accessible status")
 	game.world.mount.ridden=true;game.world.mount.type="shell";game.update_hud();await process_frame
 	check(game.hud_panel.summary.contains("∞") and not game.hud_panel.summary.contains(game.t("heavy")),"Mounted HUD shows the actual unlimited vehicle weapon rather than stowed hero ammunition")
+	for locale in GameText.LANGUAGES:
+		game.language=locale
+		for vehicle in CampaignVehicles.TYPES:
+			game.world.mount.type=vehicle
+			game.update_hud()
+			var labels:=PackedStringArray()
+			for row in game.hud_panel.rows:
+				for field in row:labels.append(field.text)
+			var vehicle_name:=game.t(vehicle)
+			var hull:=game.t("vehicle_hull")+" %d/%d"%[game.world.mount.hp,CampaignVehicles.MAX_HP]
+			check(vehicle_name!=vehicle and " ".join(labels).count(vehicle_name)==1,"Mounted status names each vehicle once in "+locale)
+			check(hull in labels and game.hud_panel.summary.contains(hull),"Visible and accessible hull condition agree in "+locale)
 	game.world.mount.ridden=false
 	for viewport in [Vector2i(393,873),Vector2i(873,393),Vector2i(1152,648)]:
 		root.size=viewport;await process_frame

@@ -61,6 +61,21 @@ static func overhang_art_rect(viewport: Vector2, camera_x: float, distance: floa
 	var x:=band.end.x-size.x if right else band.position.x
 	return Rect2(roundf(x),roundf(-size.y*.25),size.x,size.y)
 
+static var junction_mist: GradientTexture2D
+
+static func separate_junction_decks(v) -> void:
+	if junction_mist==null:
+		var haze:=Gradient.new()
+		haze.offsets=PackedFloat32Array([0.,.42,.66,1.])
+		haze.colors=PackedColorArray([Color("43526700"),Color("43526754"),Color("43526754"),Color("43526700")])
+		junction_mist=GradientTexture2D.new()
+		junction_mist.width=2
+		junction_mist.height=64
+		junction_mist.fill_to=Vector2(0.,1.)
+		junction_mist.gradient=haze
+	var roof_y: float=v.at(Vector2(0.,CampaignRoutes.UPPER_FLOOR)).y
+	v.draw_texture_rect(junction_mist,Rect2(0.,roof_y-135.,v.scene_w,495.),false)
+
 static func background(v) -> void:
 	var section: String=v.world.section
 	var animated: bool=v.host.motion_enabled and not v.host.options.reduced_motion
@@ -81,6 +96,7 @@ static func background(v) -> void:
 		v.draw_texture_rect_region(_panorama,bounds,crop)
 	else:
 		v.draw_texture_rect(_panorama,bounds,false)
+	if portrait and CampaignRoutes.is_fork(section):separate_junction_decks(v)
 	var slot: int=OVERHANG_SLOT.get(section,-1)
 	if slot>=0:
 		if _overhangs==null:_overhangs=load(OVERHANG_PATH)

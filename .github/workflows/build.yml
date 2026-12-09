@@ -40,6 +40,8 @@ jobs:
       - name: Physics, menus, input and persistence
         run: |
           python3 packaging/run_source_tests.py
+      - name: Finish Mission 1 through each physical junction
+        run: AION_PLAY_HERO=aion AION_PLAY_RESULTS=build/test-results/mission-routes.json godot --headless --script tests/play_campaign_expansion.gd
       - uses: actions/upload-artifact@v4
         if: always()
         with:

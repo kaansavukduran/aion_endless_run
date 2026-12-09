@@ -207,6 +207,12 @@ static func draw_engine(view,moving: bool) -> void:
 			var point:=CampaignBossPressure.port_point(w,i)
 			var hp:=int(ports[i]) if phase==1 else 0
 			draw_piece(view,point,2 if hp<=0 else (1 if armed==i or fired==i else 0),1.,0.,Color.WHITE,.94)
+			if armed==i and hp>0:
+				var aim:=CampaignBossPressure.port_heading(w,point)
+				var nose: Vector2=view.at(point)+aim*28.
+				var across:=aim.orthogonal()*6.
+				view.draw_line(nose+across,nose+aim*9.,LIGHT,3.)
+				view.draw_line(nose-across,nose+aim*9.,LIGHT,3.)
 			if fired==i and hp>0 and moving:draw_sparks(view,view.at(point)+Vector2(-7.,-3.))
 			if hp>0:
 				var p: Vector2=view.at(point)
@@ -220,6 +226,11 @@ static func draw_engine(view,moving: bool) -> void:
 				draw_sparks(view,view.at(point)+burst)
 	if CampaignBossPressure.core_exposed(w):
 		draw_piece(view,core,5 if phase==3 else 4)
+		var center: Vector2=view.at(core).round()
+		for side: float in [-1.,1.]:
+			var jaw:=center+Vector2(23.*side,0.)
+			view.draw_line(jaw+Vector2(0.,-8.),jaw+Vector2(0.,8.),EDGE,3.)
+			view.draw_line(jaw,jaw+Vector2(5.*side,0.),LIGHT,3.)
 		return
 	draw_piece(view,core,SHUTTER_CELS[phase-1])
 	var impact:=float(w.boss.clock)-float(w.boss.get("shield_contact",-5.))

@@ -1,3 +1,7 @@
+## 0.84.0 · İskele ve geçitler
+
+Kısa atölye ilk hava atışını öğretir. Tek ve çift bomba ikmalleri ile atış güçlendirmesi gerçek ödülü gösterir. Kanal, teras ve kök geçidi kendi hedefini taşır. Çıkıştaki canlı muhafızın yönü HUD’da görünür. Sekiz bekçinin taban kayıtları, Kök Motoru’nun açık çekirdeği ve evre geçiş sesleri yenilendi. Dört rota testi kıyıdan arenaya gerçekten geçilen sahneleri doğrular.
+
 # 0.83.0 · Baştan sona oynanış onarımı
 
 Başlangıç `main` commit'i `65a884a`. Dört inceleme ve tam görev bot oyunuyla bulunan hatalar düzeltildi; oyun zorlaşmadı. Zıplama yerçekimi en fazla 1/60 sn'lik dilimlerle hesaplanır (30 fps'te tepe 113,7 → 118,9 px, 60 fps ile aynı). Korumalı çukur düşüşü yakın kenara döner. İkinci parmağın altındaki düğme bırakınca basılır. Yeniden başlatmalar Günün Rotası anahtarını korur. Devam sayacı tek karede en fazla 0,5 sn harcar. Yeniden doğuşta çubuk dokunuşu kaydedilir. Sülük yalnızca isabetli ısırıkta yavaşlatır. Yeni rekor genel En iyi'ye bağlandı. Boş gömülü platformlar tepeye göre yükseltilir. Kahraman gövdesi ve silah yerleşimi karede bir kez hesaplanır, paletler ve önbellek anahtarları ucuzladı: `draw_world` 623–651 → yaklaşık 470–490 µs (başsız, 844×390). Yeni `campaign_play_fixes` paketi 19 denetim içerir. Oynanış botu sekiz yönlü nişan alır, iskele evine eğilerek girer ve görevi yeniden bitirir.

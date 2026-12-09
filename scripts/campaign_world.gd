@@ -1067,11 +1067,19 @@ func step(dt: float,input_dt: float=-1.) -> void:
 		var blocked := false
 		for npc in npcs:
 			if str(npc.get("phase",""))=="thanks" and float(npc.get("thank_age",0.))<1.7:blocked=true
-		if section!="causeway":
-			for e in enemies:
-				if not bool(e.defeated) and (bool(e.mini) or float(e.x)>length()-650.): blocked = true
+		if not exit_guard().is_empty():blocked=true
 		if not blocked:
 			begin_travel(str(STAGES[section].next))
+
+func exit_guard() -> Dictionary:
+	if section=="causeway":return {}
+	var nearest: Dictionary={}
+	for enemy in enemies:
+		if bool(enemy.defeated):continue
+		if not bool(enemy.mini) and float(enemy.x)<=length()-650.:continue
+		if nearest.is_empty() or absf(float(enemy.x)-player.x)<absf(float(nearest.x)-player.x):
+			nearest=enemy
+	return nearest
 
 func life_rescues() -> int:
 	return maxi(0,rescued.size()-rescue_life_start)

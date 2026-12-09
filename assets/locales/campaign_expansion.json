@@ -41,7 +41,9 @@
     "glass_greenhouse": "Glass greenhouse",
     "root_corridor": "Root corridor",
     "crystal_hollow": "Crystal hollow",
-    "drill_chamber": "Drill chamber"
+    "drill_chamber": "Drill chamber",
+    "skimmer": "Lantern skimmer",
+    "vehicle_hull": "Hull"
   },
   "tr": {
     "cut": "Kes",
@@ -85,7 +87,9 @@
     "glass_greenhouse": "Cam Fener Serası",
     "root_corridor": "Karanlık Kök Koridoru",
     "crystal_hollow": "Kristal Oyuğu",
-    "drill_chamber": "Eski Sondaj Odası"
+    "drill_chamber": "Eski Sondaj Odası",
+    "skimmer": "Fener Kızağı",
+    "vehicle_hull": "Gövde"
   },
   "cs": {
     "cut": "Řez",
@@ -129,7 +133,9 @@
     "glass_greenhouse": "Skleněný skleník",
     "root_corridor": "Kořenová chodba",
     "crystal_hollow": "Křišťálová dutina",
-    "drill_chamber": "Vrtná komora"
+    "drill_chamber": "Vrtná komora",
+    "skimmer": "Lucernový kluzák",
+    "vehicle_hull": "Trup"
   },
   "az": {
     "cut": "Kəs",
@@ -173,7 +179,9 @@
     "glass_greenhouse": "Şüşə istixana",
     "root_corridor": "Qaranlıq kök dəhlizi",
     "crystal_hollow": "Kristal oyuğu",
-    "drill_chamber": "Köhnə qazma otağı"
+    "drill_chamber": "Köhnə qazma otağı",
+    "skimmer": "Fənər kirşəsi",
+    "vehicle_hull": "Gövdə"
   },
   "de": {
     "cut": "Lösen",
@@ -217,7 +225,9 @@
     "glass_greenhouse": "Glasgewächshaus",
     "root_corridor": "Wurzelkorridor",
     "crystal_hollow": "Kristallhöhle",
-    "drill_chamber": "Bohrkammer"
+    "drill_chamber": "Bohrkammer",
+    "skimmer": "Laternengleiter",
+    "vehicle_hull": "Rumpf"
   },
   "fr": {
     "cut": "Coupe",
@@ -261,7 +271,9 @@
     "glass_greenhouse": "Serre de verre",
     "root_corridor": "Couloir des racines",
     "crystal_hollow": "Cavité de cristal",
-    "drill_chamber": "Salle de forage"
+    "drill_chamber": "Salle de forage",
+    "skimmer": "Glisseur-lanterne",
+    "vehicle_hull": "Coque"
   },
   "ja": {
     "cut": "切る",
@@ -305,7 +317,9 @@
     "glass_greenhouse": "ガラス温室",
     "root_corridor": "暗い根の通路",
     "crystal_hollow": "水晶の洞",
-    "drill_chamber": "古い掘削室"
+    "drill_chamber": "古い掘削室",
+    "skimmer": "灯火艇",
+    "vehicle_hull": "車体"
   },
   "ko": {
     "cut": "해방",
@@ -349,7 +363,9 @@
     "glass_greenhouse": "유리 온실",
     "root_corridor": "어두운 뿌리 통로",
     "crystal_hollow": "수정 동굴",
-    "drill_chamber": "오래된 굴착실"
+    "drill_chamber": "오래된 굴착실",
+    "skimmer": "등불 썰매",
+    "vehicle_hull": "차체"
   },
   "zh": {
     "cut": "解救",
@@ -393,7 +409,9 @@
     "glass_greenhouse": "玻璃温室",
     "root_corridor": "黑暗根须走廊",
     "crystal_hollow": "水晶洞穴",
-    "drill_chamber": "旧钻探室"
+    "drill_chamber": "旧钻探室",
+    "skimmer": "灯笼滑艇",
+    "vehicle_hull": "车体"
   },
   "es": {
     "cut": "Corta",
@@ -437,7 +455,9 @@
     "glass_greenhouse": "Invernadero de cristal",
     "root_corridor": "Pasillo de raíces",
     "crystal_hollow": "Hueco de cristal",
-    "drill_chamber": "Sala de perforación"
+    "drill_chamber": "Sala de perforación",
+    "skimmer": "Deslizador farol",
+    "vehicle_hull": "Casco"
   },
   "it": {
     "cut": "Taglia",
@@ -481,6 +501,8 @@
     "glass_greenhouse": "Serra di vetro",
     "root_corridor": "Corridoio delle radici",
     "crystal_hollow": "Cavità di cristallo",
-    "drill_chamber": "Sala di trivellazione"
+    "drill_chamber": "Sala di trivellazione",
+    "skimmer": "Slitta lanterna",
+    "vehicle_hull": "Scafo"
   }
 }

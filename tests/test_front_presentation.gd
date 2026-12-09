@@ -152,7 +152,8 @@ func run() -> void:
 				game.language=language;game.interface_options.text_scale=scale_value;game.build_theme();game.ui.theme=game.ui_theme;game.show_page("characters")
 				await settle()
 				var selection: Control=game.menu_layer.find_child("HeroSelection",true,false)
-				check(selection.find_children("*","Label",true,false).size()==game.FRIENDS.size()+1,"Selection shows a heading and one name per portrait "+str(dimensions)+" "+str(scale_value)+" "+language)
+				var extra:=1 if selection.find_child("SelectedAbility",true,false)!=null else 0
+				check(selection.find_children("*","Label",true,false).size()==game.FRIENDS.size()+1+extra,"Selection shows a heading and one name per portrait "+str(dimensions)+" "+str(scale_value)+" "+language)
 				for item in game.menu_layer.find_children("*","Control",true,false):
 					if not item.is_visible_in_tree() or not (item is Button or item is Label or item is RunnerHeroPreview):continue
 					var r: Rect2=item.get_global_rect()

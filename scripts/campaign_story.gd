@@ -128,6 +128,10 @@ static func use_context(w,action: String) -> bool:
 			record(w,"story_lantern_repaired")
 		"arc_isolate_signal":
 			w.activated[RELAY_SWITCH_ID]=true
+			for enemy in w.enemies:
+				if bool(enemy.defeated) or absf(float(enemy.x)-relay_switch_x(w))>580.:continue
+				enemy.wait=maxf(float(enemy.wait),2.8)
+				enemy.windup=0.
 			record(w,"story_relay_signal")
 		_:return false
 	w.pending_events.append("mechanism")

@@ -11,9 +11,9 @@ const GROUND_PATROLS := {
 	"shore":[["gnome",2650.],["beetle",5220.]],
 	"quay":[["lantern_scout",3450.],["gnome",7160.]],
 	"canopy":[["beetle",3110.]],
-	"water":[["cap_lobber",4080.],["leech",11120.]],
-	"terrace":[["lantern_scout",5210.],["vine",10180.]],
-	"roots":[["conductor",5440.],["burrow",10430.]],
+	"water":[["cap_lobber",4080.],["leech",6250.]],
+	"terrace":[["lantern_scout",5210.],["vine",7860.]],
+	"roots":[["conductor",5440.],["burrow",8100.]],
 	"relay":[["cap_lobber",5480.],["beetle",7540.]]
 }
 
@@ -67,7 +67,8 @@ static func populate(w) -> void:
 		var deck: Rect2=decks[1]
 		var id: String=w.section+":high-lane:fruit"
 		if not w.taken.has(id):
-			w.pickups.append({"id":id,"kind":"fruit_4","x":deck.get_center().x,"y":deck.position.y-35.})
+			var reward: String={"water":"pistol_ammo","terrace":"beam","roots":"repair"}.get(w.section,"fruit_4")
+			w.pickups.append({"id":id,"kind":reward,"x":deck.get_center().x,"y":deck.position.y-35.})
 	if CampaignHive.SECTIONS.has(w.section):
 		var x: float=CampaignHive.SECTIONS[w.section]
 		w.spawn_enemy(CampaignHive.KIND,x,-250.,960)

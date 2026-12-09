@@ -167,4 +167,4 @@ static func apply_hint(host: AionCampaignGame) -> void:
 	if not is_instance_valid(host.boost_hint):return
 	host.boost_hint.modulate.a=host.hint_alpha
 	# Hidden controls leave the accessibility tree and QA reads.
-	host.boost_hint.visible=host.hint_alpha>0.
+	host.boost_hint.visible=host.hint_alpha>0. and host.workshop==null

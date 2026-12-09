@@ -54,7 +54,23 @@ func check_compact_upgrade_fonts(game: AionCampaignGame) -> void:
 			await process_frame
 			check_layout(game,"%s %s at 200%% with %s"%[locale,hero,body.get_font_name()])
 
+func check_exit_guidance() -> void:
+	var w:=AionCampaignWorld.new()
+	w.begin("aion")
+	for section in ["water","terrace","roots"]:
+		w.load_section(section)
+		check(CampaignFieldUI.goal_key(w)==section+"_goal","The branch names its own task: "+section)
+		w.player.x=w.length()-100.
+		w.enemies.clear()
+		w.spawn_enemy("seed",w.player.x-485.,0.,99,true)
+		check(CampaignFieldUI.goal_key(w)=="guard_left","Visible direction reaches the blocking guard")
+		w.enemies[0].x=w.player.x+50.
+		check(CampaignFieldUI.goal_key(w)=="guard_right","Guard direction follows its position")
+		w.enemies[0].defeated=true
+		check(w.exit_guard().is_empty() and CampaignFieldUI.goal_key(w)==section+"_goal","Clearing the guard clears its message")
+
 func run() -> void:
+	check_exit_guidance()
 	var game:=AionCampaignGame.new()
 	root.add_child(game)
 	await process_frame

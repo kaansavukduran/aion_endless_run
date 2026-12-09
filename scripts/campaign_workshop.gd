@@ -13,7 +13,7 @@ const KEEPER := "workshop:keeper"
 const STOPS := ["jump", "crawl", "dash", "aim", "high", "punch", "bomb", "rescue", "gift", "hero", "moving_fire"]
 const QUICK_STOPS := ["jump", "aim", "bomb"]
 const QUICK_POSITIONS := {
-	"jump": Vector2(355., -72.), "aim": Vector2(632., -30.),
+	"jump": Vector2(355., -72.), "aim": Vector2(632., -105.),
 	"bomb": Vector2(1030., -30.), "exit": Vector2(QUICK_EXIT, -24.),
 }
 const ADVANCED_STOPS := ["board", "drive", "dismount", "equip", "last_round", "empty"]
@@ -41,7 +41,6 @@ const COPY := {
 	"jump_tap": ["Zıplamaya kısa basıp bırak ve platforma çık", "Tap and release Jump to reach the platform"],
 	"tap_jump": ["Kısa basıp bırak", "Tap and release"],
 	"welcome": ["Önce şu tahtaya çık. Altın işaret sıradaki denemeyi gösterir.", "Start on that plank. The gold marker points to your next exercise."],
-	"quick_welcome": ["Dede · Şu tahtaya çık, sonra hedefleri dene.", "Elder · Jump onto the plank, then try the targets."],
 	"crawl": ["Kirişin altından eğilerek geç", "Crouch under the beam"],
 	"dash": ["Çizgiyi deparla geç", "Sprint across the line"],
 	"aim": ["Öndeki hedefe uzaktan ateş et", "Shoot the target ahead from a distance"],
@@ -58,8 +57,8 @@ const COPY := {
 	"frog": ["Küçük kuklayı yut, aynı tuşla fırlat", "Swallow the small dummy, then press again to spit"],
 	"moving_fire": ["Yürürken son hedefi vur", "Hit the final target while walking"],
 	"exit": ["Çıkış fenerine ilerle", "Walk to the exit lantern"],
-	"board": ["Skimmer’a bin", "Board the skimmer"],
-	"drive": ["Skimmer’la ilerle", "Drive the skimmer forward"],
+	"board": ["Fener Kızağı’na bin", "Board the lantern skimmer"],
+	"drive": ["Fener Kızağı’yla ilerle", "Drive the lantern skimmer"],
 	"dismount": ["Araçtan in", "Dismount"],
 	"equip": ["Yerdeki silahı al", "Pick up the weapon"],
 	"last_round": ["Son mermini ateşle", "Fire your last round"],
@@ -110,7 +109,6 @@ func coaching(language: String, world) -> String:
 	var key := "advanced_exit" if lesson == "exit" and advanced_finished else hint_key(world)
 	if world.player.x >= exit_x() and lesson != "exit": key = "exit_ahead"
 	if quick:
-		if key in ["jump", "jump_tap"]: return word(language, "quick_welcome")
 		return COACHING.exit_ahead[1 if language == "en" else 0] if key=="exit_ahead" else ""
 	if key in ["jump", "jump_tap"]: return word(language, "welcome")
 	return str(COACHING[key][1 if language == "en" else 0]) if COACHING.has(key) else ""
@@ -235,6 +233,7 @@ func hero_practised(world) -> bool:
 
 func hint_key(world) -> String:
 	if lesson == "jump" and world.character in world.CHARGE_HEROES: return "jump_tap"
+	if quick and lesson=="aim":return "high"
 	if lesson == "hero":
 		if world.character == "eren": return "rabbit"
 		if world.character == "frog" and not charged: return "frog_jump"

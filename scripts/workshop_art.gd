@@ -16,7 +16,7 @@ const BROKEN := Rect2(1062,748,412,147)
 const IVORY := Color("f7e5c5")
 const ELDER_CELL := 256
 const ELDER_FLOOR := 250
-const ELDER_ANCHOR := Vector2(231, 0)
+const ELDER_ANCHOR := Vector2(56, 0)
 const CHALK := Color("433a32")
 const FRAME := Color("766452")
 const GOLD := Color("994719")
@@ -151,7 +151,7 @@ static func draw_elder(view, anchor: Vector2, workshop, greeting: bool) -> void:
 	var ground: Vector2 = view.at(anchor)
 	var clock: float = view.world.time
 	var cell := elder_frame(clock, clock-workshop.lesson_started, view.host.motion_enabled and not view.host.options.reduced_motion, greeting)
-	var size:=144.
+	var size:=132.
 	var body := Rect2(-size*.5,-size*ELDER_FLOOR/ELDER_CELL,size,size)
 	view.draw_rect(Rect2(ground + Vector2(-45, -4), Vector2(86, 2)), Color("69523e", .48))
 	view.draw_rect(Rect2(ground + Vector2(-34, -6), Vector2(68, 2)), Color("69523e", .48))

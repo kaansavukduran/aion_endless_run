@@ -463,6 +463,20 @@ func draw_crow_feather(p: Vector2, direction: Vector2) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+# Entry and exit fractions of the actual dive inside the inset playfield.
+static func visible_dive_interval(bird: Vector2, target: Vector2, bounds: Rect2) -> Vector2:
+	var travel := target - bird
+	var interval := Vector2(0., 1.)
+	for axis in 2:
+		if is_zero_approx(travel[axis]):
+			if bird[axis] < bounds.position[axis] or bird[axis] > bounds.end[axis]:return Vector2.ZERO
+			continue
+		var a := (bounds.position[axis] - bird[axis]) / travel[axis]
+		var b := (bounds.end[axis] - bird[axis]) / travel[axis]
+		interval.x = maxf(interval.x, minf(a, b))
+		interval.y = minf(interval.y, maxf(a, b))
+	return interval if interval.y > interval.x else Vector2.ZERO
+
 func draw_crow_warning(e: Dictionary) -> void:
 	if float(e.windup)<=0. or not e.has("dive_aim"):return
 	var path:=CampaignEnemies.crow_strike_remaining(world,e)
@@ -473,14 +487,10 @@ func draw_crow_warning(e: Dictionary) -> void:
 	var reduced: bool=host.options.reduced_motion or not host.motion_enabled
 	var progress:=1.-float(e.windup)/CampaignEnemies.CROW_WARNING_SECONDS
 	var drift:=0. if reduced else smoothstep(0.,1.,progress)*6.
-	# When the camera pans during windup, leave one feather at the visible
-	# entry edge of the real flight line.
-	var start:=bird
-	if bird.x<11. or bird.x>scene_w-11.:
-		var edge:=clampf(bird.x,11.,scene_w-11.)
-		if absf(direction.x)<.01 or (edge-bird.x)/direction.x<0.:return
-		start+=direction*((edge-bird.x)/direction.x)
-	var length:=start.distance_to(end)
+	var bounds := Rect2(Vector2.ZERO, Vector2(scene_w, scene_h)).grow(-11.)
+	var interval := visible_dive_interval(bird, end, bounds)
+	var start := bird.lerp(end, interval.x)
+	var length := bird.distance_to(end) * (interval.y - interval.x)
 	if length>16.:draw_crow_feather(start+direction*minf(20.+drift,length*.35),direction)
 	if length>85.:draw_crow_feather(start+direction*(48.+drift)+direction.orthogonal()*4.,direction)
 	var aim: Vector2=e.dive_aim
@@ -765,5 +775,7 @@ func draw_npcs(mounted_front: bool) -> void:
 		if phase=="thanks" and age<2.4:
 			caption(host.t("thanks"),Vector2(clampf(p.x-48.,8.,scene_w-200.),label_top),17)
 			if age>CampaignRescue.DROP_GIFT:
-				var gift_key: String="power" if npc.gift=="shield" else str(npc.gift)
-				caption(host.t(gift_key),Vector2(clampf(p.x-48.,8.,scene_w-200.),label_top+20.),16)
+				var kind:=str(npc.gift)
+				var supply:=str(ForgeItemBank.SUPPLY_LABELS.get(kind,""))
+				var gift_label: String=host.t(kind) if supply.is_empty() else CampaignFieldUI.text(host,supply)
+				caption(gift_label,Vector2(clampf(p.x-48.,8.,scene_w-200.),label_top+20.),16)

@@ -7,3 +7,5 @@ The menu and workshop use electric keys and mallets. Shore, Quay, the two juncti
 - `fire-*.wav` and `root-charge.wav` are original, code-authored synthesizer effects with no external samples. Each weapon and vehicle triggers its sound on the projectile and muzzle-flash event. The charge alert plays when the danger lane first appears.
 - `sprint-ignite.wav` is the original 420 ms ember and rushing-air cue for Ayça and Eren. Each powered sprint plays it once at ignition.
 - `m1-hive-ready.wav`, `m1-hive-drop.wav`, `m1-hive-splash.wav`, `m1-assist-stone.wav` and `m1-assist-bite.wav` are original synthesized cues under MPL-2.0. Their generator is `packaging/prepare_m1_finale_forge_audio.py`. They trigger on the hive's real windup, release and landing, Ömer's release frame and Melun's bite contact.
+
+The phase-two and phase-three drum calls use the original battle-score kit at 164 BPM. They play once on the corresponding health transition over the running score.

@@ -2,6 +2,7 @@ class_name ForgeItemBank
 extends RefCounted
 const DATA=preload("res://assets/FORGE-ITEMS-PROVENANCE.json")
 const SUPPLY_CELLS := {"heal":0,"repair":1,"shield":2}
+const SUPPLY_LABELS := {"heal":"bomb_single","repair":"bomb_pair","shield":"power_cell"}
 const COLOR_PASS=preload("res://assets/CAMPAIGN-COLOR-PASS.json")
 const PICKUP_SHEET=preload("res://assets/cohesion/pickups.png")
 static var cache: Dictionary={}
