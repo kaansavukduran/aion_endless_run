@@ -189,6 +189,10 @@ func draw_scenery() -> void:
 func draw_world() -> void:
 	if world.workshop_mode:WorkshopArt.draw(self,host.workshop)
 	else:draw_scenery()
+	# The exit flag is scenery: the hero, shots and captions pass in front of it.
+	if world.section!="arena" and not CampaignRoutes.is_fork(world.section):
+		var flag_x:=world.length()-140.
+		draw_flag(Vector2(flag_x,world.floor_at(flag_x)))
 	draw_npcs(false)
 	CampaignRoutes.draw_cage_front(self)
 	CampaignWeapons.draw_spider_parade(self)
@@ -444,9 +448,6 @@ func draw_world() -> void:
 	draw_chain_badge()
 	draw_assists()
 	draw_combat_cues()
-	if world.section!="arena" and not CampaignRoutes.is_fork(world.section):
-		var flag_x:=world.length()-140.
-		draw_flag(Vector2(flag_x,world.floor_at(flag_x)))
 
 func enemy_attacking(e: Dictionary) -> bool:
 	var recovering: bool=float(e.get("recover",0.))>0. and CampaignEnemies.active_time(e)<=0.
@@ -726,6 +727,16 @@ func draw_chain_badge() -> void:
 	draw_rect(bar,outline)
 	draw_rect(Rect2(bar.position+Vector2(1,1),Vector2((bar.size.x-2.)*clampf(world.chain_time/CampaignStyle.CHAIN_WINDOW,0.,1.),3)),inks[mini(tier+1,4)])
 
+## A phone-legible caption centred on x with a dark backing; returns its baseline.
+func boxed_caption(value: String,center_x: float,top: float,size: int) -> float:
+	if font==null:return top
+	var width:=font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+	var x:=clampf(center_x-width*.5,10.,scene_w-width-10.)
+	var baseline:=maxf(top,host.world_hud_bottom(x-8.,x+width+8.)+size+8.)
+	draw_rect(Rect2(Vector2(x-6.,baseline-size),Vector2(width+12.,size+8.)),Color("261f2acc"))
+	draw_string(font,Vector2(x,baseline),value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color("fff2d4"))
+	return baseline
+
 func caption(value: String,p: Vector2,size: int,ink: Color=Color("fff2d4")) -> void:
 	if font!=null: draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,ink)
 
@@ -773,9 +784,10 @@ func draw_npcs(mounted_front: bool) -> void:
 		var p := at(Vector2(float(npc.x),float(npc.y)))
 		var label_top: float=maxf(46.,p.y+minf(-90.,float(npc_pose.offset.y)*growth-12.))
 		if phase=="thanks" and age<2.4:
-			caption(host.t("thanks"),Vector2(clampf(p.x-48.,8.,scene_w-200.),label_top),17)
+			var thanks_size: int=host.font_size(17)
+			var thanks_at:=boxed_caption(host.t("thanks"),p.x,label_top,thanks_size)
 			if age>CampaignRescue.DROP_GIFT:
 				var kind:=str(npc.gift)
 				var supply:=str(ForgeItemBank.SUPPLY_LABELS.get(kind,""))
 				var gift_label: String=host.t(kind) if supply.is_empty() else CampaignFieldUI.text(host,supply)
-				caption(gift_label,Vector2(clampf(p.x-48.,8.,scene_w-200.),label_top+20.),16)
+				boxed_caption(gift_label,p.x,thanks_at+thanks_size*.55+8.,host.font_size(16))

@@ -85,6 +85,7 @@ static func stop(host: AionCampaignGame) -> void:
 	if not active(host):return
 	save_profile(host)
 	host.release_all()
+	host.run_live=false # The practice world is never the saved mission.
 	host.practice_section=""
 	host.practice_result={}
 	host.fade=-1.;host.presentation_stage=""

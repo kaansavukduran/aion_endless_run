@@ -280,6 +280,8 @@ static func plant_feet(n: Dictionary,stopped: bool) -> void:
 static func walk_to(w,n: Dictionary,x: float,facing: int) -> bool:
 	var y:=supported_height(w,n,x)
 	if not CampaignGround.has_floor(y):return false
+	# Stop at a wall or a low ceiling, as at a ledge, instead of walking into it.
+	if CampaignRoutes.solid_at(w,Vector2(x,y-60.)):return false
 	var travel:=Vector2(x-float(n.x),y-float(n.y)).length()
 	n.stride_distance=float(n.get("stride_distance",0.))+travel
 	n.x=x

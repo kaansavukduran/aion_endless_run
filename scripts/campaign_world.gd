@@ -1178,7 +1178,10 @@ func restore(data: Dictionary) -> bool:
 	weapon="pistol";ammunition=CampaignWeapons.PISTOL_START;pistol_reserve=0
 	CampaignLives.reset(self)
 	MissionHeroAbilities.reset(self)
+	# load_section starts fresh section medal counters; keep the saved ones.
+	var saved_losses_start:=section_losses_start;var saved_best_chain:=section_best_chain
 	load_section(str(data.checkpoint))
+	section_losses_start=saved_losses_start;section_best_chain=saved_best_chain
 	if character=="frog":
 		frog_meal=meal.duplicate()
 		frog_cooldown=minf(float(data.get("frog_cooldown",0.)),MissionHeroAbilities.SWALLOW_COOLDOWN)

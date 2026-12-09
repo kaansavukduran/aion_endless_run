@@ -448,7 +448,8 @@ static func turret_muzzle(o: Dictionary) -> Vector2:
 	return Vector2(float(o.x)+float(o.get("facing",1))*39.,float(o.y)-60.)
 
 static func push_current(w,distance: float) -> void:
-	if bool(w.mount.ridden) or not w.grounded():return
+	# A started rope cut holds its footing, or the current carries the hero past the keeper.
+	if bool(w.mount.ridden) or not w.grounded() or w.rescue_time>0.:return
 	var floor: float=w.floor_at(w.player.x)
 	if absf(w.player.y-floor)>.1:return
 	var next_x: float=w.player.x+distance

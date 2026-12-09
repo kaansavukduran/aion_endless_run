@@ -4,6 +4,8 @@ extends RefCounted
 ## localStorage mirror, the profile merge and records, and user://save.cfg.
 ## The loaded profile stays in AionCampaignGame.saved.
 
+const PROFILE_KEYS := ["best_score","medals","berries","sections","daily_best","daily_streak","rank_s","cosmetic","cosmetics_seen","performance"]
+
 static func load_checkpoint(host: AionCampaignGame) -> void:
 	var content: String=FileAccess.get_file_as_string("user://campaign.json") if FileAccess.file_exists("user://campaign.json") else ""
 	if OS.has_feature("web"):
@@ -16,6 +18,12 @@ static func load_checkpoint(host: AionCampaignGame) -> void:
 		if probe.restore(parsed):
 			if not parsed.get("performance",{}) is Dictionary:parsed.performance={}
 			host.saved=parsed;host.restore_cosmetic();return
+		# A rejected mission must not take the lifetime profile with it.
+		var profile:={"phase":"dead"}
+		for key in PROFILE_KEYS:
+			if parsed.has(key):profile[key]=parsed[key]
+		if not profile.get("performance",{}) is Dictionary:profile.performance={}
+		if profile.size()>1:host.saved=profile;host.restore_cosmetic()
 	host.checkpoint_invalid=true
 
 static func save_checkpoint(host: AionCampaignGame) -> void:
