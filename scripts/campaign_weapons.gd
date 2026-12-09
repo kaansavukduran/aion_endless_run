@@ -156,6 +156,9 @@ static func refund_round(w,b: Dictionary) -> void:
 	b.refunded=true
 	if str(b.kind)=="pistol":grant_sidearm(w,1)
 	elif w.weapon==str(b.kind):w.ammunition=int(w.ammunition)+1
+	elif w.weapon=="pistol" and str(b.kind) in SPECIAL:
+		# The last special round auto-switched to the pistol; hand the weapon back.
+		w.pistol_reserve=w.ammunition;w.weapon=str(b.kind);w.ammunition=1
 
 static func blast(w,p: Vector2,radius: float,damage: int,colour: String,kind: String="",affect_boss: bool=true) -> void:
 	w.blasts.append({"p":p,"age":0.,"radius":radius,"color":colour,"kind":kind})

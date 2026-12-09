@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.86.0 · Kızların elleri ve ikinci tur onarım
+
+Kurtarılan sekiz kızın yürürken sallanan elinde başparmak artık doğru tarafta. Tavşan, Eren ve kurbağa kenardan kısa bir dokunuşla da zıplar, yere inmeden hemen önce basılan zıplama kaybolmaz. Bekçinin kapalı zırhına çarpan son özel mermi de geri gelir. Araç zıplaması yavaş telefonda da aynı yüksekliğe çıkar. Bölüm geçişinde çubukta duran başparmak hareket ettirmeye devam eder. Ölürken ya da bölüm geçerken uygulamadan çıkınca oyun dönüşte Duraklat ekranıyla açılır. Görev raporu tek bir zıplama tuşuyla geçilmez.
+
 ## 0.85.0 · Teras bekçisi ve Geçit rotası
 
 Teras bekçisi kapalıyken zırhına çarpan tabanca mermisi geri gelir; bekçi açılana kadar ateş etmek artık mermiyi boşa harcamaz. Yerde duran kahraman bekçiyi 8–16 saniyede, hasar almadan yener. Geçit rotasına altı kahramanın hepsi girebilir ve geçidi baştan sona bitirebilir.

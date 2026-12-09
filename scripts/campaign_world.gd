@@ -475,7 +475,7 @@ func jump_press() -> void:
 		jumps += 1; air_time = 0.; return
 	elif character == "owl" and flap_count < 3:
 		velocity.y = minf(velocity.y,-650.*sqrt(1.5)); flap_count += 1; flap_time = .3; air_time=0.; return
-	if not bool(mount.ridden) and character not in CHARGE_HEROES:
+	if not bool(mount.ridden):
 		jump_buffer_timer = JUMP_BUFFER
 
 func jump_release(launch: bool = true) -> void:
@@ -489,6 +489,9 @@ func jump_release(launch: bool = true) -> void:
 func step_jump_charge(dt: float, on_floor: bool) -> void:
 	if waiting_to_charge:
 		if not on_floor or CampaignRoutes.low_ceiling(self):
+			# Walking off a ledge mid-tap still jumps: launch the uncharged leap.
+			if not on_floor and coyote_timer > 0. and velocity.y >= 0. and not CampaignRoutes.low_ceiling(self):
+				velocity.y = -650.*sqrt(1.75); jumps = 1; air_time = 0.; coyote_timer = 0.; jump_buffer_timer = 0.
 			waiting_to_charge = false
 			return
 		jump_hold_before_charge += dt
@@ -1015,8 +1018,14 @@ func step(dt: float,input_dt: float=-1.) -> void:
 		var support: float = crossing_floor(player.x,old_y,player.y,velocity.y)
 		if player.y>=support and velocity.y>=0.:
 			player.y = support; velocity.y = 0.; jumps = 0; flap_count = 0; flap_time = 0.; gliding = false; air_time = 0.
-			if jump_buffer_timer > 0. and not CampaignRoutes.low_ceiling(self) and character not in CHARGE_HEROES:
-				velocity.y = -650.; jumps = 1; jump_buffer_timer = 0.; coyote_timer = 0.
+			if jump_buffer_timer > 0. and not CampaignRoutes.low_ceiling(self):
+				if character not in CHARGE_HEROES:
+					velocity.y = -650.; jumps = 1; jump_buffer_timer = 0.; coyote_timer = 0.
+				elif jump_held:
+					# A press just before landing becomes a normal charge-on-release jump.
+					waiting_to_charge = true; jump_hold_before_charge = 0.; charging = false; charge_time = 0.; jump_buffer_timer = 0.
+				else:
+					velocity.y = -650.*sqrt(1.75); jumps = 1; jump_buffer_timer = 0.; coyote_timer = 0.
 		else: air_time += dt
 	if CampaignGround.fell_into_pit(self,player):
 		damage_player("pit")

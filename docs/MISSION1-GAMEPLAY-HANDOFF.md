@@ -2,6 +2,20 @@
 
 Bu belge Mission 1 oynanış çalışmasının tek devir defteridir. [M1-DELIVERY.md](M1-DELIVERY.md) tarihsel teslim kaydıdır; bu çalışmanın güncel durumu buradadır. Mission 2 geliştirmesi kullanıcı Mission 1'i kabul edene kadar başlamaz; Mission 1 sonucu oyuncuyu Mission 2'ye göndermez.
 
+## 0.86.0 · Kızların elleri ve ikinci tur onarım (9 Aralık 2026)
+
+- Eller: kullanıcı A/B karşılaştırmasında aynalanmış eli seçti. `packaging/fix_keeper_hands.py` ilk karede el maskesini renk kuralıyla bulur, sonraki 11 karede eli bir önceki konumdan izler (alan sapması %20'yi aşarsa önceki el biçimiyle sınırlanır), eli ana eksen boyunca yansıtır, boşalan pikselleri en yakın el dışı pikselle doldurur ve dış çizgiyi yeniden çizer. İkinci kez çalıştırılmaz (`assets/KEEPER-HANDS.json`). Bilinen kusur: 1 numaralı bekçinin 10. karesinde manşete yakın küçük bir leke kalıyor (oyun ölçeğinde 1–2 piksel).
+- Şarjlı zıplayıcılar (tavşan, Eren, kurbağa): bekleme sırasında kenardan çıkan kahraman koyote süresi içindeyse şarjsız zıplama yapar; havada basılan zıplama tamponlanır ve inişte tutuluyorsa şarj beklemesine, bırakılmışsa şarjsız zıplamaya döner. Ölçüm (CONFIRMED): su çukuru kenarında 50/100/150 ms dokunuş artık zıplıyor (önce yalnızca 50 ms).
+- Bilerek değiştirilmedi: dolu özel silahla ve boş tabancayla ölen kahraman 0 mermiyle döner; `campaign_forge_relay` ve `campaign_rhythm` bunu tasarım kuralı olarak sabitliyor.
+- Zırh iadesi: özel silahın son mermisi kapalı zırha çarparsa silah 1 mermiyle geri verilir.
+- Araç: `CampaignVehicles.step` yerçekimini 1/60 sn dilimlerle uygular; tepe 60/30/20 fps'te 118,9/118,9/118,4 px.
+- Giriş: geçiş veya yeniden doğuş sonrası sürükleme olayı çubuk alanındaysa parmak çubuğa yeniden bağlanır; Ateş düğmesinde hareket eden parmak ateşe döner (hiç kımıldamayan parmak için Godot olay üretmez).
+- Odak: oyun dışı durumda (ölüm, yeniden doğuş, geçiş, boss girişi) odak kaybı `pause_when_playing` bayrağını kurar, oyun ilk oynanabilir karede Duraklat açar.
+- Kayıt hatası: Game Over ekranında Ana menü artık Duraklat menüsü açmaz; `close_menu` yalnızca duraklatılmış dünyayı sürdürür.
+- Rapor: açıldıktan sonraki 600 ms içinde Space/Enter/A/X/Start yok sayılır.
+- Testler: `campaign_play_fixes` 49 denetim, yeni `campaign_host_fixes` 4 denetim; dördü de eski kodda düşer.
+- Doğrulanmayan: Android geri hareketi görevi kapatabilir (`quit_on_go_back` varsayılan); başsız test edilemediği için dokunulmadı.
+
 ## 0.85.0 · Teras bekçisi ve Geçit rotası (9 Aralık 2026)
 
 - Teras bekçisi: bekçi yalnızca 1,12 sn'lik toparlanma evresinde hasar alır. Kapalıyken zırha çarpan mermiler önceden tükeniyordu, tabanca bitince saldırı bıçağa dönüyor ve yerden bekçiye ulaşılamıyordu. Artık `campaign_world.gd` bu isabette `CampaignWeapons.refund_round` çağırır ve `armour_hit` olayı yayar. Yalnızca tetik başına tek orta mermi (`refundable`) geri gelir; sürüşte ve saçmalarda geri verme yok.

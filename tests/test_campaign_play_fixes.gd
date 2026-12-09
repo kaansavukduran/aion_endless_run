@@ -18,6 +18,7 @@ func _initialize() -> void:
 	leech_checks()
 	warden_checks()
 	causeway_checks()
+	review_checks()
 	g=AionCampaignGame.new();g.launch_on_ready=true
 	root.add_child(g)
 
@@ -126,6 +127,57 @@ func causeway_checks() -> void:
 			w.step(1./60.)
 			if w.state!="playing":route=str(w.route.back()) if not w.route.is_empty() else "";break
 		check(route=="causeway","%s reaches the causeway from the middle stair" % hero)
+
+func ledge_tap(hero: String,hold_frames: int) -> float:
+	var w:=AionCampaignWorld.new();w.prewarm_art=false;w.begin(hero);w.load_section("water")
+	var pit: Vector2=w.pits[0]
+	w.platforms.clear();w.enemies.clear();w.bullets.clear()
+	w.player=Vector2(pit.x-20.,w.floor_at(pit.x-20.));w.velocity=Vector2.ZERO;w.invulnerable=0.;w.move_axis=Vector2.RIGHT
+	w.step(1./60.);w.jump_press()
+	var minv:=0.
+	for i in hold_frames:w.step(1./60.);minv=minf(minv,w.velocity.y)
+	w.jump_release()
+	for i in 60:w.step(1./60.);minv=minf(minv,w.velocity.y)
+	return minv
+
+func review_checks() -> void:
+	for hero in ["rabbit","eren","frog"]:
+		for hold in [3,6,9]:
+			check(ledge_tap(hero,hold)<-600.,"%s jumps from a %d ms tap at a pit lip" % [hero,hold*17])
+		var w:=AionCampaignWorld.new();w.prewarm_art=false;w.begin(hero);w.load_section("shore")
+		w.platforms.clear();w.enemies.clear();w.bullets.clear();w.invulnerable=99.
+		w.player=Vector2(300.,w.floor_at(300.)-60.);w.velocity=Vector2(0,300);w.jumps=1
+		var pressed:=-1;var minv:=0.
+		for i in 60:
+			if pressed<0 and w.player.y>w.floor_at(w.player.x)-14.:w.jump_press();pressed=i
+			w.step(1./60.)
+			if pressed>=0 and i==pressed+6:w.jump_release()
+			minv=minf(minv,w.velocity.y)
+		check(minv<-600.,"%s keeps a jump pressed just before landing" % hero)
+	var tops:=[]
+	for dt in [1./60.,1./30.,.05]:
+		var v:=AionCampaignWorld.new();v.prewarm_art=false;v.begin("sheep");v.load_section("quay")
+		v.enemies.clear();v.bullets.clear();v.invulnerable=99.
+		v.player=Vector2(float(v.mount.x),v.floor_at(float(v.mount.x)));v.interact()
+		for i in 60:v.step(1./60.)
+		var start:=v.player.y;var top:=start
+		v.jump_press()
+		for i in int(1.2/dt):v.step(dt);top=minf(top,v.player.y)
+		tops.append(start-top)
+	check(bool(tops.size()==3) and absf(float(tops[1])-float(tops[0]))<1. and absf(float(tops[2])-float(tops[0]))<1.,"mounted jump height does not depend on frame rate")
+	var w:=AionCampaignWorld.new();w.prewarm_art=false;w.begin("sheep");w.run_seed=7719;w.load_section("terrace")
+	var warden: Dictionary={}
+	for e in w.enemies:
+		if CampaignWardens.applies(e):warden=e
+	w.enemies.assign([warden]);CampaignWardens.prepare(w,warden)
+	var x: float=float(warden.x)-150.
+	w.player=Vector2(x,w.floor_at(x));w.facing=1;w.aim_direction=Vector2.RIGHT;w.invulnerable=99.
+	CampaignWeapons.equip(w,"harpoon");w.ammunition=1
+	w.attack_press();w.attack_release()
+	for i in 60:
+		warden.warden.phase="wait";warden.wait=9.;warden.recover=0.
+		w.step(1./60.);w.player.x=x
+	check(w.weapon=="harpoon" and w.ammunition==1,"the last special round that strikes closed armour comes back")
 
 func button(name: String) -> Button:
 	return g.ui.find_child(name,true,false) as Button

@@ -96,6 +96,10 @@ var shake_clock := 0.
 var haptic_wait := 0.
 var haptic_pulses := 0
 var handheld_vibration := -1
+# Focus lost outside live play: show Pause the moment play resumes.
+var pause_when_playing := false
+# Ignore a confirm press for a beat after a mission report opens.
+var report_guard_until := 0
 ## Off only in tests that compare a run with and without feel.
 var feel_enabled := true
 ## Main-menu "Gentle camera and lightning effects" (prefs/effects); gates shake.
@@ -298,7 +302,9 @@ func on_web_page_hidden(_arguments: Array) -> void:
 	forget_report_inputs()
 	if is_instance_valid(ui):
 		if world.state=="playing":toggle_pause()
-		elif world.state in CampaignLives.TRANSITIONS or world.state=="travel":save_checkpoint()
+		else:
+			pause_when_playing=menu_kind==""
+			if world.state in CampaignLives.TRANSITIONS or world.state=="travel":save_checkpoint()
 
 func on_web_page_visible(_arguments: Array) -> void:
 	if not is_inside_tree():return
@@ -827,6 +833,8 @@ func resume_saved() -> void:
 	else:update_campaign_camera(0.,true)
 	save_checkpoint();build_ui()
 func close_menu() -> void:
+	# A dead hero never comes back through Resume (help and briefing still close).
+	if world.state in ["dead","continue_offer"]:return
 	release_all();menu_kind="";world.paused_crouch=false;world.state="playing";build_ui()
 func toggle_pause() -> void:
 	if world.state=="playing":
@@ -838,7 +846,7 @@ func return_main() -> void:
 	release_all()
 	if menu_kind!="briefing" and (world.checkpoint_ready or world.completed):save_checkpoint()
 	if not save_ok:
-		if menu_kind not in ["complete","practice_result"]:menu_kind="paused"
+		if menu_kind not in ["complete","practice_result","dead","continue_offer"]:menu_kind="paused"
 		build_ui();return
 	leaving_scene=true
 	# The emitting Button must remain in-tree until its input event finishes.
@@ -880,7 +888,9 @@ func _notification(what: int) -> void:
 		forget_report_inputs()
 		if is_instance_valid(ui):
 			if world.state=="playing":toggle_pause()
-			elif world.state in CampaignLives.TRANSITIONS:save_checkpoint()
+			else:
+				pause_when_playing=menu_kind==""
+				if world.state in CampaignLives.TRANSITIONS:save_checkpoint()
 	elif what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(ui) and menu_kind!="briefing":save_checkpoint()
 	elif what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_WM_WINDOW_FOCUS_IN:application_active=true
 
@@ -996,6 +1006,8 @@ func update_campaign_camera(dt: float,snap: bool=false) -> void:
 	world.recovery_view=Rect2(view.camera_x,view.camera_y-view.ground,view.scene_w,view.ground+60.)
 
 func _process(dt: float) -> void:
+	if pause_when_playing and world.state=="playing" and menu_kind=="" and fade<0. and presentation_stage=="":
+		pause_when_playing=false;toggle_pause()
 	CampaignFeel.tick(self,dt);defeat_sound_wait=maxf(0.,defeat_sound_wait-dt)
 	native_diagnostics.step(dt)
 	world.pose_motion_enabled=motion_enabled and not options.reduced_motion
