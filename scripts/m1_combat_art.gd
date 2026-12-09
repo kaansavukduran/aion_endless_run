@@ -61,7 +61,7 @@ static func body_spec(w,throw_elapsed: float=-1.) -> Dictionary:
   elif M1HeroActionArt.supports(w.character,'death'):
    action='death';frame=CampaignLives.collapse_frame(w)
   else:action='crouch_fire';frame=5
- if not w.pose_motion_enabled and not throwing:frame=5 if action=='death' else 0
+ if not w.pose_motion_enabled and not throwing:frame={'death':5,'melee':3,'rescue_cut':3}.get(action,0) # one readable contact pose
  else:frame=backstep_frame(action,frame)
  return {'hero':w.character,'action':action,'frame':frame,'mirror':int(throw_state.direction) if throwing else body_facing(w),'key':'m1-body'}
 static func metrics(w) -> Dictionary:

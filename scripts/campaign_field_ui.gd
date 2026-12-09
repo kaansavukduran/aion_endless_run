@@ -462,10 +462,17 @@ class FieldMap extends Control:
 			if active:
 				draw_colored_polygon(PackedVector2Array([at+Vector2(-6.,-19.),at+Vector2(6.,-19.),at+Vector2(0.,-13.)]),rim)
 		if font!=null:
+			var placed: Array[Rect2]=[]
 			for id in labels:
 				var title: String=labels[id]
 				var at:=map_position(id)
 				var title_width:=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,label_size).x
 				var x:=clampf(at.x-title_width*.5,5.,size.x-title_width-5.)
 				var baseline:=minf(at.y+18.+font.get_ascent(label_size),size.y-4.-font.get_descent(label_size))
+				var box:=Rect2(x-5.,baseline-font.get_ascent(label_size),title_width+10.,font.get_height(label_size))
+				# Narrow maps: a label that would touch its neighbour moves above its node.
+				if placed.any(func(r: Rect2)->bool:return r.intersects(box)):
+					baseline=maxf(at.y-22.-font.get_descent(label_size),font.get_ascent(label_size)+2.)
+					box.position.y=baseline-font.get_ascent(label_size)
+				placed.append(box)
 				draw_string(font,Vector2(x,baseline),title,HORIZONTAL_ALIGNMENT_LEFT,-1,label_size,Color(colors.text))

@@ -98,6 +98,8 @@ var haptic_pulses := 0
 var handheld_vibration := -1
 # Focus lost outside live play: show Pause the moment play resumes.
 var pause_when_playing := false
+# The world holds a started or resumed mission (not the briefing's fresh world).
+var run_live := false
 # Ignore a confirm press for a beat after a mission report opens.
 var report_guard_until := 0
 ## Off only in tests that compare a run with and without feel.
@@ -812,6 +814,7 @@ func layout_workshop_controls() -> void:
 	workshop_map.position=Vector2(12.,workshop_advanced.position.y+(workshop_advanced.size.y+7. if workshop_advanced.visible else 0.))
 
 func begin_new(daily_key: String="") -> void:
+	run_live=true
 	release_all()
 	CampaignInput.clear_report_pointers(self)
 	hud_goal_context=""
@@ -830,6 +833,7 @@ func resume_saved() -> void:
 	if not saved_can_resume():return
 	start_banner_left=0.
 	if not world.restore(saved):checkpoint_invalid=true;world.begin(selected_hero);build_ui();return
+	run_live=true
 	walk_assist_needs_step=world.entry_guard
 	hud_goal_context="";style_news=[]
 	selected_hero=world.character
@@ -852,7 +856,7 @@ func toggle_pause() -> void:
 func return_main() -> void:
 	if leaving_scene:return
 	release_all()
-	if menu_kind!="briefing" and (world.checkpoint_ready or world.completed):save_checkpoint()
+	if run_live and menu_kind!="briefing" and (world.checkpoint_ready or world.completed):save_checkpoint()
 	if not save_ok:
 		if menu_kind not in ["complete","practice_result","dead","continue_offer"]:menu_kind="paused"
 		build_ui();return
@@ -899,7 +903,7 @@ func _notification(what: int) -> void:
 			else:
 				pause_when_playing=menu_kind==""
 				if world.state in CampaignLives.TRANSITIONS:save_checkpoint()
-	elif what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(ui) and menu_kind!="briefing":save_checkpoint()
+	elif what==NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(ui) and menu_kind!="briefing" and (run_live or practice_section!=""):save_checkpoint()
 	elif what==NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(ui):go_back()
 	elif what==NOTIFICATION_APPLICATION_FOCUS_IN or what==NOTIFICATION_WM_WINDOW_FOCUS_IN:application_active=true
 
