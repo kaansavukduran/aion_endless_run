@@ -1,3 +1,7 @@
+# 0.92.0 · Touch controls and inked platforms
+
+Outlines match the touch masks, the stick indicates direction, and the workshop marks the landing edge in ink. HUD strip uses the shared surface.
+
 # 0.91.0 · A calmer hero picker
 
 Shared theme surfaces, thin focus outlines and one primary action. The selected portrait has a gold outline and a matching name. Pause and checkpoint panels use the same surfaces.

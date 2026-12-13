@@ -420,8 +420,8 @@ func paragraph(value: String,size: int=20) -> Label:
 func headline(value: String,size: int=20) -> Label:
 	var item:=label(value,size);item.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;return item
 func touch_target() -> float:
-	# 44 CSS (device-independent) pixels, measured like every other phone size.
-	return ceilf(44./maxf(.01,display_unit)) if touch_mode else 0.
+	# 48 CSS (device-independent) pixels, measured like every other phone size.
+	return ceilf(48./maxf(.01,display_unit)) if touch_mode else 0.
 
 func action(value: String,callback: Callable,primary: bool=false) -> Button:
 	var item:=Button.new();item.text=value;item.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
