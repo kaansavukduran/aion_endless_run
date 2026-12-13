@@ -113,7 +113,7 @@ func authored(value: String,role: String="text") -> Color:
  return result
 
 func style(surface: String,border: String="border",padding: int=12) -> StyleBoxFlat:
- var box:=StyleBoxFlat.new();box.bg_color=color(surface);box.border_color=color(border);box.set_border_width_all(2);box.set_corner_radius_all(0);box.set_content_margin_all(padding);return box
+ var box:=StyleBoxFlat.new();box.bg_color=color(surface);box.border_color=color(border);box.set_border_width_all(1);box.set_corner_radius_all(6);box.set_content_margin_all(padding);return box
 
 const MENU_ART := preload("res://assets/interface/lantern-menu.png")
 enum Plate { NORMAL, HOVER, PRESSED, PRIMARY, PANEL, PAPER }
@@ -127,23 +127,42 @@ func frame(kind: Plate, padding: int=12) -> StyleBoxTexture:
  box.set_content_margin_all(padding)
  return box
 
+func menu_panel(padding: int) -> StyleBoxFlat:
+ var box:=style("surface","border",padding)
+ box.border_color=color("border").lerp(color("surface"),.55)
+ box.set_corner_radius_all(8)
+ return box
+
+func button_skin(surface: String,padding: int,selected: bool=false) -> StyleBoxFlat:
+ var plate:=style(surface,"accent" if selected else "border",padding)
+ if selected:
+  plate.set_border_width_all(2)
+ else:
+  plate.border_color=color("border").lerp(color(surface),.58)
+ return plate
+
 func primary_button(item: Button, padding: int) -> void:
- for state in ["normal","hover","pressed"]:
-  var plate:=frame(Plate.PRIMARY,padding)
-  if state=="hover":plate.modulate_color=Color("fff1d5")
-  if state=="pressed":plate.modulate_color=Color("cdb8ab")
-  item.add_theme_stylebox_override(state,plate)
- for state in ["font_color","font_focus_color","font_hover_color","font_pressed_color"]:
-  item.add_theme_color_override(state,color("on_primary"))
+ for state in ["normal","hover","pressed","hover_pressed"]:
+  var surface: String="primary" if state=="normal" else ("primary_hover" if state=="hover" else "primary_pressed")
+  item.add_theme_stylebox_override(state,button_skin(surface,padding))
+  var ink: String="font_color" if state=="normal" else "font_"+state+"_color"
+  item.add_theme_color_override(ink,color("on_primary"))
+ item.add_theme_color_override("font_focus_color",color("on_primary"))
 
 func theme(pixel_font: Font) -> Theme:
  var t:=Theme.new();t.default_font=font_for(pixel_font);t.default_font_size=22
  for widget in ["Label","Button","CheckButton","CheckBox","LineEdit","SpinBox","OptionButton","PopupMenu"]:
   for key in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:t.set_color(key,widget,color("text"))
   t.set_color("font_disabled_color",widget,color("muted"))
- for state in ["normal","hover","pressed","disabled"]:t.set_stylebox(state,"Button",frame({"normal":Plate.NORMAL,"hover":Plate.HOVER,"pressed":Plate.PRESSED,"disabled":Plate.PANEL}[state]))
- var focus:=style("surface","accent");focus.bg_color=Color.TRANSPARENT;focus.set_border_width_all(3);t.set_stylebox("focus","Button",focus)
- t.set_stylebox("panel","PanelContainer",frame(Plate.PANEL))
+ var surfaces:={"normal":"raised","hover":"hover","pressed":"pressed","hover_pressed":"pressed","disabled":"surface"}
+ for state in surfaces:
+  t.set_stylebox(state,"Button",button_skin(surfaces[state],12))
+ var focus:=style("surface","accent")
+ focus.bg_color=Color.TRANSPARENT
+ focus.set_border_width_all(2)
+ focus.set_expand_margin_all(2.)
+ t.set_stylebox("focus","Button",focus)
+ t.set_stylebox("panel","PanelContainer",menu_panel(12))
  for widget in ["VBoxContainer","HBoxContainer"]:t.set_constant("separation",widget,8 if widget=="VBoxContainer" else 12)
  return t
 

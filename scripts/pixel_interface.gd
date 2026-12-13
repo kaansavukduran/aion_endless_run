@@ -271,12 +271,12 @@ func characters() -> void:
 	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_color_override("font_color",Color("fff0ce"))
 	heading.add_theme_color_override("font_outline_color",Color("23202b"))
-	heading.add_theme_constant_override("outline_size",5)
+	heading.add_theme_constant_override("outline_size",3)
 	heading.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	stage.add_child(heading)
 	var head: float=ceilf(heading.get_minimum_size().y)+12.
 	var col_count: int=2 if h.portrait else 3
-	var gap:=10.
+	var gap:=12.
 	if not h.portrait:
 		var name_width:=0.
 		for id in h.FRIENDS:
@@ -362,7 +362,10 @@ func characters() -> void:
 	var selected: Button
 	for index in h.FRIENDS.size():
 		var id: String=h.FRIENDS[index]
-		var tile: Button=h.button("",func():h.select_character(id),id==h.character)
+		var tile: Button=h.button("",func():h.select_character(id))
+		if id==h.character:
+			for state in ["normal","hover","pressed"]:
+				tile.add_theme_stylebox_override(state,h.interface_options.button_skin("raised",2,true))
 		tile.name="Select_"+id
 		tile.accessibility_name=h.character_name(id)
 		tile.accessibility_description=RunnerFrontText.ability_summary(h.language,id)
@@ -381,7 +384,7 @@ func characters() -> void:
 		var name_label: Label=h.label(h.character_name(id),18,"fff1d5")
 		name_label.name="HeroName"
 		name_label.add_theme_font_size_override("font_size",h.ui_size(21))
-		name_label.add_theme_color_override("font_color",h.interface_options.color("on_primary" if id==h.character else "text"))
+		name_label.add_theme_color_override("font_color",h.interface_options.color("accent" if id==h.character else "text"))
 		name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 		name_label.mouse_filter=Control.MOUSE_FILTER_IGNORE

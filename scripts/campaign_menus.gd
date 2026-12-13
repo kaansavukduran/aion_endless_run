@@ -11,7 +11,7 @@ static func build_menu(host: AionCampaignGame) -> void:
 		build_continue_picker(host)
 		return
 	var shade:=ColorRect.new();shade.color=Color("12101caa");shade.size=Vector2(host.view_w,host.view_h);host.ui.add_child(shade)
-	host.menu=PanelContainer.new();host.menu.name="CampaignMenu";host.ui.add_child(host.menu);host.menu.add_theme_stylebox_override("panel",host.options.frame(RunnerInterfaceOptions.Plate.PANEL,16))
+	host.menu=PanelContainer.new();host.menu.name="CampaignMenu";host.ui.add_child(host.menu);host.menu.add_theme_stylebox_override("panel",host.options.menu_panel(16))
 	var life_menu:=host.menu_kind=="dead"
 	if life_menu:host.menu.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	host.menu.custom_minimum_size.x=minf(host.view_w-32,(570. if life_menu else 840.) if not host.portrait else 508.)
@@ -19,7 +19,7 @@ static func build_menu(host: AionCampaignGame) -> void:
 	host.column=VBoxContainer.new();host.column.add_theme_constant_override("separation",10);host.menu.add_child(host.column)
 	if host.menu_kind in ["paused","map","equipment"] and host.options.text_scale>1.5 and host.view_h<760.:
 		host.column.add_theme_constant_override("separation",6)
-		host.menu.add_theme_stylebox_override("panel",host.options.frame(RunnerInterfaceOptions.Plate.PANEL,12))
+		host.menu.add_theme_stylebox_override("panel",host.options.menu_panel(12))
 	var rematch_result:=host.menu_kind=="practice_result" and host.practice_section=="arena"
 	if host.menu_kind!="complete" and not rematch_result:
 		var title:=host.label(host.menu_title(),26)
@@ -282,7 +282,7 @@ static func update_continue_offer(host: AionCampaignGame) -> void:
 
 static func build_continue_picker(host: AionCampaignGame) -> void:
 	host.menu=PanelContainer.new();host.menu.name="CampaignMenu";host.ui.add_child(host.menu)
-	host.menu.add_theme_stylebox_override("panel",host.options.frame(RunnerInterfaceOptions.Plate.PANEL,10))
+	host.menu.add_theme_stylebox_override("panel",host.options.menu_panel(10))
 	host.menu.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	host.menu.custom_minimum_size.x=minf(host.view_w-24.,322.+76.*maxf(0.,host.options.text_scale-1.))
 	host.menu.position=Vector2(12.,12.)
