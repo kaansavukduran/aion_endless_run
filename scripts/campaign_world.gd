@@ -187,6 +187,13 @@ func length() -> float:
 	return float(STAGES[section].length)
 func charge_duration() -> float: return RABBIT_CHARGE_SECONDS
 func charge_ratio() -> float: return clampf(charge_time / charge_duration(), 0., 1.)
+
+func jump_meter() -> float:
+	# The first notch marks the start of the charged pose. Hide normal taps.
+	if charging:return .25+.75*charge_ratio()
+	if waiting_to_charge and jump_hold_before_charge>.18:
+		return .25*clampf((jump_hold_before_charge-.18)/(RABBIT_JUMP_HOLD-.18),0.,1.)
+	return 0.
 ## y is the support query height; the default asks for the lowest floor.
 func floor_at(x: float,y: float=1e9) -> float:
 	if CampaignRoutes.is_fork(section):return CampaignRoutes.floor_height(self,x,y)

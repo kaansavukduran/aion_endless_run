@@ -1,3 +1,7 @@
+# 0.99.10 · Show the timing of a charged jump
+
+Ayça, Eren and Light share a four-notch jump meter. The first notch marks the one-second hold and the last signals full power. A normal tap leaves the scene clear.
+
 # 0.99.9 · Show all four shield stages
 
 The shield now has distinct quarter steps. A check mark and the final fill appear only when the shield can absorb a hit.

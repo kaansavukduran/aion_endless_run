@@ -1212,6 +1212,7 @@ func update_hud() -> void:
 		if key=="jump":
 			# The shell craft jumps like every other ride (its dive left in 0.26.2).
 			item.caption=old("control_jump");item.action="jump"
+			item.cooldown=1.-world.jump_meter() if world.waiting_to_charge or world.charging else 0.
 			item.disabled=MissionHeroAbilities.compact(world)
 		if key=="context":update_touch_context(item,active_controls)
 		if item.visible and (item.visible!=prev_vis or item.pressed!=prev_p or item.action!=prev_act or item.caption!=prev_cap or item.disabled!=prev_dis or item.aiming!=prev_aim or item.lesson_highlight!=prev_hint or not is_equal_approx(item.cooldown,prev_cd)):

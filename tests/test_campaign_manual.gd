@@ -112,6 +112,21 @@ func run() -> void:
 		var fill:=game.hud_panel.shield_rows()
 		check(fill>previous_fill and (fill==10)==w.shield_ready(),"Only a ready shield looks full")
 		previous_fill=fill
+	for hero in w.CHARGE_HEROES:
+		w.begin(hero)
+		w.state="playing"
+		w.jump_press()
+		w.step_jump_charge(.12,true)
+		check(w.jump_meter()==0.,"Tap stays clear for "+hero)
+		w.step_jump_charge(.68,true)
+		check(w.jump_meter()>0. and w.jump_meter()<.25 and not w.charging,"Hold progress before crouch for "+hero)
+		w.step_jump_charge(.20,true)
+		check(w.charging and is_equal_approx(w.jump_meter(),.25),"First notch at one second for "+hero)
+		w.step_jump_charge(w.charge_duration(),true)
+		game.update_hud()
+		check(w.jump_meter()==1. and game.actions.jump.cooldown==0.,"Full power matches touch meter for "+hero)
+		w.jump_release(false)
+		check(w.jump_meter()==0. and not w.charging,"Cancel clears jump meter for "+hero)
 	game.queue_free()
 	print("RESULT: %d manual gameplay checks, %d failures"%[checks,failures])
 	quit(int(failures>0))
