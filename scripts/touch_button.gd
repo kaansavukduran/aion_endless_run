@@ -1,8 +1,6 @@
 class_name RunnerTouchButton
 extends Control
 
-const RESTING_METAL := Color("8e99a6")
-const PLATES := preload("res://assets/interface/lantern-controls.png")
 const GLYPHS := preload("res://assets/interface/lantern-actions.png")
 # Rows carry 24px, 32px and high-density 72px drawings, with their own stride.
 const ACTIONS := [&"jump", &"shoot", &"grenade", &"melee", &"duck", &"boost", &"lightning", &"cut",
@@ -21,7 +19,6 @@ var font: Font
 var min_caption_size := 0
 var plate_pixels := 0
 var plate_cache := {}
-static var source_plates: Image
 
 func _init() -> void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
@@ -48,28 +45,25 @@ func hit(point: Vector2) -> bool:
 func visibly_disabled() -> bool:
 	return disabled and not (action=="grenade" and pressed)
 
-func plate_region() -> Rect2:
-	var state := 2 if visibly_disabled() else (1 if pressed else 0)
-	var row := 128 if Color(palette.surface).get_luminance()>.5 else 0
-	return Rect2(128*state,row,128,128)
-
-# Resize opposite bevels from their respective outside edge. This keeps a
-# nearest-neighbour half-texel tie from clipping one side on narrow phones.
+# Keep the visible rim aligned with the same pixel mask used for hit testing.
 func plate_image(side: int) -> Image:
-	if source_plates==null:source_plates=RunnerSourcePixels.image(PLATES.resource_path)
-	var region:=Rect2i(plate_region())
-	var result:=Image.create_empty(side,side,false,Image.FORMAT_RGBA8)
+	var image:=Image.create_empty(side,side,false,Image.FORMAT_RGBA8)
 	var half:=ceili(side*.5)
-	for y in 2:
-		for x in 2:
-			var quarter:=source_plates.get_region(Rect2i(region.position+Vector2i(x,y)*64,Vector2i(64,64)))
-			if x==1:quarter.flip_x()
-			if y==1:quarter.flip_y()
-			quarter.resize(half,half,Image.INTERPOLATE_NEAREST)
-			if x==1:quarter.flip_x()
-			if y==1:quarter.flip_y()
-			result.blit_rect(quarter,Rect2i(0,0,half,half),Vector2i(x,y)*(side-half))
-	return result
+	var stroke:=maxi(1,roundi(side/48.))
+	var face:=Color(palette.pressed if pressed else palette.surface)
+	var brass:=Color(palette.accent)
+	var rim:=brass if pressed else brass.lerp(face,.44)
+	if visibly_disabled():
+		rim=Color(palette.border).lerp(face,.65)
+	for y in half:
+		var sample_y:=floori((y+.5)*64./half)
+		var cut:=maxi(0,ceili((21-sample_y)*half/64.-.5))
+		for row in [y,side-1-y]:
+			image.fill_rect(Rect2i(cut,row,side-2*cut,1),rim)
+			if y>=stroke:
+				var inset:=cut+stroke
+				image.fill_rect(Rect2i(inset,row,side-2*inset,1),face)
+	return image
 
 func glyph_region(side: int) -> Rect2:
 	var id: StringName=CONTEXT.get(action,action)
@@ -85,11 +79,10 @@ func draw_plate() -> void:
 	if pixels!=plate_pixels:
 		plate_pixels=pixels
 		plate_cache.clear()
-	var region:=plate_region()
+	var region:=Vector3i(int(pressed),int(visibly_disabled()),int(Color(palette.surface).get_luminance()>.5))
 	if not plate_cache.has(region):
 		plate_cache[region]=ImageTexture.create_from_image(plate_image(pixels))
-	var rim:=RESTING_METAL if region.position==Vector2.ZERO else Color.WHITE
-	draw_texture_rect(plate_cache[region],Rect2(Vector2.ZERO,size),false,rim)
+	draw_texture_rect(plate_cache[region],Rect2(Vector2.ZERO,size),false)
 
 func _draw() -> void:
 	if size.x<1. or size.y<1.:return

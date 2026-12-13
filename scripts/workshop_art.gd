@@ -127,6 +127,11 @@ static func draw_platform(view, rect: Rect2, beam: bool) -> void:
 			timber(view,Vector2(left+2.,foot_y-14.),Vector2(left+35.,rect.end.y-2.),5.)
 			timber(view,Vector2(right-2.,foot_y-14.),Vector2(right-35.,rect.end.y-2.),5.)
 		illustration(view,PLANK,rect)
+		var edge:=rect.position.round()
+		view.draw_line(edge,edge+Vector2.RIGHT*rect.size.x,INK,3.)
+		view.draw_line(edge+Vector2(3,3),edge+Vector2(rect.size.x-3.,3),IVORY,1.)
+		for i in range(6,int(rect.size.x)-4,8):
+			view.draw_line(edge+Vector2(i,rect.size.y-1.),edge+Vector2(i-3,rect.size.y+2.),FRAME,1.)
 
 static func timber(view, start: Vector2, finish: Vector2, width: float) -> void:
 	var direction:=finish-start

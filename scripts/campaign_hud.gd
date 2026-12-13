@@ -15,7 +15,7 @@ var damage_flash := 0.0
 var last_clock := 0.0
 var last_signature: Array = []
 var shield_fill := 0
-var band_plate: StyleBoxTexture
+var band_plate: StyleBoxFlat
 var band_dark := false
 var items: ForgeItemBank
 ## Layout unit: 1 at the 18-point design size, larger when text grows.
@@ -28,7 +28,10 @@ func avatar_pose() -> Dictionary:
 
 func refresh() -> void:
 	if band_plate==null or band_dark!=host.options.dark:
-		band_plate=host.options.frame(RunnerInterfaceOptions.Plate.PANEL,0)
+		band_plate=host.options.menu_panel(0)
+		band_plate.set_corner_radius_all(0)
+		band_plate.set_border_width_all(0)
+		band_plate.border_width_bottom=2
 		band_dark=host.options.dark
 		last_signature.clear()
 	items=host.hud_items
