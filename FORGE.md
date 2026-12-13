@@ -1,3 +1,7 @@
+# 0.99.3 · Release virtual sprint
+
+Touch and mouse sprint now end when the stick is released. A held keyboard or controller boost stays independent.
+
 # 0.99.2 · Manual movement
 
 Removed the walking toggle, automatic movement and forced rightward aim from the campaign. Both settings menus discard the retired preference on save. The campaign UI suite covers an upgraded profile, settings navigation, focus recovery, respawn and stopping after the first step.

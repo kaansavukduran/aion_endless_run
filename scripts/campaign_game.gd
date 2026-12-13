@@ -1051,7 +1051,8 @@ func _process(dt: float) -> void:
 				start_banner.visible=start_banner_left>0.
 		if not frozen:update_arcade_aim(clampf(dt,0.,.05))
 		CampaignInput.discard_compact_actions(self)
-		if (stick_touch>=0 or mouse_stick):world.boost_held=absf(world.move_axis.x)>.85 or not Dictionary(held.get("boost",{})).is_empty()
+		var stick_sprint: bool=(stick_touch>=0 or mouse_stick) and absf(world.move_axis.x)>.85
+		world.boost_held=stick_sprint or not held.get("boost",{}).is_empty()
 		var simulation_dt: float=0. if frozen else clampf(dt,0.,.05)
 		if simulation_dt>0.:
 			step_dt=simulation_dt
