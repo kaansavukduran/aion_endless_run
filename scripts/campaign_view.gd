@@ -267,16 +267,11 @@ func draw_world() -> void:
 			var phase: int=3 if bool(e.defeated) else (1 if float(e.windup)>0. else (2 if attack and not recovering else 0))
 			if CampaignEnemies.hidden(e):phase=1
 			draw_pose(catalogue.pose(str(spec.atlas),int(spec.row)+phase,frame),p,direction,1.,tint)
-		elif str(e.kind) in CampaignContent.HEAVIES and catalogue.DATA.data.atlases.has("heavy-machines"):
-			var phase: int=3 if bool(e.defeated) else (1 if float(e.windup)>0. else (2 if attack and not recovering else 0))
-			var machine:=catalogue.pose("heavy-machines",CampaignContent.HEAVIES.find(str(e.kind))*4+phase,frame)
-			draw_pose(machine,p,direction,1.,tint)
-			if e.kind=="sweeper":CampaignMachineMotion.wheel(self,machine,e,phase,p,direction,tint)
-		elif bool(e.mini) and catalogue.DATA.data.atlases.has("mini-bosses"):
-			var phase: int=3 if bool(e.defeated) else (1 if float(e.windup)>0. else (2 if attack and not recovering else 0))
-			var row: int=["current_guard","terrace_guard","drill_guard"].find(str(e.get("mini_role","current_guard")))*4+phase
-			draw_pose(catalogue.pose("mini-bosses",row,frame),p,direction,1.,tint)
-			CampaignWardens.draw_material(self,e)
+		elif str(e.kind) in CampaignContent.HEAVIES or bool(e.mini):
+			var striking: bool=attack or float(e.get("flash",0.))>0.
+			var phase:=3 if bool(e.defeated) else (1 if float(e.windup)>0. else (2 if striking else 0))
+			CampaignMachineMotion.draw(self,e,p,direction,tint,phase)
+			if bool(e.mini):CampaignWardens.draw_material(self,e)
 		elif str(e.kind) in ["drone","seed","warden"]:
 			var row: int = {"drone":0,"seed":2,"warden":6}[str(e.kind)]+int(attack)
 			draw_pose(art.pose(row,frame),p,direction,1.,tint)

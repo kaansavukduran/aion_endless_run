@@ -43,6 +43,7 @@ static func painted_pose(key: String,row: int,frame: int) -> Dictionary:
 	var index:=floori(float(row)/span)
 	var family: Dictionary=bank.families[index]
 	var path:=str(family.path)
+	var frame_id:=Engine.get_process_frames()
 	var texture: Texture2D
 	var cells: Dictionary
 	if painted.has(path):
@@ -51,15 +52,17 @@ static func painted_pose(key: String,row: int,frame: int) -> Dictionary:
 		cells=resident.cells
 		painted.erase(path)
 	else:
-		var cost:=int(family.bytes)
-		while not painted.is_empty() and painted_bytes+cost>PAINT_BUDGET:
-			var oldest: String=painted.keys()[0]
+		texture=ResourceLoader.load("res://"+path,"Texture2D") as Texture2D
+		painted_bytes+=int(family.bytes)
+		cells={}
+	painted[path]={"texture":texture,"cells":cells,"bytes":int(family.bytes),"last_draw":frame_id}
+	# Draw commands retain RIDs, not resources. Keep every atlas submitted this
+	# frame alive until it is rendered, even if the visible set exceeds the LRU.
+	if painted_bytes>PAINT_BUDGET:
+		for oldest in painted.keys():
+			if painted_bytes<=PAINT_BUDGET or painted[oldest].last_draw>=frame_id-1:break
 			painted_bytes-=int(painted[oldest].bytes)
 			painted.erase(oldest)
-		texture=ResourceLoader.load("res://"+path,"Texture2D",ResourceLoader.CACHE_MODE_IGNORE) as Texture2D
-		painted_bytes+=cost
-		cells={}
-	painted[path]={"texture":texture,"cells":cells,"bytes":int(family.bytes)}
 	var strip: Array=family.cells[row%span]
 	var source_frame:=clampi(frame,0,strip.size()-1)
 	var id:=Vector2i(row%span,source_frame)
