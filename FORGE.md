@@ -1,3 +1,7 @@
+# 0.99.4 · Cancel pending jumps
+
+Canceling a touch while falling clears the pending jump. An ordinary tap still launches on landing.
+
 # 0.99.3 · Release virtual sprint
 
 Touch and mouse sprint now end when the stick is released. A held keyboard or controller boost stays independent.

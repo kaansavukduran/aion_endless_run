@@ -484,6 +484,8 @@ func jump_press() -> void:
 
 func jump_release(launch: bool = true) -> void:
 	jump_held = false; gliding = false
+	# Canceled touches must not fire a pending jump on the next landing.
+	if not launch:jump_buffer_timer=0.
 	if charging or waiting_to_charge:
 		if launch and state == "playing" and (grounded() or coyote_timer > 0.):
 			velocity.y = -650.*sqrt(lerpf(1.75,4.0,charge_ratio())); jumps = 1; air_time = 0.

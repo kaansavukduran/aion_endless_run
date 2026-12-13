@@ -40,6 +40,16 @@ func run() -> void:
 	check(w.boost_held,"Physical sprint survives releasing the virtual stick")
 	game.set_action("boost","keyboard",false)
 	game.release_all()
+	for canceled in [true,false]:
+		w.player=Vector2(140.,w.floor_at(140.)-1.)
+		w.velocity=Vector2(0,140)
+		w.jumps=w.AION_JUMPS
+		w.coyote_timer=0.
+		game.set_action("jump","touch4",true)
+		check(w.jump_buffer_timer>0.,"Late jump queues before landing")
+		game.set_action("jump","touch4",false,canceled)
+		w.step(.016)
+		check(w.grounded() if canceled else w.velocity.y<0.,"Only a deliberate tap jumps on landing")
 	game.queue_free()
 	print("RESULT: %d manual gameplay checks, %d failures"%[checks,failures])
 	quit(int(failures>0))
