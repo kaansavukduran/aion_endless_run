@@ -205,7 +205,22 @@ func late_burrow_commitment() -> void:
 		w.player=Vector2(float(clone.x)-400.,0.);w.step_enemies(.01)
 	check(CampaignEnemies.hidden(clone) and int(clone.attacks)==1,"Uncommitted next cycle preserves original underground ambush")
 
+func machine_cycles() -> void:
+	var machine:={"kind":"borer","facing":-1}
+	CampaignMachineMotion.advance(machine,-6.)
+	var foot: float=machine.foot_cycle
+	CampaignMachineMotion.advance(machine,0.)
+	check(not machine.stepping and machine.foot_cycle==foot,"A halted drill cannot walk in place")
+	CampaignMachineMotion.advance(machine,6.)
+	check(is_zero_approx(machine.foot_cycle),"Reversing the same distance resets the step")
+	var oldest:=CampaignCatalog.painted_pose("heavy-machines",0,0).texture as AtlasTexture
+	for family in ["heavy-machines","mini-bosses"]:
+		for i in CampaignCatalog.COLOR_PASS.data.atlases[family].families.size():
+			CampaignCatalog.painted_pose(family,i*4,0)
+	check(CampaignCatalog.painted_pose("heavy-machines",0,0).texture==oldest,"Keep the first texture queued until the entire frame draws")
+
 func _initialize() -> void:
+	machine_cycles()
 	for role in [["leech",.65],["hopper",.80],["burrow",.55],["mimic",.60],["borer",.90]]:
 		enemy_cycle(str(role[0]),float(role[1]))
 	boss_cycles()

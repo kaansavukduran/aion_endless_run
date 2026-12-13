@@ -1,3 +1,7 @@
+# 0.95.0 · Articulated machines and guardians
+
+Movement drives paired feet. Glider and garden guardian wings hinge at the shoulder, and attack timing samples the real length of each strip.
+
 # 0.94.0 · Grounded rabbit falls
 
 Mission 1 now plays the six original fall poses for each rabbit. Reduced motion holds the final grounded pose. Tests cover every drawing and landing point.
