@@ -66,8 +66,10 @@ func run_case(hero: String,leaf: String) -> Dictionary:
   w.steer_aim(aim,.02)
   if w.time<settled_until:direction=0.;want_fire=false;jump=false
   if w.rescue_time>0.:direction=0.;want_fire=false;jump=false
-  # A ground target right below a deck cannot be shot from the deck: step off.
-  if not target.is_empty() and not flyer_target(target) and float(target.y)>y+40. and absf(float(target.x)-x)<140.:direction=-1. if float(target.x)>=x else 1.
+  # Walk off the approach ledge toward the exit guardian. Retreating at 140 px
+  # while advancing at 141 px strands the test player above the Roots lane.
+  if not target.is_empty() and not flyer_target(target) and float(target.y)>y+40. and absf(float(target.x)-x)<140.:
+   if not bool(target.get("mini",false)):direction=-1. if float(target.x)>=x else 1.
   # The pier house is entered crouched, as its posture hint asks.
   var crawl: bool=w.section=="fork_one" and (CampaignRoutes.blocked_entry(w) or (CampaignRoutes.low_ceiling(w) and direction>0.))
   if CampaignRoutes.is_fork(w.section):
