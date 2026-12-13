@@ -91,6 +91,8 @@ static func set_action(host: AionCampaignGame,key: String,source: String,down: b
 		"jump":
 			if after:
 				if CampaignGrenade.aiming(host.world):CampaignGrenade.cancel(host.world);host.view.grenade_preview.clear()
+				# Direction and jump may arrive between the same two physics ticks.
+				host.update_arcade_aim()
 				host.world.jump_press()
 			else:host.world.jump_release(not canceled)
 		"attack":

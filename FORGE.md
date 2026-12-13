@@ -1,3 +1,7 @@
+# 0.99.5 · Read direction before platform jumps
+
+Down and jump now work together on the first frame. Releasing down before jumping avoids a stale drop command.
+
 # 0.99.4 · Cancel pending jumps
 
 Canceling a touch while falling clears the pending jump. An ordinary tap still launches on landing.

@@ -50,6 +50,24 @@ func run() -> void:
 		game.set_action("jump","touch4",false,canceled)
 		w.step(.016)
 		check(w.grounded() if canceled else w.velocity.y<0.,"Only a deliberate tap jumps on landing")
+	game.release_all()
+	w.player=Vector2(145.,-95.)
+	w.platforms.assign([Rect2(80.,-95.,160.,12.)])
+	w.velocity=Vector2.ZERO
+	var down:=InputEventKey.new()
+	down.physical_keycode=KEY_S
+	down.pressed=true
+	game._unhandled_input(down)
+	game.set_action("jump","keyboard",true)
+	check(w.drop_through_time>0. and w.velocity.y>0.,"Same-frame Down and Jump descend through the deck")
+	game.release_all()
+	w.player=Vector2(145.,-95.)
+	w.velocity=Vector2.ZERO
+	w.drop_through_time=0.
+	w.move_axis=Vector2.DOWN
+	game.set_action("jump","keyboard",true)
+	check(w.velocity.y<0.,"An old downward axis cannot swallow the next jump")
+	game.release_all()
 	game.queue_free()
 	print("RESULT: %d manual gameplay checks, %d failures"%[checks,failures])
 	quit(int(failures>0))
