@@ -199,6 +199,7 @@ static func draw_engine(view,moving: bool) -> void:
 	var core:=CampaignBossPressure.core_point(w)
 	var shifting:=float(w.boss.get("shift_pause",0.))
 	var ports: Array=w.boss.get("ports",[3,3])
+	if phase>1:draw_ruptures(view,phase,core,moving)
 	if phase<3:
 		var armed:=CampaignBossPressure.active_port(w) if float(w.boss.windup)>0. else -1
 		var flash:=float(w.boss.clock)-float(w.boss.get("port_flash_at",-2.))
@@ -238,6 +239,33 @@ static func draw_engine(view,moving: bool) -> void:
 		var side: float=w.boss.get("shield_side",-1.)
 		var scatter:=12.+(floorf(impact*35.)*4. if moving else 0.)
 		draw_sparks(view,view.at(core)+Vector2(side*(35.+scatter),-6.))
+
+# After the brass ports break, the same seams open from the shoulder
+# sockets towards the shutter. They never cover the vulnerable core.
+static func draw_ruptures(view,phase: int,core: Vector2,moving: bool) -> void:
+	var w=view.world
+	var hot:=phase==3
+	var opening:=clampf(1.-float(w.boss.get("shift_pause",0.))/.75,0.,1.) if moving else 1.
+	for i in 2:
+		var port:=CampaignBossPressure.port_point(w,i)
+		var ray:=(core-port).normalized()
+		var side:=signf(ray.x)
+		var gap:=port.distance_to(core)-30.
+		var seam:=PackedVector2Array()
+		for j in 7:
+			var axis:=float(j)/6.
+			var notch:=0. if j==0 or j==6 else (-4. if j%2 else 3.)
+			seam.append(view.at(port+ray*gap*axis+ray.orthogonal()*notch).round())
+		view.draw_polyline(seam,VOID,7. if hot else 4.)
+		view.draw_polyline(seam,LIGHT if hot else EMBER,3. if hot else 2.)
+		if hot:
+			draw_piece(view,port,2,side,-side*.42,Color("e49b75"),.84)
+			var center: Vector2=view.at(port)
+			draw_signal(view,center,Cue.ROOT_FISSURE,Vector2(side,1.),LIGHT)
+		else:
+			var turn:=side*opening*.72
+			var lip:=port+Vector2(-side*18.,-15.)*opening
+			draw_piece(view,lip,8,side,turn,Color("ffce98"),.85)
 
 static func draw_piece(view,origin: Vector2,cel: int,flip: float=1.,angle: float=0.,tint: Color=Color.WHITE,growth: float=1.) -> void:
 	view.draw_set_transform(view.at(origin).round(),angle,Vector2(flip*growth,growth))
@@ -444,6 +472,14 @@ static func draw_eruption(view,warning: float,eruption: float,residue: float=0.)
 	var frame := eruption_frame(progress,warning,eruption,residue,moving)
 	if root_atlas==null: root_atlas=load(ROOT_PATH) as Texture2D
 	if warning>0. or eruption>0.:
+		var fracture:=PackedVector2Array()
+		for i in range(-10,11):
+			var sample_x:=x+radius*float(i)/10.
+			var ground: float=view.world.floor_at(sample_x)
+			var notch:=2. if i%2==0 else -1.
+			fracture.append(view.at(Vector2(sample_x,ground+notch)).round())
+		view.draw_polyline(fracture,VOID,6.)
+		view.draw_polyline(fracture,LIGHT if eruption>0. or progress>.7 else EMBER,2.)
 		for side in [-1.,1.]:
 			var edge_x: float=x+side*radius
 			var edge: Vector2=view.at(Vector2(edge_x,view.world.floor_at(edge_x)))

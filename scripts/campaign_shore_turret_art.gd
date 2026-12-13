@@ -37,6 +37,13 @@ static func draw(v, turret: Dictionary, animated: bool) -> void:
 	v.draw_set_transform(v.at(foot), 0., Vector2(facing, 1.))
 	v.draw_texture_rect(RunnerSourcePixels.render_cell(ATLAS_PATH, Rect2i(source.position * ART_SCALE, source.size * ART_SCALE)), Rect2(-ORIGIN, CELL), false)
 	v.draw_set_transform(Vector2.ZERO)
+	if CampaignContent.turret_warning(turret):
+		var muzzle: Vector2=v.at(CampaignContent.turret_muzzle(turret)).round()
+		var remaining:=CampaignContent.TURRET_CYCLE-fposmod(float(turret.clock),CampaignContent.TURRET_CYCLE)
+		var span:=3.+floorf(4.*(1.-remaining/CampaignContent.TURRET_WARNING)) if animated else 5.
+		v.draw_circle(muzzle,span+2.,Color("6b3027"))
+		v.draw_circle(muzzle,span,Color("ed8840"))
+		v.draw_rect(Rect2(muzzle-Vector2(2,2),Vector2(4,4)),Color("fff6bf"))
 	var hurt := float(turret.get("hurt", 0.))
 	if bool(turret.active) or hurt <= 0.:
 		return

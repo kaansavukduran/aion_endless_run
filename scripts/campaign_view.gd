@@ -463,9 +463,11 @@ func enemy_attacking(e: Dictionary) -> bool:
 # Pixel feather, tip pointing along the locked dive. The dark vane and
 # split amber barbs stay readable on both the canal and the bright canopy.
 func draw_crow_feather(p: Vector2, direction: Vector2) -> void:
-	draw_set_transform(p.round(),snappedf(direction.angle(),PI/12.),Vector2.ONE)
+	draw_set_transform(p.round(),direction.angle(),Vector2.ONE)
 	var vane := PackedVector2Array([Vector2(-11,3),Vector2(-8,-2),Vector2(-5,-2),Vector2(-5,-4),Vector2(2,-4),Vector2(7,-2),Vector2(11,-2),Vector2(6,1),Vector2(0,3),Vector2(-5,4),Vector2(-4,2)])
 	draw_colored_polygon(vane,Color("342638"))
+	draw_line(Vector2(-5,3),Vector2(2,1),Color("a76c51"),2.)
+	draw_line(Vector2(0,-2),Vector2(2,-4),Color("ffe1aa"),1.)
 	draw_line(Vector2(-8,2),Vector2(7,-2),Color("f4cf87"),2.)
 	draw_line(Vector2(-4,0),Vector2(-1,-3),Color("c68c68"),2.)
 	draw_set_transform(Vector2.ZERO)
@@ -500,7 +502,7 @@ func draw_crow_warning(e: Dictionary) -> void:
 	var start := bird.lerp(end, interval.x)
 	var length := bird.distance_to(end) * (interval.y - interval.x)
 	if length>16.:draw_crow_feather(start+direction*minf(20.+drift,length*.35),direction)
-	if length>85.:draw_crow_feather(start+direction*(48.+drift)+direction.orthogonal()*4.,direction)
+	if length>85.:draw_crow_feather(start+direction*(48.+drift),direction)
 	var aim: Vector2=e.dive_aim
 	var roof:=CampaignRoutes.crow_roof_contact(world,path[0],aim)
 	var surface:=roof

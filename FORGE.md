@@ -1,3 +1,7 @@
+# 0.96.0 · Root Engine and combat signals
+
+Opened shoulder vents and ember seams mark later phases. Root warnings trace the terrain, feathers follow the dive, and the cannon and hive signal ignition and rotor failure.
+
 # 0.95.0 · Articulated machines and guardians
 
 Movement drives paired feet. Glider and garden guardian wings hinge at the shoulder, and attack timing samples the real length of each strip.

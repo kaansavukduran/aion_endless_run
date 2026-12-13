@@ -240,6 +240,14 @@ static func draw_defeat_effects(view,e: Dictionary,p: Vector2,moving: bool) -> v
 	var age:=number(e,"dead_age")
 	var contact:=number(e,"hive_contact_age")
 	var grounded:=str(e.get("hive_death_phase",""))=="grounded"
+	if moving and not grounded and age>=.14 and age<.32:
+		var split:=(age-.14)/.18
+		var spindle: Vector2=view.at(p+Vector2(0.,-109.))
+		for i in 6:
+			var ray:=Vector2.from_angle(-PI+PI*float(i)/5.)
+			var end: Vector2=spindle+ray*(7.+split*(20.+5.*(i%2)))+Vector2(0.,split*split*14.)
+			view.draw_line((end-ray*5.).round(),end.round(),Color("ffcb6a"),2.)
+			view.draw_rect(Rect2(end.round(),Vector2(2.,2.)),Color("fff7d1"))
 	if moving and age<.46:
 		var split:=clampf(age/.46,0.,1.)
 		for index in 3:
