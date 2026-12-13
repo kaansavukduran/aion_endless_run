@@ -29,9 +29,14 @@ func run() -> void:
 		w.step_enemies(.01)
 		check(is_equal_approx(float(e.windup),float(spec.windup)) and w.bullets.is_empty(),"Entering the readable view starts the full warning: "+kind)
 		var first_pose:=CampaignGroundShooters.pose(e,false)
+		var winding: Dictionary = e.duplicate()
+		winding.windup = float(spec.windup)*.65
+		var middle := CampaignGroundShooters.pose(winding,false)
 		for tick in floori(float(spec.windup)*100.)-2:w.step_enemies(.01)
 		var second_pose:=CampaignGroundShooters.pose(e,false)
-		check(first_pose.texture!=second_pose.texture and w.bullets.is_empty(),"Two registered anticipation poses precede an actual attack: "+kind)
+		check(first_pose.texture!=second_pose.texture and w.bullets.is_empty(),"A planted stance precedes the actual attack: "+kind)
+		check(middle.texture!=first_pose.texture and middle.texture!=second_pose.texture,"The intermediate preparation pose plays: "+kind)
+		check(CampaignGroundShooters.pose(winding,true).texture==second_pose.texture,"Reduced motion holds the final warning: "+kind)
 		for tick in 4:
 			if w.bullets.is_empty():w.step_enemies(.01)
 		check(w.bullets.size()==1 and int(e.attacks)==1,"The warning releases only one hostile projectile: "+kind)

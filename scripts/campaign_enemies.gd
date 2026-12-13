@@ -212,12 +212,15 @@ static func shot(w,e: Dictionary,offset: float=0.,height: float=-35.,speed: floa
 static func vine_sweep(e: Dictionary) -> Rect2:
 	return Rect2(float(e.x)-210.,float(e.y)-85.,420.,140.)
 
+const RELEASE_SECONDS := .45
+const LUNGES := {"leech": .65, "burrow": .55, "mimic": .6, "borer": .9}
+
 static func attack(w,e: Dictionary) -> void:
 	if CampaignWardens.applies(e):
 		CampaignWardens.release(w,e)
 		return
 	var timing: Dictionary=timing_for(e)
-	e.flash=.45;e.attacks=int(e.attacks)+1;e.recover=float(timing.recover)
+	e.flash=RELEASE_SECONDS;e.attacks=int(e.attacks)+1;e.recover=float(timing.recover)
 	w.pending_events.append("guardian" if bool(e.mini) else "enemy_shot")
 	var kind: String=e.kind
 	if bool(e.mini):
@@ -238,7 +241,7 @@ static func attack(w,e: Dictionary) -> void:
 			w.bullets.append({"p":Vector2(float(e.x),-115. if high else -16.),"v":Vector2(-280.,0.),"owner":"enemy","age":0.,"kind":"wave","damage":1,"pierce":0,"hit":[]})
 		return
 	match kind:
-		"leech":e.lunge=.65
+		"leech", "burrow", "borer":e.lunge=LUNGES[kind]
 		"hopper":e.leap=.8;e.leap_duration=.8
 		"siphon":
 			for o in w.objects:
@@ -250,17 +253,15 @@ static func attack(w,e: Dictionary) -> void:
 		"vine":
 			e.sweep=.45
 			if vine_sweep(e).has_point(CampaignRoutes.foot(w)):w.damage_player()
-		"burrow":e.lunge=.55
 		"conductor":
 			e.buff_pulse=.5
 			for other in w.enemies:
 				if other!=e and not bool(other.defeated) and absf(float(other.x)-float(e.x))<300.:other.energised=2.
 			shot(w,e)
-		"mimic":e.leap=.6;e.leap_duration=.6;e.lunge=.6
+		"mimic":e.leap=LUNGES[kind];e.leap_duration=e.leap;e.lunge=e.leap
 		"sweeper":
 			for angle in [-.18,0.,.18]:shot(w,e,angle,-40.,210.)
 		"glider":shot(w,e,-.25);shot(w,e,.25)
-		"borer":e.lunge=.9
 		"patrol":
 			shot(w,e,0.,-95. if int(e.attacks)%2==0 else -20.,260.)
 

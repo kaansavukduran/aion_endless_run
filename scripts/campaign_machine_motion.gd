@@ -27,7 +27,7 @@ static func wheel(view, pose: Dictionary, enemy: Dictionary, phase: int, foot: V
 			coords.append((slot.region.position+(center+spoke)*density)/slot.atlas.get_size())
 		wheel_uv[slot.region]=coords
 	var facing:=Vector2(direction,1.)
-	var pivot: Vector2=view.at(foot)+(Vector2(pose.offset).round()+center)*facing
+	var pivot: Vector2=view.at(foot)+(Vector2(pose.offset)+center)*facing
 	view.draw_set_transform(pivot,turn*direction,facing)
 	view.draw_colored_polygon(rim,tint,wheel_uv[slot.region],slot.atlas)
 	view.draw_set_transform(Vector2.ZERO)

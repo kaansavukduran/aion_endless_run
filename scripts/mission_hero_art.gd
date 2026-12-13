@@ -68,8 +68,20 @@ static func pose(hero: String,action: String,frame: int=0) -> Dictionary:
 	spec.texture=MissionCostumeArt.texture(hero,spec,crop);cache[id]=spec
 	return spec
 
+# Light's two closed-eye drawings are a single blink. Giving both the
+# normal 200 ms hold made the character look asleep for a third of idle.
+static func idle_frame(hero: String, seconds: float) -> int:
+	if hero != "frog":return posmod(int(seconds*5.), 6)
+	var beat := fposmod(seconds, 3.6)
+	if beat < 1.4:return 0
+	if beat < 1.72:return 1
+	if beat < 1.78:return 2
+	if beat < 1.84:return 3
+	if beat < 2.12:return 4
+	return 5
+
 static func body_spec(w,throw_elapsed: float=-1.) -> Dictionary:
-	var action: String="idle";var frame: int=posmod(int(w.time*5.),6)
+	var action: String="idle";var frame: int=idle_frame(w.character,w.time)
 	var face: int=MissionHeroAbilities.body_facing(w)
 	var confined: bool=CampaignRoutes.low_ceiling(w)
 	if w.state in ["dying","dead","respawn_pending","continue_offer"]:

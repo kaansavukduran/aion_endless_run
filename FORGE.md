@@ -1,3 +1,7 @@
+# 0.99.0 · Steadier character animation
+
+Six heroes now share the same artwork and fixed framing across help and play. Three short contact poses use planted steps. Keeper crops and hero faces retain a single registration. Nine regional enemies play their complete warning and release sequences, and two ground crews settle before winding up. Light has a shorter idle blink. Gameplay timings and saves are unchanged.
+
 # 0.98.0 · Motion and visual regression pass
 
 The sweeper reuses cached wheel geometry. The route test now walks off the ledge toward the Roots guardian instead of repeatedly reversing at 140 px. Mission 1 gameplay and save formats are unchanged by this last pass.

@@ -29,6 +29,25 @@ func has_approved_head(standing: Dictionary, low: Dictionary) -> bool:
     if not Rect2i(Vector2i.ZERO,current.get_size()).has_point(target_eye+offset) or current.get_pixelv(target_eye+offset)!=pixel:return false
  return compared>2600
 
+func check_stride(bank: M1HeroArt) -> void:
+ for hero in AionCampaignWorld.HEROES:
+  var previous := ART.metrics(hero,"walk",5)
+  for frame in 6:
+   var pose: Dictionary=bank.pose(hero,"walk",frame)
+   var pixels:=RunnerSourcePixels.logical_image(pose.texture)
+   var bottom: float=pose.offset.y+pixels.get_used_rect().end.y*pose.source_scale
+   check(pose.ground_contact and absf(bottom)<.01,"Visible contact is planted: %s/%d" % [hero,frame])
+   check(absf(pose.face_local.y-previous.face_local.y)<3.5,"No isolated head drop between contact poses: %s/%d" % [hero,frame])
+   if frame==3 and ART.SECOND_CONTACT.has(hero):
+    var flight:=bank.pose(hero,"air_fire",ART.SECOND_CONTACT[hero])
+    check(not flight.ground_contact and flight.texture==pose.texture,"Shared drawing retains separate flight registration: "+hero)
+    check((pose.face_local-pose.grip_local).is_equal_approx(flight.face_local-flight.grip_local),"Grip travels with the planted body: "+hero)
+   previous=pose
+ var closed:=0
+ for t in 360:
+  if MissionHeroArt.idle_frame("frog",t*.01) in [2,3]:closed+=1
+ check(closed>=11 and closed<=13,"Light blinks once for about 120 ms")
+
 func run():
  var bank=ART.new()
  for hero in ART.HEROES:
@@ -145,4 +164,5 @@ func run():
     check(grip_pixel.x>=0 and grip_pixel.y>=0 and grip_pixel.x<im.get_width() and grip_pixel.y<im.get_height() and im.get_pixelv(grip_pixel).a>.5,'New hero measured hand is an actual opaque body pixel: '+hero+'/'+action+'/'+str(frame))
   var low: Dictionary=ART.metrics(hero,'crouch_fire',0)
   check(low.height<neutral.height*.80 and low.face_local.y>neutral.face_local.y+12.,'New animal folds legs and lowers head in its own crouch art: '+hero)
+ check_stride(bank)
  print('RESULT: ',checks,' M1 hero art checks, ',failures,' failures');quit(1 if failures else 0)

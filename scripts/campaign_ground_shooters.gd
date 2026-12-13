@@ -30,7 +30,11 @@ static func pose(e: Dictionary,reduced_motion: bool) -> Dictionary:
 		row=1
 		if float(e.get("release",0.))>0.:frame=3
 		elif float(e.get("recover",0.))>0.:frame=4
-		else:frame=1 if float(e.windup)>float(ROLES[e.kind].windup)*.48 else 2
+		else:
+			# Settle the planted foot before the two anticipation poses.
+			# The sixth drawing is a collapse, never part of a live attack.
+			var remaining := float(e.windup)/float(ROLES[e.kind].windup)
+			frame = 2 if reduced_motion or remaining <= .48 else (1 if remaining <= .86 else 0)
 	var registration: Dictionary=DATA.data.roles[e.kind]
 	var source_row:=int(registration.rows[row])
 	var key:=Vector2i(frame,source_row)
