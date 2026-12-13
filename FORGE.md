@@ -1,3 +1,7 @@
+# 0.99.1 · Register fall layers and verify drawn poses
+
+Ayça and Eren use twelve double-density fall layers, retaining the original footprints. Sheep followers expose their delayed step separately from the shared source drawing. The relay gift and its ground pickup share one texture and pivot. Tests check the actual delayed texture, gift landing and material coverage.
+
 # 0.99.0 · Steadier character animation
 
 Six heroes now share the same artwork and fixed framing across help and play. Three short contact poses use planted steps. Keeper crops and hero faces retain a single registration. Nine regional enemies play their complete warning and release sequences, and two ground crews settle before winding up. Light has a shorter idle blink. Gameplay timings and saves are unchanged.

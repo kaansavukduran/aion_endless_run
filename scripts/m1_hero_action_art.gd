@@ -56,7 +56,9 @@ static func collapse(hero: String,frame: int,render: bool) -> Dictionary:
   result={'offset':-pivot*factor,'size':Vector2(region.size)*factor,'source_scale':factor,
    'height':region.size.y*factor,'source_key':'pixel-eren','source_row':6,'source_frame':frame,
    'ground_contact':true,'gun_embedded':false,'face_local':Vector2.ZERO}
-  if render:result.texture=RunnerSourcePixels.render_cell('res://'+str(atlas.path),region)
+  if render:
+   var source:=RunnerSourcePixels.sheet('res://'+str(atlas.path))
+   result.texture=MissionCostumeArt.texture(hero,result,source.get_region(region))
  result.grip_local=Vector2.ZERO
  result.body_only=true
  return result
@@ -73,13 +75,16 @@ static func metrics(hero: String,action: String,frame: int=0) -> Dictionary:
  return {'offset':(Vector2(float(b[0])-2.,float(b[1])-2.)-origin)*scale,'size':Vector2(float(b[2]-b[0])+4.,float(b[3]-b[1])+4.)*scale,'grip_local':hand,'grenade_hand_local':hand,'grenade_embedded':bool(f.grenade_embedded),'face_local':(Vector2(float(f.face_landmark[0]),float(f.face_landmark[1]))-origin)*scale,'height':float(f.body_bounds[3]-f.body_bounds[1])*scale,'source_key':'m1-action-'+key,'source_row':row,'source_frame':frame,'source_scale':scale,'ground_contact':true,'gun_embedded':false,'body_only':true,'head_size':face_width*scale,'face_foreground':M1HeroArt.face_foreground(f)}
 
 static func pose(hero: String,action: String,frame: int=0) -> Dictionary:
- if action=='death' and hero in ['rabbit','eren']:return collapse(hero,frame,true)
- var key: String=_atlas_key(hero,action,frame)
- var row: int=_source_row(key,action);frame=clampi(frame,0,5)
+ frame=clampi(frame,0,5)
  var id:=hero+':'+action+':'+str(frame)
  if cache.has(id):return cache[id]
  # One hero's 72 registered contact, tunnel and reaction frames fit through a whole section.
  if cache.size()>=72:cache.erase(cache.keys()[0])
+ if action=='death' and hero in ['rabbit','eren']:
+  cache[id]=collapse(hero,frame,true)
+  return cache[id]
+ var key: String=_atlas_key(hero,action,frame)
+ var row: int=_source_row(key,action)
  var atlas: Dictionary=DATA.data.atlases[key]
  var sheet_image: Image=RunnerSourcePixels.sheet('res://'+str(atlas.path))
  var f: Dictionary=atlas.frames[row][frame];var b: Array=f.bounds

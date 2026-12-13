@@ -33,6 +33,9 @@ func pose(hero: String,action: String,frame: int=0) -> Dictionary:
 	var isolated:=Image.create_empty(int(b[2]-b[0])+4,int(b[3]-b[1])+4,false,Image.FORMAT_RGBA8)
 	for run in RunnerSourcePixels.runs(f):
 		isolated.blit_rect(source,Rect2i(int(f.rect[0])+int(run[1]),int(f.rect[1])+int(run[0]),int(run[2]),1),Vector2i(int(run[1])-int(b[0])+2,int(run[0])-int(b[1])+2))
-	result.texture=RunnerSourcePixels.render_texture(isolated)
+	if action=="faceplant":
+		result.texture=MissionCostumeArt.texture(hero,result,isolated)
+	else:
+		result.texture=RunnerSourcePixels.render_texture(isolated)
 	cache[key]=result
 	return cache[key]

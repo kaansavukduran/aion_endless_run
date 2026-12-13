@@ -1,5 +1,11 @@
 # Aion Endless Run
 
+## 0.99.1 · Character continuity
+
+- The controls guide uses the Mission 1 cast at a stable scale. Three walking contacts share drawings with the corresponding flight poses, with independent grounded anchors.
+- Ayça and Eren keep double-density materials through all six fall frames. Flock movement follows the delayed stride and the relay gift lands with the same art used in the keeper’s hand.
+- Nine regional enemies play their complete preparation and release cycles.
+
 ## 0.98.0 · Mission 1 interface and motion
 
 - The hero picker highlights the selected character and the primary action. Touch controls show the actual contact shapes, and practice landings have inked edges.

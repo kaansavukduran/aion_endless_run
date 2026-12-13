@@ -814,6 +814,10 @@ func draw_handoff(npc: Dictionary, pose: Dictionary, growth: float, facing: int,
 		draw_circle(end,2.8*growth,Color("ffe0a7"))
 		draw_line(end+Vector2(-2,-1),end+Vector2(2,-1),Color("fff1ca"),growth)
 	var raised:=base+scale_xy*(hand+lift+Vector2(-2.,-9.))
+	# The wide coupler rests across the extended palm. Its size is fixed
+	# in world pixels, independent of the technician's body scale.
+	if str(npc.gift)=="relay_part":
+		raised=wrist+scale_xy*lift+Vector2(-15.*facing,-5.)
 	var origin:=wrist.lerp(raised,reach)
 	var gift:=CampaignRescue.gift_arc(origin,CampaignRescue.gift_landing(world,npc),travel)
 	if str(npc.gift)=="relay_part":

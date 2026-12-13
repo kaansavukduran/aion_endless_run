@@ -1,6 +1,11 @@
 ## 0.58.7 audit fixes: the relay opening check before the scout has woken,
 ## and every rescue gift has art for its hand-over arc.
 extends SceneTree
+
+class GiftProbe extends AionCampaignView:
+	var draws: Array=[]
+	func draw_pose(pose: Dictionary, p: Vector2, _direction: int=1, _growth: float=1., _tint: Color=Color.WHITE) -> void:
+		draws.append([pose.texture,pose.offset,pose.size,p])
 var checks:=0
 var failures:=0
 func check(ok: bool,label: String) -> void:
@@ -28,6 +33,19 @@ func run() -> void:
 		var drawable: bool=kind=="relay_part" or kind in ["rocket","pistol_ammo"] or ForgeItemBank.SUPPLY_CELLS.has(kind) or ForgeItemBank.DATA.data.frames.has(kind)
 		check(drawable,"Rescue gift has hand-over art: %s (%s)"%[kind,kinds[kind]])
 	check(kinds.has("relay_part"),"The technician's relay part gift is covered")
-	var view_source:=FileAccess.get_file_as_string("res://scripts/campaign_view.gd")
-	check(view_source.contains("if str(npc.gift)==\"relay_part\":CampaignRoutes.draw_part"),"The relay part gift is drawn with its pickup art")
+	# Observe the final handoff and the pickup through the renderer's pose API.
+	var view:=GiftProbe.new()
+	view.world=w
+	var technician:={"gift":"relay_part","variant":1,"x":400.,"y":w.floor_at(400.)}
+	var pose:=view.catalogue.gift_pose(1,7)
+	view.draw_handoff(technician,pose,1.,1,CampaignRescue.PRESENT_GIFT-.18)
+	check(view.draws.is_empty(),"The coupler stays hidden before the keeper reaches into the bag")
+	view.draw_handoff(technician,pose,1.,1,CampaignRescue.DROP_GIFT-.001)
+	var landing:=CampaignRescue.gift_landing(w,technician)
+	CampaignRoutes.draw_part(view,landing)
+	check(view.draws.size()==2,"The relay part is drawn during handover and on the ground")
+	if view.draws.size()==2:
+		check(view.draws[0][0]==CampaignRoutes.RELAY_COUPLER and view.draws[0].slice(0,3)==view.draws[1].slice(0,3),"The hand and pickup use the same coupler texture, scale and pivot")
+		check(view.draws[0][3].distance_to(landing)<1.,"The handoff reaches the pickup without a visible jump")
+	view.free()
 	print("RESULT: %d audit checks, %d failures"%[checks,failures]);quit(1 if failures else 0)

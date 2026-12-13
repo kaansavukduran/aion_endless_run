@@ -26,10 +26,27 @@ func _initialize() -> void:
 				var slots: Array=MissionCostumeArt.REGISTER.data.get(row,[])
 				check(slots.size()>m.source_frame and slots[m.source_frame] is Array,"Authored material row and cel: "+row)
 				seen[[row,m.source_frame]]=true
+				if action=="death" and hero in ["rabbit","eren"]:
+					var fall:=heroes.pose(hero,action,frame)
+					var image: Image=fall.texture.get_image()
+					check(image.get_size()==Vector2i(fall.texture.get_size())*2,"Double-density fall: %s/%d"%[hero,frame])
+					check(heroes.pose(hero,action,frame).texture==fall.texture,"Fall textures survive redraws")
+					var bottom: float=fall.offset.y+image.get_used_rect().end.y*fall.source_scale*.5
+					check(absf(bottom)<.01,"Fall rests on the registered ground: %s/%d"%[hero,frame])
 			var cel:=heroes.pose(hero,action,0)
 			var tex: Texture2D=cel.texture
 			check(tex.get_image().get_size()==Vector2i(tex.get_size())*2,"Double density: "+hero+" "+action)
-	check(seen.size()==534,"Every distinct combat body is registered")
+	# A planted step borrows its airborne drawing. Only the three
+	# superseded step drawings may remain unused in the material atlas.
+	var registered := 0
+	for row in MissionCostumeArt.REGISTER.data:
+		var slots: Array=MissionCostumeArt.REGISTER.data[row]
+		for index in slots.size():
+			if slots[index]==null:continue
+			registered+=1
+			var replaced: bool = index==3 and row in ["m1-body-rabbit-0","m1-body-eren-0","m1-body-sheep-0"]
+			check(seen.has([row,index])!=replaced,"Combat material usage: %s/%d"%[row,index])
+	check(registered==546 and seen.size()==543,"534 original materials plus 12 falls, with three shared contacts")
 	var w:=AionCampaignWorld.new()
 	w.prewarm_art=false
 	w.begin("aion")
