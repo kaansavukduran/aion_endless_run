@@ -22,8 +22,10 @@ static func plate(view: CanvasItem,foot: Vector2,kind: String,read: bool) -> voi
 
 static func small(view: CanvasItem,foot: Vector2,climbing: bool) -> void:
 	var source:=Rect2(Vector2(CELL.x*3. if climbing else 0.,512.),CELL)
-	const SCALE := .32
-	view.draw_texture_rect_region(texture(),Rect2((foot-SOLE*SCALE).round(),(CELL*SCALE).round()),source)
+	const SCALE := .40625
+	var bounds:=Rect2((foot-SOLE*SCALE).round(),(CELL*SCALE).round())
+	view.draw_texture_rect_region(texture(),Rect2(bounds.position+Vector2(0,2),bounds.size),source,Color("1d182488"))
+	view.draw_texture_rect_region(texture(),bounds,source)
 
 static func label(view: CanvasItem,top: Vector2,direction: Vector2,ink: Color,wide: bool=false) -> void:
 	var source:=APPROACH_PANEL if wide else LABEL_PANEL
@@ -31,7 +33,7 @@ static func label(view: CanvasItem,top: Vector2,direction: Vector2,ink: Color,wi
 	var column:=0 if is_zero_approx(direction.y) else (1 if direction.y<0. else 2)
 	var arrow:=Rect2(459.+column*96.,147.,42.,32.)
 	var center:=Vector2(19.,17.) if wide else Vector2(19.,15.)
-	view.draw_texture_rect_region(texture(),Rect2(top+center-arrow.size*.18,arrow.size*.36),arrow,ink)
+	view.draw_texture_rect_region(texture(),Rect2((top+center-arrow.size*.25).round(),arrow.size*.5),arrow,ink)
 
 static func post(view: CanvasItem,top: Vector2,height: float) -> void:
 	if height<=0.:return

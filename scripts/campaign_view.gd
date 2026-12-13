@@ -211,6 +211,8 @@ func draw_world() -> void:
 		if item.has("secret") and not world.discovered.has(str(item.secret)):continue
 		if not CampaignRoutes.pickup_exposed(world,item):continue
 		var p := Vector2(float(item.x),float(item.y))
+		if str(item.kind).begins_with("fruit_") or str(item.kind) in ["owl_feather","wolf_charm","berry"]:
+			draw_item_shadow(p)
 		if str(item.kind).begins_with("fruit_"):
 			var fruit: int=int(str(item.kind).trim_prefix("fruit_"))%8
 			existing("pickups",int(fruit/6),fruit%6,p)
@@ -670,6 +672,17 @@ static var berry_texture: Texture2D
 
 ## The hidden strawberry: the Fragaria drawing, prepared once at 128 px wide
 ## (the Mission 1 minimum) and drawn small. One already in the profile is dimmed.
+func draw_item_shadow(p: Vector2) -> void:
+	var surface: float=world.floor_at(p.x)
+	for deck: Rect2 in world.platforms:
+		if p.x<deck.position.x or p.x>=deck.end.x or world.disabled_platforms.has(deck.position.x):continue
+		if deck.position.y>=p.y:surface=minf(surface,deck.position.y)
+	if not CampaignGround.has_floor(surface) or surface<p.y or surface-p.y>94.:return
+	var center:=at(Vector2(p.x,surface))
+	var half:=roundf(12.-(surface-p.y)*.06)
+	draw_rect(Rect2(center+Vector2(-half,0.),Vector2(2.*half,2.)),Color("21172977"))
+	draw_rect(Rect2(center+Vector2(3.-half,2.),Vector2(2.*half-6.,1.)),Color("21172950"))
+
 func draw_berry(p: Vector2,known: bool) -> void:
 	if berry_texture==null:
 		var image:=FRAGARIA.get_image()

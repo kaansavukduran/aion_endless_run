@@ -27,12 +27,12 @@ static func piece(v,source: Rect2,p: Vector2) -> void:
 
 static var wharf_sheet: Texture2D
 
-static func pier_piece(v,source: Rect2,p: Vector2) -> void:
+static func pier_piece(v,source: Rect2,p: Vector2,tint: Color=Color.WHITE) -> void:
 	if wharf_sheet==null:wharf_sheet=load(PIER_PATH)
-	v.draw_texture_rect_region(wharf_sheet,Rect2(p.round(),source.size),Rect2(source.position*2.,source.size*2.),Color.WHITE,false,true)
+	v.draw_texture_rect_region(wharf_sheet,Rect2(p.round(),source.size),Rect2(source.position*2.,source.size*2.),tint,false,true)
 
 static func draw_pier_wall(v,p: Vector2) -> void:
-	pier_piece(v,PIER_WALL,p)
+	pier_piece(v,PIER_WALL,p,Color("d3d8ed"))
 
 static func draw_canal_post(v,foot: Vector2) -> void:
 	pier_piece(v,CANAL_POST,foot-Vector2(floorf(CANAL_POST.size.x*.5),CANAL_POST.size.y))
