@@ -105,6 +105,13 @@ func run() -> void:
 	w.step(.032)
 	check(w.walk_distance>stride and is_equal_approx(w.walk_distance-stride,foot.distance_to(w.player)),"A grounded step tracks actual travel")
 	w.move_axis=Vector2.ZERO
+	var previous_fill:=-1
+	for stage in 5:
+		w.shield_charge=CampaignLives.SHIELD_CHARGE_SECONDS*stage/4.
+		game.hud_panel.refresh()
+		var fill:=game.hud_panel.shield_rows()
+		check(fill>previous_fill and (fill==10)==w.shield_ready(),"Only a ready shield looks full")
+		previous_fill=fill
 	game.queue_free()
 	print("RESULT: %d manual gameplay checks, %d failures"%[checks,failures])
 	quit(int(failures>0))

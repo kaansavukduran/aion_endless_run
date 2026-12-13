@@ -1,3 +1,7 @@
+# 0.99.9 · Show all four shield stages
+
+The shield now has distinct quarter steps. A check mark and the final fill appear only when the shield can absorb a hit.
+
 # 0.99.8 · Synchronize footfalls with ground travel
 
 Stride follows distance along slopes. Midair movement, rides and compact rolls no longer advance the walking cycle.
