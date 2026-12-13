@@ -48,6 +48,7 @@ static func walkway(v,surface: Rect2) -> void:
 			var length:=mini(128,width-x)
 			v.draw_texture_rect_region(CampaignProjectileArt.FIELD_ATLAS,Rect2(p+Vector2(x,0),Vector2(length,24)),
 				Rect2(0,96,length*3,72),Color.WHITE,false,true)
+		landing_edge(v,p,width)
 		return
 	for x in range(0,width,32):
 		var length: int=mini(32,width-x)
@@ -55,3 +56,11 @@ static func walkway(v,surface: Rect2) -> void:
 		piece(v,Rect2(48+variant*32,0,32,24),p+Vector2(x,0),Vector2(length,24))
 	piece(v,COLLAR,p)
 	piece(v,RIGHT_COLLAR,p+Vector2(width-8,0))
+	landing_edge(v,p,width)
+
+# A thin worn rim ties landing height to the collision surface on both timbers.
+static func landing_edge(v,p: Vector2,width: int) -> void:
+	if width<12:return
+	v.draw_rect(Rect2(p+Vector2(3.,0.),Vector2(width-6,1.)),Color("ffdb92bb"))
+	for x in range(6,width-6,32):
+		v.draw_rect(Rect2(p+Vector2(x,1.),Vector2(mini(10,width-x-4),1)),Color("ffebaa88"))

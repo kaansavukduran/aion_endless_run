@@ -73,8 +73,14 @@ static func separate_junction_decks(v) -> void:
 		junction_mist.height=64
 		junction_mist.fill_to=Vector2(0.,1.)
 		junction_mist.gradient=haze
-	var roof_y: float=v.at(Vector2(0.,CampaignRoutes.UPPER_FLOOR)).y
-	v.draw_texture_rect(junction_mist,Rect2(0.,roof_y-135.,v.scene_w,495.),false)
+	var roof_y: float=v.at(Vector2(0.,CampaignRoutes.UPPER_FLOOR)).y-v.camera_y
+	var rect:=Rect2(0.,roundf(roof_y)-135.,v.scene_w,495.)
+	var clipped:=rect.intersection(Rect2(0.,0.,v.scene_w,v.scene_h))
+	if clipped.has_area():
+		var source:=Rect2((clipped.position-rect.position)/rect.size,clipped.size/rect.size)
+		var pixels:=junction_mist.get_size()
+		var opacity:=1. if v.scene_h>v.scene_w else .65
+		v.draw_texture_rect_region(junction_mist,clipped,Rect2(source.position*pixels,source.size*pixels),Color(1.,1.,1.,opacity))
 
 static func background(v) -> void:
 	var section: String=v.world.section
@@ -96,7 +102,7 @@ static func background(v) -> void:
 		v.draw_texture_rect_region(_panorama,bounds,crop)
 	else:
 		v.draw_texture_rect(_panorama,bounds,false)
-	if portrait and CampaignRoutes.is_fork(section):separate_junction_decks(v)
+	if CampaignRoutes.is_fork(section):separate_junction_decks(v)
 	var slot: int=OVERHANG_SLOT.get(section,-1)
 	if slot>=0:
 		if _overhangs==null:_overhangs=load(OVERHANG_PATH)

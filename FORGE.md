@@ -1,3 +1,7 @@
+# 0.97.0 · Legible paths and landing edges
+
+Readable arrows and larger route signs, lighter timber edges at the exact landing line, softer junction scenery, and short shadows on the surface below collectibles.
+
 # 0.96.0 · Root Engine and combat signals
 
 Opened shoulder vents and ember seams mark later phases. Root warnings trace the terrain, feathers follow the dive, and the cannon and hive signal ignition and rotor failure.
