@@ -95,7 +95,6 @@ const TEXT := {
 	"spark_sheep_short":["Yardımcı menzili","Longer reach"],
 	"guard_effect":["Kalkan daha hızlı dolar","Faster shield recharge"],
 	"guard_effect_short":["Hızlı kalkan","Fast shield"],
-	"setting_auto_walk":["Yürüme yardımı","Walk assist"],
 }
 const MAP_POSITIONS := {
 	"shore":Vector2(.06,.50),"quay":Vector2(.19,.50),"fork_one":Vector2(.32,.50),

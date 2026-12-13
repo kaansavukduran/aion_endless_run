@@ -81,7 +81,6 @@ static func metadata(host: AionCampaignGame) -> void:
 	data.crouching=host.world.crouching()
 	data.charging=host.world.charging;data.charge_ratio=host.world.charge_ratio();data.jumps=host.world.jumps
 	data.waiting_to_charge=host.world.waiting_to_charge
-	data.auto_walk=host.auto_walk;data.auto_walk_moving=host.auto_walk_moving
 	data.ammunition=host.world.ammunition;data.pistol_reserve=host.world.pistol_reserve
 	data.sprint_fire=host.world.sprint_fire;data.sprint_recovery=host.world.sprint_recovery
 	data.roll_charges=host.world.roll_charges;data.roll_cooldown=host.world.roll_cooldown

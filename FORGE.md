@@ -1,3 +1,7 @@
+# 0.99.2 · Manual movement
+
+Removed the walking toggle, automatic movement and forced rightward aim from the campaign. Both settings menus discard the retired preference on save. The campaign UI suite covers an upgraded profile, settings navigation, focus recovery, respawn and stopping after the first step.
+
 # 0.99.1 · Register fall layers and verify drawn poses
 
 Ayça and Eren use twelve double-density fall layers, retaining the original footprints. Sheep followers expose their delayed step separately from the shared source drawing. The relay gift and its ground pickup share one texture and pivot. Tests check the actual delayed texture, gift landing and material coverage.

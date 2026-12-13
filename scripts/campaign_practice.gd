@@ -71,7 +71,7 @@ static func start(host: AionCampaignGame,section: String) -> void:
 	host.fade=-1.;host.fade_loaded=false;host.impact_hold=0.
 	host.help_step=0;host.help_return="";host.boss_announced=false
 	host.new_best=false;host.style_news=[]
-	host.hud_goal_context="";host.walk_assist_needs_step=false;host.checkpoint_invalid=false
+	host.hud_goal_context="";host.checkpoint_invalid=false
 	host.view.camera_x=0.;host.view.camera_y=0.;host.camera_pan_x=0.
 	host.update_campaign_camera(0.,true)
 	host.sound("mission_start")

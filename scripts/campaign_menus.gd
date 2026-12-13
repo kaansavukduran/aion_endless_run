@@ -241,7 +241,6 @@ static func settings_change(host: AionCampaignGame,key: String) -> void:
 			host.options.text_scale=sizes[(at+1)%sizes.size()] if at>=0 else 1.
 		"motion":host.options.reduced_motion=not host.options.reduced_motion
 		"audio":host.audio_enabled=not host.audio_enabled
-		"auto_walk":host.auto_walk=not host.auto_walk
 		"haptics":host.pad.haptics=not host.pad.haptics
 		"language":
 			var locales: Array=GameText.LANGUAGES
@@ -252,7 +251,6 @@ static func settings_change(host: AionCampaignGame,key: String) -> void:
 				if canvas!=null:canvas.setAttribute("lang",host.language)
 	var cfg:=ConfigFile.new();cfg.load("user://save.cfg");RunnerBrowserSave.restore(cfg);host.options.save_to(cfg)
 	cfg.set_value("prefs","audio",host.audio_enabled)
-	cfg.set_value("prefs","campaign_auto_walk",host.auto_walk)
 	cfg.set_value("prefs","pad_haptics",host.pad.haptics)
 	cfg.set_value("prefs","language",host.language)
 	if key=="language":cfg.set_value("prefs","language_override",true);cfg.set_value("prefs","language_mode_revision",2)
@@ -265,11 +263,10 @@ static func build_settings(host: AionCampaignGame) -> void:
 		[["language",str(GameText.LANGUAGE_NAMES.get(host.language,host.language))],["theme",host.old("theme_"+host.options.theme_mode)],["font",host.old("font_"+host.options.font_mode)]],
 		[["text",str(roundi(host.options.text_scale*100.))+"%"],["motion",host.old("on") if host.options.reduced_motion else host.old("off")],
 			["haptics",host.old("on") if host.pad.haptics else host.old("off")]],
-		[["audio",host.old("on") if host.audio_enabled else host.old("off")],["auto_walk",host.old("on") if host.auto_walk else host.old("off")]]]
+		[["audio",host.old("on") if host.audio_enabled else host.old("off")]]]
 	for item in groups[host.settings_page]:
 		var key: String=item[0]
 		var setting_label:=host.old("language") if key=="language" else host.old("pad_haptics") if key=="haptics" else host.t("setting_"+key)
-		if key=="auto_walk":setting_label=CampaignFieldUI.text(host,"setting_auto_walk")
 		host.action(setting_label+": "+str(item[1]),func():settings_change(host,key),false).name="CampaignSetting_"+key
 	host.action(host.t("next")+" %d/3"%[host.settings_page+1],func():host.settings_page=(host.settings_page+1)%3;host.build_ui()).name="CampaignSettingsNext"
 	host.action(host.old("resume"),func():host.menu_kind=host.menu_previous;host.build_ui()).name="CampaignSettingsBack"
