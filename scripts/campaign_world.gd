@@ -760,7 +760,12 @@ func step_enemies(dt: float) -> void:
 		if e.kind==CampaignHive.KIND:
 			CampaignHive.step(self,e,dt)
 			continue
-		if CampaignEnemies.step(self,e,dt):continue
+		var old_x:=float(e.x)
+		if CampaignEnemies.step(self,e,dt):
+			if e.kind=="sweeper":
+				var local_delta: float=(float(e.x)-old_x)*(-int(e.facing))
+				e.drive_angle=fposmod(float(e.get("drive_angle",0.))+local_delta/24.,TAU)
+			continue
 		var dx: float = player.x-float(e.x)
 		var flying: bool = e.kind in ["moth","drone","wisp"]
 		if flying:

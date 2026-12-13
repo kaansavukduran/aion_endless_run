@@ -3,7 +3,11 @@ extends Node2D
 
 const NPC_HEIGHT_RATIO := 1.36
 const TECHNICIAN_HEIGHT_RATIO := 1.31
-const NPC_SATCHELS := [Vector2(28,99),Vector2(30,87),Vector2(28,80),Vector2(32,82),Vector2(29,85),Vector2(30,79),Vector2(28,76),Vector2(32,87)]
+# Local palm centers in each cropped keeper drawing, measured from its top left.
+const PALMS := [
+	Vector2(.35,.66), Vector2(.38,.65), Vector2(.35,.65), Vector2(.36,.67),
+	Vector2(.36,.65), Vector2(.34,.60), Vector2(.36,.63), Vector2(.37,.64)
+]
 
 var host
 var world: AionCampaignWorld
@@ -265,7 +269,9 @@ func draw_world() -> void:
 			draw_pose(catalogue.pose(str(spec.atlas),int(spec.row)+phase,frame),p,direction,1.,tint)
 		elif str(e.kind) in CampaignContent.HEAVIES and catalogue.DATA.data.atlases.has("heavy-machines"):
 			var phase: int=3 if bool(e.defeated) else (1 if float(e.windup)>0. else (2 if attack and not recovering else 0))
-			draw_pose(catalogue.pose("heavy-machines",CampaignContent.HEAVIES.find(str(e.kind))*4+phase,frame),p,direction,1.,tint)
+			var machine:=catalogue.pose("heavy-machines",CampaignContent.HEAVIES.find(str(e.kind))*4+phase,frame)
+			draw_pose(machine,p,direction,1.,tint)
+			if e.kind=="sweeper":CampaignMachineMotion.wheel(self,machine,e,phase,p,direction,tint)
 		elif bool(e.mini) and catalogue.DATA.data.atlases.has("mini-bosses"):
 			var phase: int=3 if bool(e.defeated) else (1 if float(e.windup)>0. else (2 if attack and not recovering else 0))
 			var row: int=["current_guard","terrace_guard","drill_guard"].find(str(e.get("mini_role","current_guard")))*4+phase
@@ -746,6 +752,33 @@ func boxed_caption(value: String,center_x: float,top: float,size: int) -> float:
 func caption(value: String,p: Vector2,size: int,ink: Color=Color("fff2d4")) -> void:
 	if font!=null: draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,ink)
 
+func draw_handoff(npc: Dictionary, pose: Dictionary, growth: float, facing: int, age: float) -> void:
+	var reach:=smoothstep(CampaignRescue.PRESENT_GIFT-.18,CampaignRescue.PRESENT_GIFT,age)
+	var release:=CampaignRescue.PRESENT_GIFT
+	var travel:=clampf(inverse_lerp(release,CampaignRescue.DROP_GIFT,age),0.,1.)
+	var base:=Vector2(npc.x,npc.y)
+	var hand: Vector2=pose.offset+Vector2(pose.size)*PALMS[int(npc.variant)]
+	var scale_xy:=Vector2(facing,1.)*growth
+	var lift:=Vector2(-15.,-7.)
+	var wrist:=base+scale_xy*hand
+	var palm:=wrist+scale_xy*lift*reach*(1.-smoothstep(0.,.44,travel))
+	# Extend the gloved hand from the existing cuff and withdraw after release.
+	if wrist.distance_to(palm)>3.:
+		var start:=at(wrist)
+		var end:=at(palm)
+		draw_line(start,end,Color("391f27"),6.*growth)
+		draw_line(start,end,Color("be7e52"),4.*growth)
+		draw_circle(end,4.*growth,Color("391f27"))
+		draw_circle(end,2.8*growth,Color("ffe0a7"))
+		draw_line(end+Vector2(-2,-1),end+Vector2(2,-1),Color("fff1ca"),growth)
+	var raised:=base+scale_xy*(hand+lift+Vector2(-2.,-9.))
+	var origin:=wrist.lerp(raised,reach)
+	var gift:=CampaignRescue.gift_arc(origin,CampaignRescue.gift_landing(world,npc),travel)
+	if str(npc.gift)=="relay_part":
+		if reach>.35:CampaignRoutes.draw_part(self,gift)
+	elif reach>.05:
+		draw_pose(item_bank.pose(str(npc.gift)),gift,1,lerpf(.72,1.,travel)*reach)
+
 func small_health(p: Vector2,width: float,ratio: float) -> void:
 	draw_rect(Rect2(p,Vector2(width,7)),Color("332638"))
 	draw_rect(Rect2(p+Vector2(1,1),Vector2((width-2.)*clampf(ratio,0,1),5)),Color("e9ba7e"))
@@ -774,19 +807,8 @@ func draw_npcs(mounted_front: bool) -> void:
 		var npc_direction: int=npc_draw_direction(int(npc.get("facing",-1))) if phase!="bound" else 1
 		if landing_step:npc_direction=npc_draw_direction(int(npc.contact_facing))
 		draw_pose(npc_pose,Vector2(float(npc.x),float(npc.y)),npc_direction,growth)
-		if phase=="thanks" and animated and age>=CampaignRescue.PRESENT_GIFT-.09 and age<CampaignRescue.DROP_GIFT:
-			var row:=int(npc.variant)
-			var atlas: Dictionary=CampaignCatalog.DATA.data.atlases["rescue-npcs"]
-			var coords: Array=atlas.frames[row][5].origin
-			var socket: Vector2=(NPC_SATCHELS[row]-Vector2(coords[0],coords[1]))*float(atlas.scales[row])*growth
-			var bag_at:=Vector2(float(npc.x),float(npc.y))+socket*Vector2(npc_direction,1.)
-			var progress:=inverse_lerp(CampaignRescue.PRESENT_GIFT,CampaignRescue.DROP_GIFT,age)
-			var gift:=CampaignRescue.gift_arc(bag_at,CampaignRescue.gift_landing(world,npc),maxf(0.,progress))
-			var held_scale:=clampf((age-CampaignRescue.PRESENT_GIFT+.09)/.09,0.,1.)
-			gift.y+=8.*(1.-held_scale)
-			# Keep the technician’s coupler registered to the same anchor in hand and on the ground.
-			if str(npc.gift)=="relay_part":CampaignRoutes.draw_part(self,gift)
-			else:draw_pose(item_bank.pose(str(npc.gift)),gift,1,lerpf(.6,1.,maxf(0.,progress))*held_scale)
+		if phase=="thanks" and animated and gift_beat>=0 and age<CampaignRescue.DROP_GIFT:
+			draw_handoff(npc,npc_pose,growth,npc_direction,age)
 		var p := at(Vector2(float(npc.x),float(npc.y)))
 		var label_top: float=maxf(46.,p.y+minf(-90.,float(npc_pose.offset.y)*growth-12.))
 		if phase=="thanks" and age<2.4:
