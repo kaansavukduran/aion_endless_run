@@ -1,3 +1,7 @@
+# 0.93.0 · Paddle wheel and eight keeper handoffs
+
+The water wheel follows actual displacement. Each keeper offers the gift from a registered palm, timed to the existing reward event.
+
 # 0.92.0 · Touch controls and inked platforms
 
 Outlines match the touch masks, the stick indicates direction, and the workshop marks the landing edge in ink. HUD strip uses the shared surface.
