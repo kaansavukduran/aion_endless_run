@@ -1,3 +1,7 @@
+# 0.98.0 · Motion and visual regression pass
+
+The sweeper reuses cached wheel geometry. The route test now walks off the ledge toward the Roots guardian instead of repeatedly reversing at 140 px. Mission 1 gameplay and save formats are unchanged by this last pass.
+
 # 0.97.0 · Legible paths and landing edges
 
 Readable arrows and larger route signs, lighter timber edges at the exact landing line, softer junction scenery, and short shadows on the surface below collectibles.

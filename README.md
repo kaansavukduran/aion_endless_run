@@ -1,5 +1,12 @@
 # Aion Endless Run
 
+## 0.98.0 · Mission 1 interface and motion
+
+- The hero picker highlights the selected character and the primary action. Touch controls show the actual contact shapes, and practice landings have inked edges.
+- The eight keepers release gifts at the hand. Ayça and Eren use their six fall drawings. Moving machines turn a wheel, plant feet or hinge their wings.
+- Root Engine phases show damaged ports and widening seams. Signs and platform edges are clearer at junctions.
+- The renderer retains atlases through the frame and reuses wheel geometry. See [FORGE.md](FORGE.md) for the changes in 0.91.0 through 0.98.0.
+
 ## 0.90.0 · Fifth review round
 
 Fifth whole-game review: enemies and sections, the front end and web shell, and the hero and enemy art. Every finding was reproduced headless or in a rendered frame before it was fixed.
