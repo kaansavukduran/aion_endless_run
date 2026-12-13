@@ -429,7 +429,10 @@ func action(value: String,callback: Callable,primary: bool=false) -> Button:
 	if primary:options.primary_button(item,8)
 	buttons.append(item);column.add_child(item);return item
 
-func build_ui() -> void:
+func build_ui(preferred_focus: StringName=&"") -> void:
+	var current:=get_viewport().gui_get_focus_owner()
+	if preferred_focus.is_empty() and menu_kind=="settings" and current in buttons and is_instance_valid(current) and str(current.name).begins_with("CampaignSetting_"):
+		preferred_focus=current.name
 	ui.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR if options.font_mode=="readable" else CanvasItem.TEXTURE_FILTER_NEAREST
 	var viewport_transform:=get_viewport().get_final_transform()
 	RunnerInterfaceOptions.match_ui_font_sampling(ui.theme.default_font,viewport_transform*screen_transform)
@@ -481,7 +484,9 @@ func build_ui() -> void:
 	fade_panel=ColorRect.new();fade_panel.color=Color(0.06,.06,.09,0);fade_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;fade_panel.size=Vector2(view_w,view_h);ui.add_child(fade_panel)
 	presentation_skip=null
 	if presentation_stage!="":build_presentation()
-	if menu_kind!="": CampaignMenus.build_menu(self)
+	if menu_kind!="":
+		CampaignMenus.build_menu(self)
+		if not preferred_focus.is_empty():menu.set_meta("preferred_focus",preferred_focus)
 	update_hud()
 	view.queue_redraw()
 	finish_layout.call_deferred(ui_generation)
@@ -575,9 +580,17 @@ func fit_menu(target: PanelContainer) -> void:
 	var height: float=target.get_combined_minimum_size().y
 	target.size.y=height
 	target.position=Vector2(12.,12.) if menu_kind=="continue_offer" else Vector2(floorf((view_w-target.size.x)*.5),maxf(8.,floorf((view_h-height)*.5)))
+	var preferred: StringName=target.get_meta("preferred_focus",&"")
+	var selected:=-1
 	for i in buttons.size():
-		if is_instance_valid(buttons[i]) and buttons[i].is_visible_in_tree() and not buttons[i].disabled:
-			focus_index=i;buttons[i].grab_focus();break
+		if not is_instance_valid(buttons[i]) or not buttons[i].is_visible_in_tree() or buttons[i].disabled:continue
+		if selected<0:selected=i
+		if buttons[i].name==preferred:
+			selected=i
+			break
+	if selected>=0:
+		focus_index=selected
+		buttons[selected].grab_focus()
 
 ## Android back: pause live play, step back through menus, leave from end screens.
 func go_back() -> void:
@@ -593,7 +606,7 @@ func menu_back() -> bool:
 		"workshop_map":close_menu();return true
 		"confirm_restart":cancel_restart();return true
 		"map","equipment":menu_kind="paused";build_ui();return true
-		"settings":menu_kind=menu_previous;build_ui();return true
+		"settings":menu_kind=menu_previous;build_ui(&"CampaignSettings");return true
 		"style":menu_kind="briefing";build_ui();return true
 		"practice":CampaignPractice.stop(self);menu_kind="briefing";build_ui();return true
 		"practice_result":CampaignPractice.choose_other(self);return true

@@ -127,6 +127,21 @@ func run() -> void:
 		check(w.jump_meter()==1. and game.actions.jump.cooldown==0.,"Full power matches touch meter for "+hero)
 		w.jump_release(false)
 		check(w.jump_meter()==0. and not w.charging,"Cancel clears jump meter for "+hero)
+	game.toggle_pause()
+	await process_frame
+	await process_frame
+	game.menu.find_child("CampaignSettings",true,false).pressed.emit()
+	await process_frame
+	await process_frame
+	game.menu.find_child("CampaignSetting_font",true,false).pressed.emit()
+	for frame in 3:await process_frame
+	check(root.gui_get_focus_owner()==game.menu.find_child("CampaignSetting_font",true,false),"Changing a setting keeps focus on its row")
+	game.build_ui()
+	for frame in 3:await process_frame
+	check(root.gui_get_focus_owner()==game.menu.find_child("CampaignSetting_font",true,false),"Rebuilding a settings screen preserves focus")
+	game.menu_back()
+	for frame in 3:await process_frame
+	check(root.gui_get_focus_owner()==game.menu.find_child("CampaignSettings",true,false),"Back focuses Settings on the pause menu")
 	game.queue_free()
 	print("RESULT: %d manual gameplay checks, %d failures"%[checks,failures])
 	quit(int(failures>0))

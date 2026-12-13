@@ -1,3 +1,7 @@
+# 0.99.11 · Preserve settings focus
+
+Changing a preference and rebuilding the display keep the active control focused. Back returns to the settings entry on pause.
+
 # 0.99.10 · Show the timing of a charged jump
 
 Ayça, Eren and Light share a four-notch jump meter. The first notch marks the one-second hold and the last signals full power. A normal tap leaves the scene clear.
