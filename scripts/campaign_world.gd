@@ -999,7 +999,6 @@ func step(dt: float,input_dt: float=-1.) -> void:
 	# Animation and inherited throw speed follow the resolved movement, not
 	# an intent that a boundary, locked gate or solid pier has blocked.
 	velocity.x=(player.x-old_x)/dt if dt>0. else 0.
-	walk_distance += absf(player.x-old_x)
 	if bool(mount.ridden) and on_floor:
 		mount.tread_distance = float(mount.get("tread_distance",0.))+(player.x-old_x)*facing
 	# Walking already grounded on the main surface follows its gradual
@@ -1010,6 +1009,10 @@ func step(dt: float,input_dt: float=-1.) -> void:
 		var upcoming_ground:=floor_at(player.x)
 		if CampaignGround.has_floor(upcoming_ground) and absf(player.y+saddle-previous_ground)<.1 and absf(upcoming_ground-previous_ground)<28.:
 			player.y=upcoming_ground-saddle
+	# Keep the feet in phase across jumps, rolls and rides. Slopes contribute
+	# actual distance along the ground, while a blocked walk adds no steps.
+	if on_floor and not bool(mount.ridden) and not MissionHeroAbilities.compact(self) and absf(player.x-old_x)>.001:
+		walk_distance+=before_movement.distance_to(player)
 	var old_y: float = player.y
 	if bool(mount.ridden):
 		mount.x = player.x

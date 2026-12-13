@@ -1,3 +1,7 @@
+# 0.99.8 · Synchronize footfalls with ground travel
+
+Stride follows distance along slopes. Midair movement, rides and compact rolls no longer advance the walking cycle.
+
 # 0.99.7 · Give the thumbstick a precision zone
 
 Soft start near center, a narrow vertical lane for stationary aim, and double chevrons on the thumb at sprint speed.

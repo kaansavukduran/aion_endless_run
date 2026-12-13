@@ -93,6 +93,18 @@ func run() -> void:
 	check(game.stick.value(center+Vector2(.05,-.95)*radius).x==0.,"Nearly vertical aiming stays in place")
 	for side in [-1.,1.]:
 		check(game.stick.value(center+Vector2(side,0.)*radius).x*side>AionCampaignStick.SPRINT,"Both edges reach sprint")
+	var stride:=w.walk_distance
+	w.player=Vector2(140.,-180.)
+	w.velocity=Vector2(0.,-240.)
+	w.move_axis=Vector2.RIGHT
+	w.step(.032)
+	check(w.player.x>140. and w.walk_distance==stride,"Air travel holds the last ground stride")
+	w.player=Vector2(140.,w.floor_at(140.))
+	w.velocity=Vector2.ZERO
+	var foot:=w.player
+	w.step(.032)
+	check(w.walk_distance>stride and is_equal_approx(w.walk_distance-stride,foot.distance_to(w.player)),"A grounded step tracks actual travel")
+	w.move_axis=Vector2.ZERO
 	game.queue_free()
 	print("RESULT: %d manual gameplay checks, %d failures"%[checks,failures])
 	quit(int(failures>0))
