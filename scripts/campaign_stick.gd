@@ -1,6 +1,8 @@
 class_name AionCampaignStick
 extends Control
 
+const CENTER := .18
+const SPRINT := .85
 var axis := Vector2.ZERO
 var active := false
 var light := false
@@ -51,6 +53,23 @@ func _draw() -> void:
 		draw_circle(thumb,knob_size.x*.48-stroke,Color("196e71" if active else "244951"))
 		draw_arc(thumb,knob_size.x*.37,PI*1.18,PI*1.75,18,Color("90dbcb"),stroke,true)
 
+	# Twin chevrons on the knob signal full stride in either direction.
+	if active and absf(axis.x)>SPRINT:
+		var origin:=pos+knob_size*.5
+		var dx:=Vector2(signf(axis.x),0.)*knob_size.x
+		var dy:=Vector2.DOWN*knob_size.y
+		var mark:=WorkshopArt.IVORY if workshop_paper else Color("fff5db")
+		for offset in [-.18,.02]:
+			var base: Vector2=origin+dx*offset
+			draw_polyline(PackedVector2Array([base-dy*.16,base+dx*.14,base+dy*.16]),mark,maxf(2.,knob_size.x*.066),true)
+
 func value(point: Vector2) -> Vector2:
-	var delta := (point-position-size*.5)/(size.x*.37)
-	return delta.limit_length(1.) if delta.length()>.18 else Vector2.ZERO
+	var delta := (point-position-size*.5)/maxf(1.,minf(size.x,size.y)*.37)
+	var reach:=delta.length()
+	if reach<=CENTER:return Vector2.ZERO
+	# Ease into walking just outside the dead zone, preserving full-speed reach.
+	var gain:=smoothstep(CENTER,.38,reach)
+	var direction:=delta.normalized()
+	# A nearly vertical thumb should aim up or crouch without inching sideways.
+	if absf(direction.x)<.10:direction=Vector2(0.,signf(direction.y))
+	return direction*minf(1.,reach)*gain

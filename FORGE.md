@@ -1,3 +1,7 @@
+# 0.99.7 · Give the thumbstick a precision zone
+
+Soft start near center, a narrow vertical lane for stationary aim, and double chevrons on the thumb at sprint speed.
+
 # 0.99.6 · Honor quick drag cancellation
 
 Returning a drag to the button cancels the throw even before the aim guide appears. A quick tap still uses one charge.

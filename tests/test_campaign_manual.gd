@@ -85,6 +85,14 @@ func run() -> void:
 	for step in 5:w.step(.04)
 	check(w.grenades==stock-1 and w.bombs.size()==1,"Simple tap still spends one")
 	game.release_all()
+	var center:=game.stick.position+game.stick.size*.5
+	var radius:=game.stick.size.x*.37
+	check(game.stick.value(center+Vector2(.17,0.)*radius)==Vector2.ZERO,"Resting thumb stays centered")
+	var slow:=game.stick.value(center+Vector2(.21,0.)*radius)
+	check(slow.x>0. and slow.x<.04,"Walking starts gently outside center")
+	check(game.stick.value(center+Vector2(.05,-.95)*radius).x==0.,"Nearly vertical aiming stays in place")
+	for side in [-1.,1.]:
+		check(game.stick.value(center+Vector2(side,0.)*radius).x*side>AionCampaignStick.SPRINT,"Both edges reach sprint")
 	game.queue_free()
 	print("RESULT: %d manual gameplay checks, %d failures"%[checks,failures])
 	quit(int(failures>0))
