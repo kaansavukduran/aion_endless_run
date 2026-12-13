@@ -62,6 +62,11 @@ func campaign_tour() -> void:
 			check(example!=null and example.topic_index==topic,"Controls displays the lesson for %s/%d"%[hero,topic])
 			if example==null:continue
 			var pose:=example.lesson_pose(.5)
+			var action:=example.lesson_action(hero)
+			for index in int(M1HeroArt.clip_spec(hero, action).frames):
+				var registered:=M1HeroArt.metrics(hero,action,index)
+				check(example.lesson_height(hero)>=-registered.offset.y, "One scale fits every cel of "+hero+" "+action)
+			check(not str(pose.source_key).begins_with("runner-"), "Help never substitutes a legacy drawing: "+hero)
 			check(pose.texture.get_width()>1 and pose.texture.get_height()>1,"Controls loads a visible pose without the Endless pack for %s/%d"%[hero,topic])
 			if DisplayServer.get_name()!="headless":
 				example.set_process(false)

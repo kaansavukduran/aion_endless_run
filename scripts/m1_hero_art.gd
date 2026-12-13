@@ -36,8 +36,26 @@ static func face_foreground(frame: Dictionary) -> Rect2:
 	# while staying above the hand that grips the weapon on the front layer.
 	return Rect2(float(patch[0])-float(bounds[0])-2.,float(patch[1])-float(bounds[1])-1.,float(patch[2])+12.,float(patch[3])+12.)
 
+# The original second contact dipped by up to nine pixels for one beat.
+# Use the matching extended leg from each character's own airborne strip.
+# Move only the pivot, never resize the drawing or mutate the cached air pose.
+const SECOND_CONTACT := {"rabbit": 1, "eren": 5, "sheep": 4}
+static func planted_contact(hero: String) -> Dictionary:
+	var frame: int = SECOND_CONTACT[hero]
+	var contact := metrics(hero, "air_fire", frame)
+	var row: Array = DATA.data.runtime_rows[hero].air_fire
+	var cel: Dictionary = DATA.data.atlases[row[0]].frames[row[1]][frame]
+	var shift := Vector2(0, (float(cel.origin[1]) - float(cel.body_bounds[3])) * float(cel.scale))
+	contact.offset += shift
+	contact.grip_local += shift
+	contact.face_local += shift
+	contact.ground_contact = true
+	return contact
+
 static func metrics(hero: String, action: String, frame: int=0) -> Dictionary:
 	if hero not in HEROES:return _provider().metrics(hero,action,frame)
+	if action == "walk" and frame == 3 and SECOND_CONTACT.has(hero):
+		return planted_contact(hero)
 	if M1HeroActionArt.supports(hero,action):return M1HeroActionArt.metrics(hero,action,frame)
 	assert(has(hero),"Unknown playable body: "+hero)
 	assert(action in ACTIONS,"Unsupported body action: "+action)
@@ -58,6 +76,11 @@ func pose(hero: String, action: String, frame: int=0) -> Dictionary:
 	var id:=key+":"+str(row)+":"+str(frame)
 	if cache.has(id):return cache[id]
 	if cache.size()>=48:cache.erase(cache.keys()[0])
+	if action == "walk" and frame == 3 and SECOND_CONTACT.has(hero):
+		var contact := planted_contact(hero)
+		contact.texture = pose(hero, "air_fire", SECOND_CONTACT[hero]).texture
+		cache[id] = contact
+		return contact
 	var atlas: Dictionary=DATA.data.atlases[key]
 	var sheet_image: Image=RunnerSourcePixels.sheet("res://"+str(atlas.path))
 	var f: Dictionary=atlas.frames[row][frame];var b: Array=f.bounds

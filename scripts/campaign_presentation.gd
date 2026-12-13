@@ -23,18 +23,37 @@ func _process(dt: float) -> void:
 	clock+=minf(dt,.05)
 	queue_redraw()
 
+# The controls page uses the same cast as the level, including the
+# last example. Never substitute an old Endless character on that page.
+func lesson_action(hero: String) -> String:
+	if topic_index < 4:return ["walk","air_fire","idle_fire","grenade_throw"][topic_index]
+	match hero:
+		"rabbit", "eren":return "crouch_fire"
+		"aion":return "air_fire"
+		"sheep":return "walk"
+		_:return "skill"
+
 func lesson_pose(progress: float) -> Dictionary:
 	var hero: String=host.world.character
-	if topic_index<4 or MissionHeroArt.has(hero) or hero=="eren":
-		var action: String=["walk","air_fire","idle_fire","grenade_throw","skill"][topic_index]
-		if topic_index==4 and hero=="eren":action="crouch_fire"
-		var clip:=M1HeroArt.clip_spec(hero,action)
-		# Eren's charged-jump demonstration uses the same low pose as gameplay.
-		# Keep the original one-second charge cycle and the reduced-motion hold.
-		var fps:=float(clip.frames) if topic_index==4 and hero=="eren" else float(clip.fps)
-		return host.view.m1_heroes.pose(hero,action,posmod(int(progress*fps),int(clip.frames)))
-	var key: String="runner-"+hero
-	return frames.pose(key,6,frames.cycle(key,6,progress,1.))
+	var action := lesson_action(hero)
+	var clip := M1HeroArt.clip_spec(hero,action)
+	var count := int(clip.frames)
+	var fps := float(count) if action=="crouch_fire" else float(clip.fps)
+	return host.view.m1_heroes.pose(hero, action, posmod(int(progress*fps), count))
+
+var lesson_heights := {}
+func lesson_height(hero: String) -> float:
+	# Reserve space for the full cycle, including folded legs and raised ears.
+	# Read only registration metadata. Do not load the other textures.
+	var action := lesson_action(hero)
+	var key := hero + "/" + action
+	if not lesson_heights.has(key):
+		var height := 1.
+		for index in int(M1HeroArt.clip_spec(hero, action).frames):
+			var pose := M1HeroArt.metrics(hero, action, index)
+			height = maxf(height, -float(pose.offset.y))
+		lesson_heights[key] = height
+	return lesson_heights[key]
 
 func _draw() -> void:
 	if host==null:return
@@ -42,21 +61,26 @@ func _draw() -> void:
 	var progress:=clock if motion else 0.
 	if tutorial_topic!="":
 		# Each topic demonstrates the same action family as the real player.
-		var center:=Vector2(size.x*.5,size.y-12.)
+		var hero: String=host.world.character
+		var center:=Vector2(size.x*.5,size.y-12.).round()
+		var jump := lesson_action(hero)=="air_fire"
+		var rise := minf(34., size.y*.20) if jump else 0.
+		var ratio := clampf((size.y-16.-rise)/lesson_height(hero), .01, 1.)
 		draw_line(Vector2(20,size.y-10),Vector2(size.x-20,size.y-10),Color("a67e56"),3.)
-		if topic_index==1:center.y-=absf(sin(progress*2.))*34.
+		if jump:center.y-=roundf(absf(sin(progress*2.))*rise)
 		var pose:=lesson_pose(progress)
-		rendered_source=str(pose.get("source_key",""));rendered_frame=int(pose.get("source_frame",0))
-		var dimensions: Vector2=pose.get("size",pose.texture.get_size()*float(pose.get("scale",1.)))
-		var ratio:=minf(1.,(size.y-20.)/maxf(1.,dimensions.y))
-		var p:=Vector2(pose.offset)*float(pose.get("scale",1.))*ratio+center
-		draw_texture_rect(pose.texture,Rect2(p,dimensions*ratio),false)
+		rendered_source=str(pose.source_key);rendered_frame=int(pose.source_frame)
+		if topic_index==4 and hero=="sheep":
+			var follower := lesson_pose(maxf(0.,progress-.16))
+			var lead := center-Vector2(55.*ratio,0.)
+			draw_texture_rect(follower.texture, Rect2(lead+follower.offset*ratio*.67,follower.size*ratio*.67), false)
+		draw_texture_rect(pose.texture,Rect2(center+pose.offset*ratio,pose.size*ratio),false)
 		if topic_index in [2,3]:
-			var x:=center.x+45.+fmod(progress*110.,maxf(50.,size.x*.3))
-			draw_rect(Rect2(Vector2(x,center.y-38),Vector2(8,3)),Color("ffcf8c"))
+			var x:=center.x+35.*ratio+fmod(progress*110.,maxf(1.,size.x*.5-35.*ratio-10.))
+			draw_rect(Rect2(Vector2(x,center.y-38.*ratio),Vector2(8,3)),Color("ffcf8c"))
 		if topic_index==3:
 			var angle:=progress*3.
-			draw_circle(center+Vector2(65.,-30.-absf(sin(angle))*32.),7.,Color(AionCampaignWorld.COLORS[host.world.character]))
+			draw_circle(center+Vector2(65.,-30.-absf(sin(angle))*32.)*ratio,7.,Color(AionCampaignWorld.COLORS[host.world.character]))
 		return
 	if host.presentation_stage!="victory":return
 	draw_rect(Rect2(Vector2.ZERO,size),Color("171320b8"))

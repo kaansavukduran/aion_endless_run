@@ -140,7 +140,7 @@ func _draw() -> void:
 	draw_set_transform(anchor,0,Vector2.ONE*fit)
 	if select_state in ["select","launch"]:
 		draw_arc(Vector2(0,-4),28. if select_state=="select" else 34.,0.,TAU,20,Color("ffcf8c",.55 if select_state=="select" else .8),2.)
-	draw_texture_rect(pose.texture,Rect2((Vector2(pose.offset)*factor).round(),dimensions),false)
+	draw_texture_rect(pose.texture,Rect2(Vector2(pose.offset)*factor,dimensions),false)
 	if hero=="frog" and str(clip.body_action)=="skill" and active_frame in [2,3,4]:
 		var mouth:=Vector2(pose.face_local)
 		var reach: float=float([0,0,56,56,24,0][active_frame])

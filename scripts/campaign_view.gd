@@ -45,7 +45,7 @@ static func enemy_frame(enemy: Dictionary, attacking: bool) -> int:
 	if bool(enemy.defeated):return clampi(int(float(enemy.get("dead_age",0.))/.65*6.),0,5)
 	if float(enemy.windup)>0.:
 		var duration := CampaignEnemies.CROW_WARNING_SECONDS if enemy.kind == "crow" else (.85 if bool(enemy.mini) else .65)
-		if CampaignContent.NEW_ENEMIES.has(str(enemy.kind)) or str(enemy.kind) in CampaignContent.HEAVIES:
+		if str(enemy.kind) in CampaignContent.HEAVIES:
 			duration = float(CampaignEnemies.timing_for(enemy).windup)
 		return clampi(int((1.-float(enemy.windup)/duration)*3.),0,2)
 	if float(enemy.get("flash",0.))>0.:return clampi(3+int((.24-float(enemy.flash))/.24*3.),3,5)
@@ -54,6 +54,36 @@ static func enemy_frame(enemy: Dictionary, attacking: bool) -> int:
 	# The spawn index survives Continue, so the same crow keeps its own phase.
 	if enemy.kind=="crow" and not attacking:frame+=str(enemy.id).get_slice(":",2).to_int()
 	return posmod(frame,6)
+
+# Each regional enemy has a complete strip per state. In contrast, the
+# legacy enemies share a single six-frame strip between warning and release.
+static func regional_cell(e: Dictionary, reduced: bool) -> Vector2i:
+	var phase := 0
+	var progress := fposmod(float(e.age)*1.5, 1.)
+	if e.defeated:
+		phase = 3
+		progress = float(e.get("dead_age", 0.))/.65
+	elif CampaignEnemies.hidden(e):
+		# Enter the earth once, hold the buried pose, then emerge on the cue.
+		var cycle := fmod(float(e.age), 4.)
+		var depth := minf(cycle/.36, (1.4-cycle)/.45)
+		return Vector2i(1, 5 if reduced else clampi(roundi(depth*5.), 0, 5))
+	elif float(e.windup) > 0.:
+		phase = 1
+		progress = 1. - float(e.windup)/float(CampaignEnemies.timing_for(e).windup)
+	else:
+		# Ranged enemies already have a recovery timer on the release tick.
+		# Their drawing must still play through the release strip.
+		var remaining := maxf(float(e.get("flash", 0.)), CampaignEnemies.active_time(e))
+		if remaining > 0.:
+			phase = 2
+			var duration := maxf(float(e.get("leap_duration", 0.)), float(CampaignEnemies.LUNGES.get(e.kind, CampaignEnemies.RELEASE_SECONDS)))
+			progress = 1. - remaining/duration
+		elif float(e.get("recover", 0.)) > 0.:
+			progress = 0.
+	var frame := clampi(floori(progress*6.), 0, 5)
+	if reduced:frame = [0, 2, 3, 5][phase]
+	return Vector2i(phase, frame)
 
 static func npc_draw_direction(facing: int) -> int:
 	# Freed walk/departure sources face left. World velocity never changes
@@ -89,11 +119,13 @@ func _ready() -> void:
 
 func at(p: Vector2) -> Vector2: return Vector2(p.x-camera_x,p.y+ground).round()
 
+# Snap the world anchor once. Rounding the cropped top-left a second
+# time changes which texel is sampled at the same eye or shoe on each cel.
 func draw_pose(pose: Dictionary, p: Vector2, direction: int=1, growth: float=1., tint: Color=Color.WHITE) -> void:
 	var factor: float = float(pose.get("scale",1.))
 	var dimensions: Vector2 = pose.get("size",pose.texture.get_size()*factor)
 	draw_set_transform(at(p),0,Vector2(direction*growth,growth))
-	draw_texture_rect(pose.texture,Rect2((Vector2(pose.offset)*factor).round(),dimensions),false,tint)
+	draw_texture_rect(pose.texture,Rect2(Vector2(pose.offset)*factor,dimensions),false,tint)
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
 func npc_growth(row: int) -> float:
@@ -262,14 +294,14 @@ func draw_world() -> void:
 		var tint := Color("cbd8e8") if recovering and not bool(e.defeated) else Color.WHITE
 		# A non-lethal hit flashes the sprite warm-bright for a moment.
 		if float(e.get("hit_time",0.))>0. and not bool(e.defeated):tint=Color(1.8,1.5,1.35)
-		var attack: bool = enemy_attacking(e)
-		var frame := enemy_frame(e,attack)
 		if CampaignContent.NEW_ENEMIES.has(str(e.kind)):
 			var spec: Dictionary=CampaignContent.NEW_ENEMIES[str(e.kind)]
-			var phase: int=3 if bool(e.defeated) else (1 if float(e.windup)>0. else (2 if attack and not recovering else 0))
-			if CampaignEnemies.hidden(e):phase=1
-			draw_pose(catalogue.pose(str(spec.atlas),int(spec.row)+phase,frame),p,direction,1.,tint)
-		elif str(e.kind) in CampaignContent.HEAVIES or bool(e.mini):
+			var cell := regional_cell(e, not host.motion_enabled or host.options.reduced_motion)
+			draw_pose(catalogue.pose(str(spec.atlas),int(spec.row)+cell.x,cell.y),p,direction,1.,tint)
+			continue
+		var attack: bool = enemy_attacking(e)
+		var frame := enemy_frame(e,attack)
+		if str(e.kind) in CampaignContent.HEAVIES or bool(e.mini):
 			var striking: bool=attack or float(e.get("flash",0.))>0.
 			var phase:=3 if bool(e.defeated) else (1 if float(e.windup)>0. else (2 if striking else 0))
 			CampaignMachineMotion.draw(self,e,p,direction,tint,phase)
@@ -390,7 +422,7 @@ func draw_world() -> void:
 		var used: Rect2i=qa_pose_bounds[cache_key]
 		var factor: float=float(pose.get("scale",1.))
 		var size: Vector2=pose.get("size",pose.texture.get_size()*factor)
-		var local_origin: Vector2=(Vector2(pose.offset)*factor).round()
+		var local_origin: Vector2=Vector2(pose.offset)*factor
 		hero_marker.visible_bottom_y=world.player.y+local_origin.y+float(used.end.y)*size.y/pose.texture.get_height()
 		hero_marker.rendered_muzzle=null
 		if hero_marker.weapon_visible:
@@ -598,7 +630,7 @@ func draw_hero_weapon(pose: Dictionary,tint: Color,body: Dictionary={}) -> Dicti
 			# Restore the actual face cel over the weapon with the same pixel
 			# transform as the body. The grip and shot origin stay registered.
 			var scale: Vector2=Vector2(pose.size)/pose.texture.get_size()
-			var local:=Rect2(Vector2(pose.offset).round()+face.position*scale,face.size*scale)
+			var local:=Rect2(Vector2(pose.offset)+face.position*scale,face.size*scale)
 			draw_set_transform(at(world.player),0.,Vector2(int(body.mirror),1.))
 			draw_texture_rect_region(pose.texture,local,face,tint)
 			draw_set_transform(Vector2.ZERO)
@@ -652,7 +684,7 @@ func draw_embark() -> void:
 		# The part below the near metal rim is already inside the sealed cockpit.
 		var pixels: Vector2 = standing.texture.get_size()
 		var scale_value := Vector2(standing.size)/pixels
-		var local := Vector2(standing.offset).round()
+		var local := Vector2(standing.offset)
 		var visible_height := clampf((at(lip).y-at(body).y-local.y)/scale_value.y,0.,pixels.y)
 		if visible_height<=0.: return
 		var visible := Vector2(pixels.x,visible_height)

@@ -219,7 +219,35 @@ func machine_cycles() -> void:
 			CampaignCatalog.painted_pose(family,i*4,0)
 	check(CampaignCatalog.painted_pose("heavy-machines",0,0).texture==oldest,"Keep the first texture queued until the entire frame draws")
 
+func regional_cycles() -> void:
+	for kind in CampaignContent.NEW_ENEMIES:
+		var w := fresh()
+		w.player = Vector2(380.,-500.)
+		w.spawn_enemy(kind,500.,0.,0)
+		var e: Dictionary = w.enemies[0]
+		e.age = 1.5
+		e.windup = CampaignEnemies.timing_for(e).windup
+		var seen := [[], []]
+		for tick in 125:
+			var cell := AionCampaignView.regional_cell(e, false)
+			if cell.x == 0:break
+			var strip: Array = seen[cell.x-1]
+			if strip.is_empty() or strip.back() != cell.y:strip.append(cell.y)
+			w.step_enemies(1./60.)
+		for strip in seen:
+			check(strip == [0,1,2,3,4,5], "Full warning and release strips in order for %s, got %s" % [kind,strip])
+		e.defeated = true
+		e.age = .6
+		e.dead_age = .32
+		check(AionCampaignView.regional_cell(e,false)==Vector2i(3,2), "Defeat always takes precedence over hiding: "+kind)
+		check(AionCampaignView.regional_cell(e,true)==Vector2i(3,5), "Reduced motion holds the wreck: "+kind)
+	var buried := {"kind":"burrow","age":.6,"defeated":false,"windup":0.}
+	for t in [.42,.64,.93]:
+		buried.age = t
+		check(AionCampaignView.regional_cell(buried,false)==Vector2i(1,5), "Buried enemy stays underground until the warning")
+
 func _initialize() -> void:
+	regional_cycles()
 	machine_cycles()
 	for role in [["leech",.65],["hopper",.80],["burrow",.55],["mimic",.60],["borer",.90]]:
 		enemy_cycle(str(role[0]),float(role[1]))

@@ -144,7 +144,7 @@ func _draw() -> void:
 				var factor: float=float(pose.get("scale",1.))
 				var anchor:=Vector2(width*(.12+float(i)*.152),height*.73)
 				if portrait:anchor=Vector2(width*(.2+float(i%3)*.3),height*(.71+float(i/3)*.12))
-				draw_texture_rect(pose.texture,Rect2((anchor+Vector2(pose.offset)*factor).round(),pose.get("size",pose.texture.get_size()*factor)),false)
+				draw_texture_rect(pose.texture,Rect2(anchor.round()+Vector2(pose.offset)*factor,pose.get("size",pose.texture.get_size()*factor)),false)
 	elif demo_world!=null:
 		var text: String=copy("demo")
 		draw_rect(Rect2(0,0,width,DEMO_BANNER_HEIGHT),Color("181620"))
