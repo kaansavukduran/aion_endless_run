@@ -21,7 +21,9 @@ func run():
    check(is_equal_approx(item.position.x,w.PLAYER_X-w.FLOCK_GAP*(i+1)) and is_equal_approx(item.position.y,game.ground),'Follower soles and spatial gap match their actual ground position')
    check(not item.get_meta('gun_embedded') and not item.region_enabled,'Follower body has no baked legacy gun or atlas clipping')
    var phase: int=posmod(int((w.travel_distance()-w.FLOCK_GAP*(i+1))/174.*6.),6)
-   check(int(item.get_meta('source_frame'))==phase,'Stride follows actual delayed travel distance '+str(item.get_meta('source_frame'))+' expected '+str(phase)+' motion '+str(w.pose_motion_enabled))
+   var expected: Dictionary=game.menu_hero_art.pose("sheep","walk",phase)
+   check(int(item.get_meta("pose_frame"))==phase,"Stride follows actual delayed travel distance")
+   check(item.get_meta("source_row")==expected.source_row and item.get_meta("source_frame")==expected.source_frame and item.texture==expected.texture,"Follower draws the registered contact for its delayed step")
  w.reset();w.character='sheep';w.sheep_count=3;w.obstacle_wait=99999;w.adventure.item_wait=99999;w.frontier.plant_wait=99999;w.invulnerable=99999;w.jump();w.step(.02);game.update_friend()
  check(game.friend_sprite.get_meta('pose_action')=='air_fire' and game.followers[0].get_meta('pose_action')=='walk','Leader takeoff does not jump the following sheep early')
  var first_delayed:=false;var second_delayed:=false

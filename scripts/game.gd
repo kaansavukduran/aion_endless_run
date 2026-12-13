@@ -7,7 +7,7 @@ const FONT = preload("res://assets/fonts/Jersey10-Regular.ttf")
 var title_font: FontFile=FONT.duplicate()
 const ACTION_DATA = preload("res://assets/ACTION-PROVENANCE.json")
 const COMBAT_ROWS := {"aion":0,"owl":1,"sheep":2,"wolf":3,"rabbit":4,"eren":5}
-const GAME_VERSION = "0.99.0"
+const GAME_VERSION = "0.99.1"
 const COMPANION_RUN_ROWS := {"wolf":1,"sheep":1,"owl":1}
 const REGISTRATION = preload("res://assets/SPRITE-REGISTRATION.json")
 const NORMAL_HEIGHT := 90.0
@@ -1929,7 +1929,7 @@ func place_m1_body(item: Sprite2D,hero: String,action: String,frame: int,anchor:
 	var factor: float=float(pose.size.x)/float(pose.texture.get_width())
 	item.texture=pose.texture;item.region_enabled=false;item.offset=Vector2(pose.offset)/factor;item.position=anchor;item.scale=Vector2.ONE*factor*growth
 	item.set_meta("source_key",pose.source_key);item.set_meta("source_row",pose.source_row);item.set_meta("source_frame",pose.source_frame)
-	item.set_meta("pose_key","m1-body");item.set_meta("pose_action",action);item.set_meta("pose_row",pose.source_row);item.set_meta("pose_frame",pose.source_frame)
+	item.set_meta("pose_key","m1-body");item.set_meta("pose_action",action);item.set_meta("pose_row",pose.source_row);item.set_meta("pose_frame",frame)
 	item.set_meta("gun_embedded",false);item.set_meta("pose_height",float(pose.height)*growth)
 	item.set_meta("eye_world",anchor+Vector2(pose.face_local)*growth);item.set_meta("head_probe_world",anchor+Vector2(pose.face_local)*growth)
 	var source_atlas: String=str(pose.source_key).trim_prefix("m1-body-")

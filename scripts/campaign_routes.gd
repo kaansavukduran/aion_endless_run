@@ -602,8 +602,7 @@ static func draw_lift(v,deck: Rect2) -> void:
 	MissionJunctionArt.draw_lift(v,deck,LIFT_CANOPY,at_stop)
 
 static func draw_part(v,p: Vector2) -> void:
-	var at: Vector2=v.at(p).round()
-	v.draw_texture_rect(RELAY_COUPLER,Rect2(at-Vector2(22.,14.),Vector2(44.,21.)),false)
+	v.draw_pose({"texture":RELAY_COUPLER,"offset":Vector2(-22.,-14.),"size":Vector2(44.,21.)},p)
 
 static func draw_pump(v) -> void:
 	if PUMP_X+48.<v.camera_x or PUMP_X-48.>v.camera_x+v.scene_w:return
