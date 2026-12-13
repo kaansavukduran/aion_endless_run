@@ -1,3 +1,7 @@
+# 0.91.0 · A calmer hero picker
+
+Shared theme surfaces, thin focus outlines and one primary action. The selected portrait has a gold outline and a matching name. Pause and checkpoint panels use the same surfaces.
+
 # 0.90.0 · Fifth review round
 
 Fifth whole-game review: enemies and sections, the front end and web shell, and the hero and enemy art. Every finding was reproduced headless or in a rendered frame before it was fixed.
