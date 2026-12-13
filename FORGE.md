@@ -1,3 +1,7 @@
+# 0.94.0 · Grounded rabbit falls
+
+Mission 1 now plays the six original fall poses for each rabbit. Reduced motion holds the final grounded pose. Tests cover every drawing and landing point.
+
 # 0.93.0 · Paddle wheel and eight keeper handoffs
 
 The water wheel follows actual displacement. Each keeper offers the gift from a registered palm, timed to the existing reward event.

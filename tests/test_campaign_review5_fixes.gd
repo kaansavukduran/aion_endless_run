@@ -1,6 +1,6 @@
 ## 0.90 review fixes: the water sluice never spoils a rope cut, grounded foes
 ## never spawn inside a field cover, non-lethal hits flash the enemy, heroes
-## without death cels fall with a bruised tint, every hero's face draws over
+## with campaign fall sequences play all six cels, every hero's face draws over
 ## the held gun, and the pad Settings name the grenade binding.
 extends SceneTree
 
@@ -51,7 +51,14 @@ func _initialize() -> void:
 	for hero in ["rabbit","eren"]:
 		var d:=AionCampaignWorld.new();d.prewarm_art=false;d.begin(hero);d.load_section("shore");d.state="dying";d.death_time=1.
 		var spec: Dictionary=M1CombatArt.body_spec(d)
-		check(bool(spec.get("fallen",false)) or str(spec.action)=="death","%s shows a fall when dying" % hero)
+		check(str(spec.action)=="death","%s shows a drawn fall when dying" % hero)
+		var bank:=M1HeroArt.new()
+		var poses: Dictionary={}
+		for frame in 6:
+			var drawn:=bank.pose(hero,"death",frame)
+			poses[hash(drawn.texture.get_image().get_data())]=true
+			check(absf(drawn.offset.y+drawn.size.y)<2.,"Fall touches the ground")
+		check(poses.size()==6,"Six separate fall drawings for "+hero)
 	var a:=AionCampaignWorld.new();a.prewarm_art=false;a.begin("aion");a.load_section("shore");a.state="dying";a.death_time=1.
 	check(not bool(M1CombatArt.body_spec(a).get("fallen",false)),"aion keeps its drawn death")
 	for hero in ["sheep","rabbit","eren"]:

@@ -8,11 +8,13 @@ const LOW_ACTIONS := ['crouch_walk_back','crouch_grenade_throw']
 const TUNNEL_ACTIONS := ['tunnel_walk_back','tunnel_walk','tunnel_throw','tunnel_idle']
 const REACTION_ACTIONS := ['hurt','death']
 const CONTACT_ACTIONS := ['melee','rescue_cut']
+static var damage_bank:=M1DamageArt.new()
 static var images: Dictionary={}
 static var cache: Dictionary={}
 
 static func supports(hero: String,action: String='walk_back') -> bool:
  if action in CONTACT_ACTIONS:return DATA.data.atlases.has(hero+'_contact')
+ if action=='death' and hero in ['rabbit','eren']:return true
  if action in REACTION_ACTIONS:return DATA.data.atlases.has(hero+'_redraw')
  return DATA.data.atlases.has(hero+'_tunnel') if action in TUNNEL_ACTIONS else DATA.data.atlases.has(hero) and action in ACTIONS
 
@@ -37,7 +39,30 @@ static func _source_row(key: String,action: String) -> int:
  if action in LOW_ACTIONS:return LOW_ACTIONS.find(action)
  return ACTIONS.find(action)
 
+# Use the two rabbits' original fall sequences. Both use a fixed scale and
+# register the connected soles/body at the same baseline as the campaign.
+static func collapse(hero: String,frame: int,render: bool) -> Dictionary:
+ frame=clampi(frame,0,5)
+ var result: Dictionary
+ if hero=='rabbit':
+  result=damage_bank.pose(hero,'faceplant',frame) if render else M1DamageArt.metrics(hero,'faceplant',frame)
+ else:
+  var atlas: Dictionary=RunnerFrameBank.PIXEL.data.atlases['pixel-eren']
+  var cel: Dictionary=atlas.frames[6][frame]
+  var b: Array=cel.bounds
+  var region:=Rect2i(cel.rect[0]+b[0],cel.rect[1]+b[1],b[2]-b[0],b[3]-b[1])
+  var factor:=float(atlas.scale[6])
+  var pivot:=Vector2(cel.origin[0]-b[0],cel.origin[1]-b[1])
+  result={'offset':-pivot*factor,'size':Vector2(region.size)*factor,'source_scale':factor,
+   'height':region.size.y*factor,'source_key':'pixel-eren','source_row':6,'source_frame':frame,
+   'ground_contact':true,'gun_embedded':false,'face_local':Vector2.ZERO}
+  if render:result.texture=RunnerSourcePixels.render_cell('res://'+str(atlas.path),region)
+ result.grip_local=Vector2.ZERO
+ result.body_only=true
+ return result
+
 static func metrics(hero: String,action: String,frame: int=0) -> Dictionary:
+ if action=='death' and hero in ['rabbit','eren']:return collapse(hero,frame,false)
  assert(supports(hero,action),'Unknown additional hero action')
  var key: String=_atlas_key(hero,action,frame)
  var row: int=_source_row(key,action);frame=clampi(frame,0,5)
@@ -48,6 +73,7 @@ static func metrics(hero: String,action: String,frame: int=0) -> Dictionary:
  return {'offset':(Vector2(float(b[0])-2.,float(b[1])-2.)-origin)*scale,'size':Vector2(float(b[2]-b[0])+4.,float(b[3]-b[1])+4.)*scale,'grip_local':hand,'grenade_hand_local':hand,'grenade_embedded':bool(f.grenade_embedded),'face_local':(Vector2(float(f.face_landmark[0]),float(f.face_landmark[1]))-origin)*scale,'height':float(f.body_bounds[3]-f.body_bounds[1])*scale,'source_key':'m1-action-'+key,'source_row':row,'source_frame':frame,'source_scale':scale,'ground_contact':true,'gun_embedded':false,'body_only':true,'head_size':face_width*scale,'face_foreground':M1HeroArt.face_foreground(f)}
 
 static func pose(hero: String,action: String,frame: int=0) -> Dictionary:
+ if action=='death' and hero in ['rabbit','eren']:return collapse(hero,frame,true)
  var key: String=_atlas_key(hero,action,frame)
  var row: int=_source_row(key,action);frame=clampi(frame,0,5)
  var id:=hero+':'+action+':'+str(frame)
