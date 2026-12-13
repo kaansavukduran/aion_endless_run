@@ -1,3 +1,43 @@
+# 0.99.12 · Make pause settings navigable in both directions
+
+Page numbers are in the heading. Previous and next stop at the first and last page. Sound and vibration share a page, and Back returns to the pause menu.
+
+# 0.99.11 · Preserve settings focus
+
+Changing a preference and rebuilding the display keep the active control focused. Back returns to the settings entry on pause.
+
+# 0.99.10 · Show the timing of a charged jump
+
+Ayça, Eren and Light share a four-notch jump meter. The first notch marks the one-second hold and the last signals full power. A normal tap leaves the scene clear.
+
+# 0.99.9 · Show all four shield stages
+
+The shield now has distinct quarter steps. A check mark and the final fill appear only when the shield can absorb a hit.
+
+# 0.99.8 · Synchronize footfalls with ground travel
+
+Stride follows distance along slopes. Midair movement, rides and compact rolls no longer advance the walking cycle.
+
+# 0.99.7 · Give the thumbstick a precision zone
+
+Soft start near center, a narrow vertical lane for stationary aim, and double chevrons on the thumb at sprint speed.
+
+# 0.99.6 · Honor quick drag cancellation
+
+Returning a drag to the button cancels the throw even before the aim guide appears. A quick tap still uses one charge.
+
+# 0.99.5 · Read direction before platform jumps
+
+Down and jump now work together on the first frame. Releasing down before jumping avoids a stale drop command.
+
+# 0.99.4 · Cancel pending jumps
+
+Canceling a touch while falling clears the pending jump. An ordinary tap still launches on landing.
+
+# 0.99.3 · Release virtual sprint
+
+Touch and mouse sprint now end when the stick is released. A held keyboard or controller boost stays independent.
+
 # 0.99.2 · Manual movement
 
 Removed the walking toggle, automatic movement and forced rightward aim from the campaign. Both settings menus discard the retired preference on save. The campaign UI suite covers an upgraded profile, settings navigation, focus recovery, respawn and stopping after the first step.

@@ -354,9 +354,10 @@ func menu_title() -> String:
 	if menu_kind=="workshop_map":return workshop_word("map")
 	if menu_kind=="map":
 		return CampaignFieldUI.text(self,["map","passages","exploration"][clampi(int(get_meta("field_page",0)),0,2)])
+	if menu_kind=="settings":return t("settings")+"  %d/%d"%[settings_page+1,CampaignMenus.SETTINGS_PAGES.size()]
 	if menu_kind=="equipment":return CampaignFieldUI.text(self,menu_kind)
 	if menu_kind in ["practice","practice_result"]:return t("practice" if menu_kind=="practice" else "practice_done")
-	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","settings":"settings","style":"style_title"}.get(menu_kind,"title"))
+	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","style":"style_title"}.get(menu_kind,"title"))
 
 func safe_rect(raw: Vector2) -> Rect2:
 	if OS.has_feature("web"):
@@ -429,7 +430,10 @@ func action(value: String,callback: Callable,primary: bool=false) -> Button:
 	if primary:options.primary_button(item,8)
 	buttons.append(item);column.add_child(item);return item
 
-func build_ui() -> void:
+func build_ui(preferred_focus: StringName=&"") -> void:
+	var current:=get_viewport().gui_get_focus_owner()
+	if preferred_focus.is_empty() and menu_kind=="settings" and current in buttons and is_instance_valid(current) and str(current.name).begins_with("CampaignSetting_"):
+		preferred_focus=current.name
 	ui.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR if options.font_mode=="readable" else CanvasItem.TEXTURE_FILTER_NEAREST
 	var viewport_transform:=get_viewport().get_final_transform()
 	RunnerInterfaceOptions.match_ui_font_sampling(ui.theme.default_font,viewport_transform*screen_transform)
@@ -481,7 +485,9 @@ func build_ui() -> void:
 	fade_panel=ColorRect.new();fade_panel.color=Color(0.06,.06,.09,0);fade_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;fade_panel.size=Vector2(view_w,view_h);ui.add_child(fade_panel)
 	presentation_skip=null
 	if presentation_stage!="":build_presentation()
-	if menu_kind!="": CampaignMenus.build_menu(self)
+	if menu_kind!="":
+		CampaignMenus.build_menu(self)
+		if not preferred_focus.is_empty():menu.set_meta("preferred_focus",preferred_focus)
 	update_hud()
 	view.queue_redraw()
 	finish_layout.call_deferred(ui_generation)
@@ -575,9 +581,17 @@ func fit_menu(target: PanelContainer) -> void:
 	var height: float=target.get_combined_minimum_size().y
 	target.size.y=height
 	target.position=Vector2(12.,12.) if menu_kind=="continue_offer" else Vector2(floorf((view_w-target.size.x)*.5),maxf(8.,floorf((view_h-height)*.5)))
+	var preferred: StringName=target.get_meta("preferred_focus",&"")
+	var selected:=-1
 	for i in buttons.size():
-		if is_instance_valid(buttons[i]) and buttons[i].is_visible_in_tree() and not buttons[i].disabled:
-			focus_index=i;buttons[i].grab_focus();break
+		if not is_instance_valid(buttons[i]) or not buttons[i].is_visible_in_tree() or buttons[i].disabled:continue
+		if selected<0:selected=i
+		if buttons[i].name==preferred:
+			selected=i
+			break
+	if selected>=0:
+		focus_index=selected
+		buttons[selected].grab_focus()
 
 ## Android back: pause live play, step back through menus, leave from end screens.
 func go_back() -> void:
@@ -593,7 +607,7 @@ func menu_back() -> bool:
 		"workshop_map":close_menu();return true
 		"confirm_restart":cancel_restart();return true
 		"map","equipment":menu_kind="paused";build_ui();return true
-		"settings":menu_kind=menu_previous;build_ui();return true
+		"settings":menu_kind=menu_previous;build_ui(&"CampaignSettings");return true
 		"style":menu_kind="briefing";build_ui();return true
 		"practice":CampaignPractice.stop(self);menu_kind="briefing";build_ui();return true
 		"practice_result":CampaignPractice.choose_other(self);return true
@@ -1051,7 +1065,8 @@ func _process(dt: float) -> void:
 				start_banner.visible=start_banner_left>0.
 		if not frozen:update_arcade_aim(clampf(dt,0.,.05))
 		CampaignInput.discard_compact_actions(self)
-		if (stick_touch>=0 or mouse_stick):world.boost_held=absf(world.move_axis.x)>.85 or not Dictionary(held.get("boost",{})).is_empty()
+		var stick_sprint: bool=(stick_touch>=0 or mouse_stick) and absf(world.move_axis.x)>AionCampaignStick.SPRINT
+		world.boost_held=stick_sprint or not held.get("boost",{}).is_empty()
 		var simulation_dt: float=0. if frozen else clampf(dt,0.,.05)
 		if simulation_dt>0.:
 			step_dt=simulation_dt
@@ -1211,6 +1226,7 @@ func update_hud() -> void:
 		if key=="jump":
 			# The shell craft jumps like every other ride (its dive left in 0.26.2).
 			item.caption=old("control_jump");item.action="jump"
+			item.cooldown=1.-world.jump_meter() if world.waiting_to_charge or world.charging else 0.
 			item.disabled=MissionHeroAbilities.compact(world)
 		if key=="context":update_touch_context(item,active_controls)
 		if item.visible and (item.visible!=prev_vis or item.pressed!=prev_p or item.action!=prev_act or item.caption!=prev_cap or item.disabled!=prev_dis or item.aiming!=prev_aim or item.lesson_highlight!=prev_hint or not is_equal_approx(item.cooldown,prev_cd)):

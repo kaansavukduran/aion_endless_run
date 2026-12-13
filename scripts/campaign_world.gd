@@ -187,6 +187,13 @@ func length() -> float:
 	return float(STAGES[section].length)
 func charge_duration() -> float: return RABBIT_CHARGE_SECONDS
 func charge_ratio() -> float: return clampf(charge_time / charge_duration(), 0., 1.)
+
+func jump_meter() -> float:
+	# The first notch marks the start of the charged pose. Hide normal taps.
+	if charging:return .25+.75*charge_ratio()
+	if waiting_to_charge and jump_hold_before_charge>.18:
+		return .25*clampf((jump_hold_before_charge-.18)/(RABBIT_JUMP_HOLD-.18),0.,1.)
+	return 0.
 ## y is the support query height; the default asks for the lowest floor.
 func floor_at(x: float,y: float=1e9) -> float:
 	if CampaignRoutes.is_fork(section):return CampaignRoutes.floor_height(self,x,y)
@@ -484,6 +491,8 @@ func jump_press() -> void:
 
 func jump_release(launch: bool = true) -> void:
 	jump_held = false; gliding = false
+	# Canceled touches must not fire a pending jump on the next landing.
+	if not launch:jump_buffer_timer=0.
 	if charging or waiting_to_charge:
 		if launch and state == "playing" and (grounded() or coyote_timer > 0.):
 			velocity.y = -650.*sqrt(lerpf(1.75,4.0,charge_ratio())); jumps = 1; air_time = 0.
@@ -997,7 +1006,6 @@ func step(dt: float,input_dt: float=-1.) -> void:
 	# Animation and inherited throw speed follow the resolved movement, not
 	# an intent that a boundary, locked gate or solid pier has blocked.
 	velocity.x=(player.x-old_x)/dt if dt>0. else 0.
-	walk_distance += absf(player.x-old_x)
 	if bool(mount.ridden) and on_floor:
 		mount.tread_distance = float(mount.get("tread_distance",0.))+(player.x-old_x)*facing
 	# Walking already grounded on the main surface follows its gradual
@@ -1008,6 +1016,10 @@ func step(dt: float,input_dt: float=-1.) -> void:
 		var upcoming_ground:=floor_at(player.x)
 		if CampaignGround.has_floor(upcoming_ground) and absf(player.y+saddle-previous_ground)<.1 and absf(upcoming_ground-previous_ground)<28.:
 			player.y=upcoming_ground-saddle
+	# Keep the feet in phase across jumps, rolls and rides. Slopes contribute
+	# actual distance along the ground, while a blocked walk adds no steps.
+	if on_floor and not bool(mount.ridden) and not MissionHeroAbilities.compact(self) and absf(player.x-old_x)>.001:
+		walk_distance+=before_movement.distance_to(player)
 	var old_y: float = player.y
 	if bool(mount.ridden):
 		mount.x = player.x

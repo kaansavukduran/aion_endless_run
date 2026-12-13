@@ -447,7 +447,7 @@ func draw_world() -> void:
 		pos.y=clampf(pos.y,maxf(102.,host.world_hud_bottom(pos.x-8.,pos.x+text_width+8.)+point+8.),ground+31.)
 		draw_rect(Rect2(pos+Vector2(-8.,-point),Vector2(text_width+16.,point+10.)),Color("261f2a"))
 		draw_string(font,pos,cause,HORIZONTAL_ALIGNMENT_LEFT,-1,point,Color("f3c893"))
-	if world.charging: small_health(at(world.player+Vector2(-28,-112)),56,world.charge_ratio())
+	if world.jump_meter()>0.:draw_jump_meter()
 	MissionHeroArt.draw_skill_status(self)
 	draw_npcs(true) # Keep the thank-you and bag visible in front of a contacted hull.
 	if not grenade_preview.is_empty():CampaignGrenadeArt.draw_aim(self,grenade_preview)
@@ -824,6 +824,25 @@ func draw_handoff(npc: Dictionary, pose: Dictionary, growth: float, facing: int,
 		if reach>.35:CampaignRoutes.draw_part(self,gift)
 	elif reach>.05:
 		draw_pose(item_bank.pose(str(npc.gift)),gift,1,lerpf(.72,1.,travel)*reach)
+
+func draw_jump_meter() -> void:
+	var anchor:=at(world.player+Vector2(-32.,-106.))
+	anchor.x=clampf(anchor.x,4.,scene_w-68.)
+	var ratio:=world.jump_meter()
+	var ink:=Color("241c30")
+	var fill:=Color("ffdc99") if world.charging else Color("e5ccbc")
+	if ratio>=1.:fill=Color("95efdc")
+	draw_rect(Rect2(anchor,Vector2(64,10)),ink)
+	for i in 4:
+		var origin:=anchor+Vector2(3+15*i,2)
+		draw_rect(Rect2(origin,Vector2(13,6)),Color("57465b"))
+		var length:=floorf(clampf(ratio*4.-i,0.,1.)*13.)
+		if length>0.:draw_rect(Rect2(origin,Vector2(length,6)),fill)
+	if ratio>=1.:
+		var tip:=anchor+Vector2(32,-9)
+		for i in 3:
+			draw_rect(Rect2(tip+Vector2(-2*i,2*i),Vector2(2+i*4,2)),ink)
+			draw_rect(Rect2(tip+Vector2(-2*i+1,2*i+1),Vector2(i*4,2)),fill)
 
 func small_health(p: Vector2,width: float,ratio: float) -> void:
 	draw_rect(Rect2(p,Vector2(width,7)),Color("332638"))

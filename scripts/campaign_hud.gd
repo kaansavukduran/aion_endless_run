@@ -152,16 +152,25 @@ func _draw() -> void:
 	draw_texture_rect(pose.texture,Rect2(Vector2(5,5)+(Vector2.ONE*avatar-dimensions*factor)*.5,dimensions*factor),false)
 	if w.hp>0:draw_shield(colors)
 
+func shield_rows() -> int:
+	return roundi(10.*shield_fill/4.)
+
 func draw_shield(colors: Dictionary) -> void:
-	var origin:=Vector2(5.,5.)+Vector2(28.,24.)*avatar_side/36.
+	# Ten interior rows leave room above the third quarter until ready.
+	var px:=maxf(1.,roundf(avatar_side/36.))
+	var origin:=(Vector2(5.,5.)+Vector2.ONE*(avatar_side-10.*px)).round()
 	var surface:=Color(colors.surface)
-	var rim:=Color(colors.text);rim.a=.75
-	var fill:=Color(colors.text) if shield_fill==4 else rim
-	draw_rect(Rect2(origin-Vector2.ONE,Vector2(14.,14.)),surface)
-	for row in 12:
-		var inset:=maxi(0,row-6)
-		draw_rect(Rect2(origin+Vector2(inset,row),Vector2(12-2*inset,1)),rim)
-	for row in range(1,10):
-		var inset:=maxi(1,row-5)
-		var charge:=row>=10-shield_fill*3
-		draw_rect(Rect2(origin+Vector2(inset,row),Vector2(12-2*inset,1)),fill if charge else surface)
+	var rim:=Color(colors.muted)
+	var fill:=Color(colors.success if shield_fill==4 else colors.accent)
+	draw_rect(Rect2(origin-Vector2.ONE*px,Vector2(14.,15.)*px),surface)
+	var rows_full:=shield_rows()
+	for row in 13:
+		var inset:=clampi(row-7,0,5)
+		var start:=origin+Vector2(inset,row)*px
+		var width:=(12-2*inset)*px
+		draw_rect(Rect2(start,Vector2(width,px)),rim)
+		if row>=1 and row<=10:
+			draw_rect(Rect2(start+Vector2(px,0),Vector2(width-2.*px,px)),fill if row>10-rows_full else surface)
+	if shield_fill==4:
+		for point in [Vector2(3,5),Vector2(4,6),Vector2(5,7),Vector2(6,6),Vector2(7,5),Vector2(8,4)]:
+			draw_rect(Rect2(origin+point*px,Vector2.ONE*px),surface)

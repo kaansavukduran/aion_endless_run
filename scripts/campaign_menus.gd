@@ -255,21 +255,39 @@ static func settings_change(host: AionCampaignGame,key: String) -> void:
 	cfg.set_value("prefs","language",host.language)
 	if key=="language":cfg.set_value("prefs","language_override",true);cfg.set_value("prefs","language_mode_revision",2)
 	host.settings_ok=CampaignSave.persist_preferences(cfg)
-	host.ui.theme=host.options.theme(AionCampaignGame.FONT);host.view.font=host.options.font_for(AionCampaignGame.FONT);host.build_ui()
+	host.ui.theme=host.options.theme(AionCampaignGame.FONT);host.view.font=host.options.font_for(AionCampaignGame.FONT);host.build_ui("CampaignSetting_"+key)
+
+const SETTINGS_PAGES := [["language","theme","font"],["text","motion"],["audio","haptics"]]
 
 static func build_settings(host: AionCampaignGame) -> void:
 	if not host.settings_ok:host.column.add_child(host.paragraph(host.t("prefs_failed"),17))
-	var groups: Array= [
-		[["language",str(GameText.LANGUAGE_NAMES.get(host.language,host.language))],["theme",host.old("theme_"+host.options.theme_mode)],["font",host.old("font_"+host.options.font_mode)]],
-		[["text",str(roundi(host.options.text_scale*100.))+"%"],["motion",host.old("on") if host.options.reduced_motion else host.old("off")],
-			["haptics",host.old("on") if host.pad.haptics else host.old("off")]],
-		[["audio",host.old("on") if host.audio_enabled else host.old("off")]]]
-	for item in groups[host.settings_page]:
-		var key: String=item[0]
+	for key: String in SETTINGS_PAGES[host.settings_page]:
+		var value: String
+		match key:
+			"language":value=str(GameText.LANGUAGE_NAMES.get(host.language,host.language))
+			"theme":value=host.old("theme_"+host.options.theme_mode)
+			"font":value=host.old("font_"+host.options.font_mode)
+			"text":value=str(roundi(host.options.text_scale*100.))+"%"
+			"motion":value=host.old("on" if host.options.reduced_motion else "off")
+			"audio":value=host.old("on" if host.audio_enabled else "off")
+			"haptics":value=host.old("on" if host.pad.haptics else "off")
 		var setting_label:=host.old("language") if key=="language" else host.old("pad_haptics") if key=="haptics" else host.t("setting_"+key)
-		host.action(setting_label+": "+str(item[1]),func():settings_change(host,key),false).name="CampaignSetting_"+key
-	host.action(host.t("next")+" %d/3"%[host.settings_page+1],func():host.settings_page=(host.settings_page+1)%3;host.build_ui()).name="CampaignSettingsNext"
-	host.action(host.old("resume"),func():host.menu_kind=host.menu_previous;host.build_ui()).name="CampaignSettingsBack"
+		host.action(setting_label+": "+value,settings_change.bind(host,key)).name="CampaignSetting_"+key
+	var nav:=HBoxContainer.new()
+	nav.add_theme_constant_override("separation",8)
+	nav.set_meta("menu_pin",true)
+	host.column.add_child(nav)
+	for direction in [-1,1]:
+		var destination: int=host.settings_page+direction
+		if destination<0 or destination>=SETTINGS_PAGES.size():continue
+		var page:=host.action(host.old("page_previous" if direction<0 else "page_next"),
+			func():host.settings_page=destination;host.build_ui())
+		page.name="CampaignSettingsPrevious" if direction<0 else "CampaignSettingsNext"
+		page.reparent(nav,false)
+		page.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var back:=host.action(host.old("back"),host.menu_back)
+	back.name="CampaignSettingsBack"
+	back.set_meta("menu_pin",true)
 
 static func update_continue_offer(host: AionCampaignGame) -> void:
 	var seconds:=ceili(host.world.continue_remaining)
