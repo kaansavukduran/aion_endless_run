@@ -1,5 +1,11 @@
 # Aion Endless Run
 
+## 0.99.3 to 0.99.12 · Mission 1 controls and animation
+
+- Virtual sprint ends on release, canceled jumps stay canceled and a simultaneous down and jump descends through one-way platforms. Returning a drag to the throw button cancels it.
+- Fine stick control and sprint chevrons help with positioning. Ground travel drives walking poses. The shield and jump meter show distinct readiness stages.
+- In-game settings keep focus during changes. Previous and next page actions stop at each end. Back returns to the paused mission menu.
+
 ## 0.99.2 · Manual movement
 
 Mission 1 now requires directional input to walk. The hero stays put after respawn or returning to the game until you move. The previous walking preference is ignored and removed on the next settings save.

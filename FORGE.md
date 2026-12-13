@@ -1,3 +1,7 @@
+# 0.99.12 · Make pause settings navigable in both directions
+
+Page numbers are in the heading. Previous and next stop at the first and last page. Sound and vibration share a page, and Back returns to the pause menu.
+
 # 0.99.11 · Preserve settings focus
 
 Changing a preference and rebuilding the display keep the active control focused. Back returns to the settings entry on pause.

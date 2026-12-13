@@ -142,6 +142,35 @@ func run() -> void:
 	game.menu_back()
 	for frame in 3:await process_frame
 	check(root.gui_get_focus_owner()==game.menu.find_child("CampaignSettings",true,false),"Back focuses Settings on the pause menu")
+	for locale in ["tr","en"]:
+		game.language=locale
+		for viewport in [Vector2i(393,873),Vector2i(844,390)]:
+			root.size=viewport
+			await process_frame
+			game.options.text_scale=2.
+			game.resize()
+			for frame in 3:await process_frame
+			game.menu.find_child("CampaignSettings",true,false).pressed.emit()
+			var returning:=false
+			for page in [0,1,2,1,0]:
+				for frame in 3:await process_frame
+				check(game.menu_title().ends_with("%d/3"%[page+1]),"Visible and accessible page number matches")
+				check(game.settings_page==page,"Paging works both ways in "+locale)
+				var back:=game.menu.find_child("CampaignSettingsBack",true,false) as Button
+				var prev:=game.menu.find_child("CampaignSettingsPrevious",true,false) as Button
+				var next:=game.menu.find_child("CampaignSettingsNext",true,false) as Button
+				check((prev!=null)==(page>0) and (next!=null)==(page<2),"Only available page actions are visible")
+				check(back.text==game.old("back"),"Back identifies the pause menu return")
+				for button in [back,prev,next]:
+					if button!=null:check(Rect2(0,0,game.view_w,game.view_h).encloses(button.get_global_rect()),"Page controls stay visible")
+				if page==2:check(game.menu.find_child("CampaignSetting_haptics",true,false)!=null,"Sound and vibration share one page")
+				if page==2 or (page==1 and returning):
+					returning=true
+					prev.pressed.emit()
+				elif page==0 and returning:
+					back.pressed.emit()
+				else:next.pressed.emit()
+			for frame in 3:await process_frame
 	game.queue_free()
 	print("RESULT: %d manual gameplay checks, %d failures"%[checks,failures])
 	quit(int(failures>0))

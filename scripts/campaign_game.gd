@@ -354,9 +354,10 @@ func menu_title() -> String:
 	if menu_kind=="workshop_map":return workshop_word("map")
 	if menu_kind=="map":
 		return CampaignFieldUI.text(self,["map","passages","exploration"][clampi(int(get_meta("field_page",0)),0,2)])
+	if menu_kind=="settings":return t("settings")+"  %d/%d"%[settings_page+1,CampaignMenus.SETTINGS_PAGES.size()]
 	if menu_kind=="equipment":return CampaignFieldUI.text(self,menu_kind)
 	if menu_kind in ["practice","practice_result"]:return t("practice" if menu_kind=="practice" else "practice_done")
-	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","settings":"settings","style":"style_title"}.get(menu_kind,"title"))
+	return t({"briefing":"title","help":"controls","paused":"pause","dead":"game_over","continue_offer":"continue_choose","complete":"report","style":"style_title"}.get(menu_kind,"title"))
 
 func safe_rect(raw: Vector2) -> Rect2:
 	if OS.has_feature("web"):
