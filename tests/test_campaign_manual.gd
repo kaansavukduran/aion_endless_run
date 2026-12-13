@@ -68,6 +68,23 @@ func run() -> void:
 	game.set_action("jump","keyboard",true)
 	check(w.velocity.y<0.,"An old downward axis cannot swallow the next jump")
 	game.release_all()
+	w.player=Vector2(140.,w.floor_at(140.))
+	w.velocity=Vector2.ZERO
+	var stock:=w.grenades
+	for aiming in [false,true]:
+		game.grenade_drag_origin=Vector2(100,100)
+		game.set_action("grenade","touch1",true)
+		if aiming:
+			for step in 5:w.step(.04)
+		CampaignInput.update_grenade_drag(game,Vector2(181,64))
+		CampaignInput.update_grenade_drag(game,Vector2(101,100))
+		game.set_action("grenade","touch1",false)
+		check(w.grenade_throw.is_empty() and w.grenades==stock and w.bombs.is_empty(),"Drag back cancels before and after aim appears")
+	game.set_action("grenade","touch1",true)
+	game.set_action("grenade","touch1",false)
+	for step in 5:w.step(.04)
+	check(w.grenades==stock-1 and w.bombs.size()==1,"Simple tap still spends one")
+	game.release_all()
 	game.queue_free()
 	print("RESULT: %d manual gameplay checks, %d failures"%[checks,failures])
 	quit(int(failures>0))

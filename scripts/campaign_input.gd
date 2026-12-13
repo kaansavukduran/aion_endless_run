@@ -76,7 +76,7 @@ static func set_action(host: AionCampaignGame,key: String,source: String,down: b
 				host.grenade_drag_started=false
 		elif not down and source==host.grenade_source:
 			var aimed:=CampaignGrenade.aiming(host.world)
-			var drag_canceled:=aimed and host.grenade_drag_started and host.grenade_drag.length()<16.
+			var drag_canceled:=host.grenade_drag_started and host.grenade_drag.length()<16.
 			if canceled or drag_canceled:
 				CampaignGrenade.cancel(host.world)
 			else:

@@ -1,3 +1,7 @@
+# 0.99.6 · Honor quick drag cancellation
+
+Returning a drag to the button cancels the throw even before the aim guide appears. A quick tap still uses one charge.
+
 # 0.99.5 · Read direction before platform jumps
 
 Down and jump now work together on the first frame. Releasing down before jumping avoids a stale drop command.
