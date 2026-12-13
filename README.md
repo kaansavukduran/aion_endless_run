@@ -1,5 +1,9 @@
 # Aion Endless Run
 
+## 0.99.2 · Manual movement
+
+Mission 1 now requires directional input to walk. The hero stays put after respawn or returning to the game until you move. The previous walking preference is ignored and removed on the next settings save.
+
 ## 0.99.1 · Character continuity
 
 - The controls guide uses the Mission 1 cast at a stable scale. Three walking contacts share drawings with the corresponding flight poses, with independent grounded anchors.

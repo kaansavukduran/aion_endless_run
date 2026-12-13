@@ -225,9 +225,6 @@ var web_hidden_callback: JavaScriptObject
 var web_touch_cancel_callback: JavaScriptObject
 var web_visible_callback: JavaScriptObject
 var web_update_callback: JavaScriptObject
-var auto_walk := false
-var auto_walk_moving := false
-var walk_assist_needs_step := false
 const REGION_MUSIC := {
  "shore":"forest", "quay":"quay", "fork_one":"junction", "water":"water", "canopy":"canopy",
  "fork_two":"summit", "terrace":"terrace", "roots":"roots", "causeway":"causeway", "relay":"relay", "arena":"arena"
@@ -246,7 +243,6 @@ func _ready() -> void:
 	var cfg := ConfigFile.new(); cfg.load("user://save.cfg")
 	RunnerBrowserSave.restore(cfg)
 	options.load_from(cfg); pad.load_from(cfg)
-	auto_walk=bool(cfg.get_value("prefs","campaign_auto_walk",false))
 	audio_enabled=bool(cfg.get_value("prefs","audio",true));audio_volume=float(cfg.get_value("prefs","volume",.45))
 	motion_enabled=bool(cfg.get_value("prefs","motion",true))
 	effects_enabled=bool(cfg.get_value("prefs","effects",true))
@@ -824,7 +820,6 @@ func begin_new(daily_key: String="") -> void:
 	release_all()
 	CampaignInput.clear_report_pointers(self)
 	hud_goal_context=""
-	walk_assist_needs_step=false
 	var hero: String=CampaignProgress.daily_hero(daily_key) if daily_key!="" else selected_hero
 	checkpoint_invalid=false;world.begin(hero,false,daily_key);world.state="playing";menu_kind="";style_news=[]
 	start_banner_left=1.65
@@ -840,7 +835,6 @@ func resume_saved() -> void:
 	start_banner_left=0.
 	if not world.restore(saved):checkpoint_invalid=true;world.begin(selected_hero);build_ui();return
 	run_live=true
-	walk_assist_needs_step=world.entry_guard
 	hud_goal_context="";style_news=[]
 	selected_hero=world.character
 	menu_kind="continue_offer" if world.state=="continue_offer" else ""
@@ -1080,7 +1074,6 @@ func _process(dt: float) -> void:
 		if world.advance_exit(dt):start_travel()
 	if world.state=="respawn_pending" and application_active:
 		release_all()
-		walk_assist_needs_step=true
 		var area:=Rect2(view.camera_x,view.camera_y-view.ground,view.scene_w,view.ground+60.)
 		CampaignLives.start_entry(world,area)
 		view.camera_x=world.recovery_view.position.x

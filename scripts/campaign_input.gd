@@ -1,8 +1,8 @@
 class_name CampaignInput
 extends RefCounted
 ## Campaign input routing: touch, mouse, keyboard and gamepad events, held
-## action sources, grenade aim drags, stick and pointer aim and the walk
-## assist. Input state stays on the AionCampaignGame host.
+## action sources, grenade aim drags, stick and pointer aim.
+## Input state stays on the AionCampaignGame host.
 
 const REPORT_MENUS := ["complete","practice_result"]
 
@@ -16,7 +16,7 @@ static func release_all(host: AionCampaignGame) -> void:
 	if is_instance_valid(host.view):host.view.grenade_preview.clear()
 	host.movement_keys.clear()
 	host.held.clear();host.touch_actions.clear();host.stick_touch=-1;host.left_down=false;host.right_down=false;host.up_down=false;host.down_down=false;host.mouse_stick=false;host.mouse_axis=Vector2.ZERO;host.pad_axis=Vector2.ZERO;host.pad_look=Vector2.ZERO
-	host.mouse_aim=false;host.auto_walk_moving=false
+	host.mouse_aim=false
 	host.world.stop_inputs()
 	if keep_paused_aim:host.world.aim_direction=frozen_aim
 	if is_instance_valid(host.stick):host.stick.axis=Vector2.ZERO;host.stick.active=false;host.stick.queue_redraw()
@@ -388,29 +388,6 @@ static func poll_pad(host: AionCampaignGame) -> void:
 	if host.grenade_pad_neutral and host.pad_axis.length()<.2:host.grenade_pad_neutral=false
 	if host.grenade_pad_neutral or (host.grenade_source.begins_with("pad") and CampaignGrenade.aiming(host.world)):host.pad_axis=Vector2.ZERO
 
-static func can_assist_walk(host: AionCampaignGame) -> bool:
-	if host.workshop!=null or not host.auto_walk or host.walk_assist_needs_step or not host.application_active or host.world.section=="arena" or CampaignRoutes.is_fork(host.world.section):
-		return false
-	if bool(host.world.mount.ridden) or host.world.entry_guard or host.world.rescue_time>0. or CampaignVehicles.stunned(host.world) or MissionHeroAbilities.compact(host.world):
-		return false
-	if not host.world.grounded() and not host.auto_walk_moving:
-		return false
-	var foot:=CampaignRoutes.foot(host.world)
-	var ahead_x:=foot.x+75.
-	if ahead_x>=host.world.length()-120. or CampaignRoutes.clamp_horizontal(host.world,foot.x,ahead_x)<ahead_x-.1:
-		return false
-	for object in host.world.objects:
-		if str(object.kind)=="gate" and not bool(object.active) and absf(float(object.x)-ahead_x)<110.:
-			return false
-	for x in [foot.x+24.,ahead_x]:
-		var next_floor:=CampaignVehicles.support_below(host.world,x,foot.y-14.)
-		if not CampaignGround.has_floor(next_floor) or next_floor-foot.y>25. or next_floor-foot.y< -26.:
-			return false
-	for hazard in host.world.hazards:
-		var x:=float(hazard.x)
-		if x>=foot.x-14. and x<=ahead_x+24.:return false
-	return true
-
 static func update_arcade_aim(host: AionCampaignGame,dt: float=0.) -> void:
 	# Left stick controls movement in X and 8-way aiming in XY. Right stick,
 	# when active, overrides aiming without changing movement (twin-stick).
@@ -433,15 +410,12 @@ static func update_arcade_aim(host: AionCampaignGame,dt: float=0.) -> void:
 	var move_y:=vertical
 	if host.world.character=="armadillo" and analog and not host.down_down and vertical>0. and absf(axis)>=vertical:
 		move_y=0.
-	if absf(axis)>.25:host.walk_assist_needs_step=false
-	var keyboard_direction_held: bool=host.left_down or host.right_down or host.up_down or host.down_down
-	host.auto_walk_moving=not CampaignGrenade.aiming(host.world) and not keyboard_direction_held and absf(axis)<.05 and absf(move_y)<.1 and can_assist_walk(host)
-	host.world.move_axis=Vector2(.66 if host.auto_walk_moving else axis,move_y)
+	host.world.move_axis=Vector2(axis,move_y)
 	# Mouse aim: any angle toward the pointer, unless a stick, pad or W/S aim is in use.
 	if host.mouse_aim and not analog and not host.up_down and (not host.down_down or host.world.grounded()) and is_instance_valid(host.view):
 		var direction:=host.pointer_aim()
 		if direction!=Vector2.ZERO:host.world.steer_aim(direction,0.);return
-	if raw.length_squared()<.04:raw=Vector2(1 if host.auto_walk_moving else host.world.facing,0.)
+	if raw.length_squared()<.04:raw=Vector2(host.world.facing,0.)
 	if not host.world.fire_held and absf(axis)>.25 and absf(raw.y)<.12 and host.pad_look==Vector2.ZERO:
 		host.world.steer_aim(Vector2(signf(axis),0.),0.)
 		return

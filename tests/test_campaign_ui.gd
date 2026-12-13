@@ -14,6 +14,11 @@ func advance(world: AionCampaignWorld,seconds: float) -> void:
 	# ordinary physics steps rather than pretending one .17 call is .17 seconds.
 	for frame in ceili(seconds*120.):world.step(1./120.)
 func run() -> void:
+	var legacy:=ConfigFile.new()
+	legacy.load("user://save.cfg")
+	legacy.set_value("prefs","campaign_auto_walk",true)
+	legacy.set_value("records","best",12345)
+	check(legacy.save("user://save.cfg")==OK,"Seed a profile with the retired preference enabled")
 	var game:=AionCampaignGame.new();game.language="tr";root.add_child(game);await process_frame;game.set_process(false)
 	game.touch_mode=true
 	for viewport in [Vector2i(320,568),Vector2i(393,873),Vector2i(844,390),Vector2i(1280,720)]:
@@ -59,6 +64,19 @@ func run() -> void:
 	game._input(event(JOY_BUTTON_A));await process_frame
 	check(game.menu_kind=="" and game.world.state=="playing","Xbox A / PS Cross starts a fresh run immediately even from the fallback briefing")
 	game.toggle_pause();await process_frame;await process_frame
+	game.ui.find_child("CampaignSettings",true,false).pressed.emit()
+	for page in 3:
+		await process_frame
+		check(game.ui.find_child("CampaignSetting_auto_walk",true,false)==null,"No walk toggle on settings page "+str(page+1))
+		if page<2:game.ui.find_child("CampaignSettingsNext",true,false).pressed.emit()
+	var audio_before:=game.audio_enabled
+	game.ui.find_child("CampaignSetting_audio",true,false).pressed.emit()
+	var updated:=ConfigFile.new()
+	check(updated.load("user://save.cfg")==OK and not updated.has_section_key("prefs","campaign_auto_walk"),"Saving settings drops the obsolete preference")
+	check(updated.get_value("records","best",0)==12345 and updated.get_value("prefs","audio",audio_before)!=audio_before,"Audio changes preserve the previous score")
+	await process_frame
+	game.ui.find_child("CampaignSettingsBack",true,false).pressed.emit()
+	await process_frame
 	game.ui.find_child("CampaignControls",true,false).grab_focus()
 	game._input(event(JOY_BUTTON_A));await process_frame;await process_frame
 	check(game.menu_kind=="help","Controls are still available from the real Pause menu")
@@ -128,51 +146,52 @@ func run() -> void:
 	check(game.world.velocity.y< -900. and not game.world.charging,"Releasing the charged touch launches exactly one higher jump")
 	game.world.begin("aion");game.world.state="playing";game.world.invulnerable=0.;game.application_active=true
 	game.world.enemies.clear();game.world.gates.clear();game.world.objects.clear();game.world.hazards.clear()
-	game.auto_walk=true;game.touch_mode=false;game.release_all();game.close_menu()
+	game.touch_mode=false;game.release_all();game.close_menu()
 	var start:=game.world.player.x
 	game._process(.016)
-	check(game.auto_walk_moving and game.world.player.x>start,"Enabled assist walks through a supported straight section")
+	check(game.world.move_axis==Vector2.ZERO and game.world.player.x==start,"Legacy preferences cannot move the hero on clear ground")
 	game.on_web_page_hidden([])
 	start=game.world.player.x;game._process(.016)
-	check(game.auto_walk and not game.application_active and not game.auto_walk_moving and game.world.player.x==start,"Hiding the tab releases movement without erasing the saved preference")
+	check(not game.application_active and game.world.player.x==start,"Hiding the tab releases movement")
 	game.on_web_page_visible([])
 	game._unhandled_input(key(KEY_ESCAPE));game._process(.016)
-	check(game.application_active and game.menu_kind=="" and game.auto_walk_moving and game.world.player.x>start,"Returning and resuming restores the existing walk preference")
+	check(game.application_active and game.menu_kind=="" and game.world.move_axis==Vector2.ZERO and game.world.player.x==start,"Returning and resuming leaves the hero still")
 	game._unhandled_input(key(KEY_A));game._process(.016)
-	check(not game.auto_walk_moving and game.world.velocity.x<0. and game.world.facing==-1,"Fresh left input overrides assist and turns immediately")
+	check(game.world.velocity.x<0. and game.world.facing==-1,"Fresh left input turns immediately")
 	game._unhandled_input(key(KEY_LEFT))
 	game._unhandled_input(key(KEY_A,false));game._process(.016)
-	check(not game.auto_walk_moving and game.world.move_axis.x==-1.,"Releasing A keeps moving left while the left arrow is held")
+	check(game.world.move_axis.x==-1.,"Releasing A keeps moving left while the left arrow is held")
 	game._unhandled_input(key(KEY_D));game._process(.016)
-	check(not game.auto_walk_moving and game.world.move_axis==Vector2.ZERO,"Holding opposite horizontal directions stops instead of enabling assist")
+	check(game.world.move_axis==Vector2.ZERO,"Holding opposite horizontal directions stops movement")
 	game._unhandled_input(key(KEY_LEFT,false));game._unhandled_input(key(KEY_D,false))
 	game._unhandled_input(key(KEY_W));game._unhandled_input(key(KEY_S));game._process(.016)
-	check(not game.auto_walk_moving and game.world.move_axis==Vector2.ZERO,"Holding opposite vertical directions keeps the player still")
+	check(game.world.move_axis==Vector2.ZERO,"Holding opposite vertical directions keeps the player still")
 	game._unhandled_input(key(KEY_W,false));game._unhandled_input(key(KEY_DOWN))
 	game._unhandled_input(key(KEY_S,false));game._process(.016)
-	check(not game.auto_walk_moving and game.world.move_axis.y==1.,"Releasing S keeps crouch while the down arrow is held")
+	check(game.world.move_axis.y==1.,"Releasing S keeps crouch while the down arrow is held")
 	game.on_web_page_hidden([]);game.on_web_page_visible([])
 	game._unhandled_input(key(KEY_ESCAPE));game._process(.016)
-	check(game.auto_walk_moving and game.world.move_axis.y==0.,"Focus recovery clears held directions and restores walk assist")
+	check(game.world.move_axis==Vector2.ZERO and game.world.facing==-1,"Focus recovery clears held directions and preserves facing")
 	game.world.state="respawn_pending"
 	game._process(.016)
 	for frame in 45:game._process(.016)
 	check(game.world.state=="playing" and game.world.entry_guard,"The actual scene lands the revived hero with protection")
 	start=game.world.player.x
 	for frame in 235:game._process(.016)
-	check(game.auto_walk and not game.auto_walk_moving and not game.world.entry_guard and game.world.player.x==start,"The protected hero stays where they landed after the protection expires")
+	check(not game.world.entry_guard and game.world.player.x==start,"The protected hero stays where they landed after the protection expires")
 	game._unhandled_input(key(KEY_D));game._process(.016)
-	check(game.world.player.x>start and not game.auto_walk_moving,"A fresh movement input immediately moves the revived hero")
+	check(game.world.player.x>start,"A fresh movement input immediately moves the revived hero")
 	game._unhandled_input(key(KEY_D,false));game._process(.016)
-	check(game.auto_walk_moving,"The enabled preference returns after the first deliberate step")
-	game.auto_walk=false
+	start=game.world.player.x
+	for frame in 60:game._process(.016)
+	check(game.world.move_axis==Vector2.ZERO and game.world.player.x==start,"Releasing the first deliberate step stops movement after respawn")
 	game.world.aim_direction=Vector2.RIGHT;game.world.facing=1;game.pad_look=Vector2.RIGHT;game.pad_axis=Vector2.LEFT
 	game._input(event(game.pad.bindings.shoot));game.update_arcade_aim(.016);game.world.step(.016)
 	check(game.world.velocity.x<0. and game.world.facing==1 and game.world.aim_direction.x>.9,"Independent gamepad aim remains locked during actual backwalking fire")
-	game._input(event(game.pad.bindings.shoot,false));game.release_all();game.auto_walk=true
+	game._input(event(game.pad.bindings.shoot,false));game.release_all()
 	game.world.pits.assign([Vector2(game.world.player.x+53.,game.world.player.x+123.)]);game._process(.016)
-	check(not game.auto_walk_moving,"Assist stops at a real gap before walking over the edge")
-	game.auto_walk=false;game.touch_mode=true
+	check(game.world.move_axis==Vector2.ZERO,"Releasing the pad clears movement at a gap")
+	game.touch_mode=true
 	for hero in AionCampaignWorld.HEROES:
 		game.world.begin(hero);game.world.state="playing";game.world.enemies.clear();game.world.gates.clear();game.world.objects.clear();game.world.hazards.clear();game.world.pickups.clear();game.world.crates.clear()
 		var npc: Dictionary=game.world.npcs[0];game.world.player=Vector2(float(npc.x)-48.,float(npc.y));game.world.velocity=Vector2.ZERO;game.world.facing=1

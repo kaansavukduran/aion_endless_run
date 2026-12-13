@@ -45,6 +45,8 @@ func load_from(cfg: ConfigFile) -> void:
  resolve_theme()
 
 func save_to(cfg: ConfigFile) -> void:
+ # Retire the old preference on the next normal save from either menu.
+ if cfg.has_section_key("prefs","campaign_auto_walk"):cfg.erase_section_key("prefs","campaign_auto_walk")
  for key in ["theme_mode","font_mode","text_scale","reduced_motion","touch_layout","attract_enabled"]:cfg.set_value("prefs",key,get(key))
  cfg.set_value("prefs","font_mode_revision",FONT_REVISION)
 
